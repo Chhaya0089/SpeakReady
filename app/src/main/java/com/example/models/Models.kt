@@ -2,11 +2,22 @@ package com.example.models
 
 import kotlinx.serialization.Serializable
 
-enum class AppLanguage(val code: String, val displayName: String, val nativeName: String) {
-    ENGLISH("en", "English", "English"),
-    HINDI("hi", "Hindi", "हिन्दी"),
-    GUJARATI("gu", "Gujarati", "ગુજરાતી")
-    // Architecture ready for BENGALI, MARATHI, TAMIL, TELUGU in future releases
+enum class AppLanguage(
+    val code: String,
+    val displayName: String,
+    val nativeName: String,
+    val bcp47Tag: String = code
+) {
+    ENGLISH("en", "English", "English", "en-US"),
+    HINDI("hi", "Hindi", "हिन्दी", "hi-IN"),
+    GUJARATI("gu", "Gujarati", "ગુજરાતી", "gu-IN")
+    // Architecture scalable to ar, es, fr, de, pt, ja, ko, bn, mr, ta, te via Android resource locales & LocalizationUtils
+}
+
+enum class EnglishVariant(val bcp47Tag: String, val label: String, val badge: String) {
+    INDIA("en-IN", "Indian English", "IN"),
+    US("en-US", "US English", "US"),
+    UK("en-GB", "UK English", "UK")
 }
 
 enum class ProficiencyLevel(val label: String) {
@@ -315,7 +326,9 @@ data class UserSettingsState(
     val avatarConfig: AvatarConfig = AvatarConfig(),
     val aiCoachConsentGranted: Boolean = false,
     val aiCoachDailyQuotaUsed: Int = 0,
-    val aiCoachQuotaDate: String = ""
+    val aiCoachQuotaDate: String = "",
+    val englishVariant: EnglishVariant = EnglishVariant.INDIA,
+    val useDynamicColor: Boolean = false
 )
 
 data class ProgressSummary(

@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,10 +53,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,17 +71,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
 import com.example.ads.AdManager
 import com.example.ai.AiCompanionService
 import com.example.domain.GamificationEngine
+import com.example.localization.LocalizationUtils
 import com.example.models.AccentTheme
 import com.example.models.AppLanguage
 import com.example.models.AvatarAccessory
 import com.example.models.AvatarBackground
 import com.example.models.AvatarConfig
 import com.example.models.AvatarStyle
+import com.example.models.EnglishVariant
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
 import com.example.models.TextSizePreference
@@ -92,6 +92,12 @@ import com.example.models.ThemeMode
 import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AvatarBadgeView
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.ErrorStateCard
+import com.example.ui.components.SpeakReadyCard
+import com.example.ui.components.SpeakReadyConfirmationDialog
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 
 @Composable
 fun ProfileScreen(
@@ -195,17 +201,10 @@ fun ProfileScreen(
         }
         if (state.savedSentences.isEmpty()) {
             item {
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                ) {
-                    Text(
-                        text = "Bookmark sentences from Lessons or Speaking Studio to review them offline anytime.",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(14.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                EmptyStateCard(
+                    title = "No Saved Sentences Yet",
+                    message = "Bookmark sentences from Lessons or Speaking Studio to review them offline anytime."
+                )
             }
         } else {
             items(state.savedSentences, key = { it.id }) { sentence ->
@@ -437,10 +436,12 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSetUserName: (String) -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
+    onSetEnglishVariant: (EnglishVariant) -> Unit = {},
     onSetProficiency: (ProficiencyLevel) -> Unit,
     onSetDailyGoal: (Int) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetAccentTheme: (AccentTheme) -> Unit = {},
+    onSetUseDynamicColor: (Boolean) -> Unit = {},
     onSetUiExperienceMode: (UiExperienceMode) -> Unit = {},
     onSetReducedMotion: (Boolean) -> Unit = {},
     onSetRestDayRecovery: (Boolean) -> Unit = {},
@@ -459,6 +460,7 @@ fun SettingsScreen(
     val s = state.settings
     var nameDraft by remember(s.userName) { mutableStateOf(s.userName) }
     var showResetDialog by remember { mutableStateOf(false) }
+    val adConfigError by AdManager.configurationError.collectAsStateWithLifecycle()
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -467,24 +469,16 @@ fun SettingsScreen(
     }
 
     if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { Text("Clear all learning progress?") },
-            text = { Text("This deletes your locally stored lesson completions, XP, achievements, boss history, AI turns, saved sentences, favourites, quiz scores, and streaks. Curriculum content remains offline.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onClearLearningData()
-                        showResetDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Clear Data")
-                }
+        SpeakReadyConfirmationDialog(
+            title = "Clear all learning progress?",
+            body = "This deletes your locally stored lesson completions, XP, achievements, boss history, AI turns, saved sentences, favourites, quiz scores, and streaks. Curriculum content remains offline.",
+            confirmLabel = "Clear Data",
+            destructive = true,
+            onConfirm = {
+                onClearLearningData()
+                showResetDialog = false
             },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) { Text("Cancel") }
-            }
+            onDismiss = { showResetDialog = false }
         )
     }
 
@@ -505,9 +499,16 @@ fun SettingsScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(SpeakReadySpacing.screenEdge),
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.lg)
         ) {
+            if (!adConfigError.isNullOrBlank()) {
+                ErrorStateCard(
+                    title = "Ad Configuration Guard Active",
+                    message = adConfigError.orEmpty()
+                )
+            }
+
             // Name
             OutlinedTextField(
                 value = nameDraft,
@@ -517,12 +518,13 @@ fun SettingsScreen(
                 },
                 label = { Text("Display Name") },
                 singleLine = true,
+                shape = SpeakReadyRadii.buttonShape,
                 modifier = Modifier.fillMaxWidth()
             )
 
             // Experience Mode (Play / Focus / Minimal)
             Text("UI Experience Mode", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 items(UiExperienceMode.entries, key = { it.name }) { mode ->
                     FilterChip(
                         selected = s.uiExperienceMode == mode,
@@ -535,7 +537,7 @@ fun SettingsScreen(
 
             // Interface Language
             Text("Interface & Explanation Language", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 items(AppLanguage.entries) { lang ->
                     FilterChip(
                         selected = s.nativeLanguage == lang,
@@ -546,9 +548,22 @@ fun SettingsScreen(
                 }
             }
 
+            // Global English Pronunciation Variant
+            Text("English Accent & Spelling Variant", style = MaterialTheme.typography.titleSmall)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                items(EnglishVariant.entries, key = { it.name }) { variant ->
+                    FilterChip(
+                        selected = s.englishVariant == variant,
+                        onClick = { onSetEnglishVariant(variant) },
+                        label = { Text(variant.label) },
+                        modifier = Modifier.testTag("settings_variant_${variant.name}")
+                    )
+                }
+            }
+
             // Difficulty
             Text("English Difficulty", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 items(ProficiencyLevel.entries) { level ->
                     FilterChip(
                         selected = s.proficiencyLevel == level,
@@ -560,7 +575,7 @@ fun SettingsScreen(
 
             // Daily Target
             Text("Daily Learning Target", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 listOf(5, 10, 15, 20).forEach { mins ->
                     FilterChip(
                         selected = s.dailyGoalMinutes == mins,
@@ -572,7 +587,7 @@ fun SettingsScreen(
 
             // Theme Mode & Accent Theme
             Text("Appearance (Theme & Accent)", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 ThemeMode.entries.forEach { mode ->
                     FilterChip(
                         selected = s.themeMode == mode,
@@ -582,12 +597,35 @@ fun SettingsScreen(
                     )
                 }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 items(AccentTheme.entries, key = { it.name }) { accent ->
                     FilterChip(
                         selected = s.accentTheme == accent,
                         onClick = { onSetAccentTheme(accent) },
                         label = { Text(accent.label) }
+                    )
+                }
+            }
+            SpeakReadyCard(reducedMotion = s.reducedMotion) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(SpeakReadySpacing.cardPadding),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Dynamic Wallpaper Color (Android 12+)", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = "Adapts accent surfaces to your device wallpaper when available",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = s.useDynamicColor,
+                        onCheckedChange = onSetUseDynamicColor,
+                        modifier = Modifier.testTag("settings_dynamic_color_switch")
                     )
                 }
             }
@@ -770,20 +808,21 @@ fun InfoPageScreen(
         "privacy" -> "Privacy Policy" to """
 SpeakReady – English Speaking & Interview Practice
 
-1. Local-First Storage
-Your lessons, SM-2 vocabulary mastery, XP, achievements, boss results, saved sentences, quiz scores, streaks, and settings are stored locally on your device using Android Room and DataStore. No user account is required.
+1. Local-First Storage & Data Minimization
+Your lessons, SM-2 vocabulary mastery, XP, achievements, boss results, saved sentences, quiz scores, streaks, and preferences are stored locally on your device using Android Room (SQLite) and Jetpack DataStore. No user account or cloud login is required, and SpeakReady excludes personal history from cloud auto-backup in release builds.
 
-2. Microphone & Speech Recognition
-Microphone access (RECORD_AUDIO) is requested only when you tap the microphone button in Speaking Arena, Lesson Practice, Interview Simulator, Roleplay, Boss Checkpoints, or AI Companion. SpeakReady does not permanently store raw voice recordings, and you can use manual typing at any time.
+2. Microphone & Speech Processing
+Microphone access (RECORD_AUDIO) is requested just-in-time only when you tap the microphone button in Speaking Studio, Lesson Practice, Interview Simulator, Roleplay, Boss Checkpoints, or AI Companion. Audio streams go directly to your device's Android SpeechRecognizer service; SpeakReady never stores or uploads raw audio recordings, and manual typing is always available.
 
-3. Optional Firebase AI Logic Coach
-If you explicitly enable AI Coach consent in the AI Companion screen or Settings, only the text transcript of your sentence and chosen scenario are sent to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. All offline lessons and speech drills remain unlimited without AI.
+3. Optional Firebase AI Logic Coach (Explicit Opt-In)
+If you explicitly enable AI Coach consent in AI Companion or Settings, only your current text prompt and selected learning scenario are sent over TLS to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. Offline lessons, interviews, vocabulary, and drills remain unlimited without AI.
 
-4. Advertising (Google Mobile Ads)
-This free app uses the Google Mobile Ads Next-Gen SDK (in test mode during development) with User Messaging Platform (UMP) consent. Banners are hidden in Focus Mode and Minimal Mode, and ads are never shown on onboarding, active speaking, Boss, or AI screens.
+4. Advertising & Consent (Google Mobile Ads + UMP)
+This ad-supported app uses the Google Mobile Ads Next-Gen SDK with Google User Messaging Platform (UMP) consent. Banners are hidden in Focus Mode and Minimal Mode, and ads are never displayed during onboarding, active voice capture, Boss Challenges, or AI Companion sessions.
 
-5. Your Data Controls
-You can clear all locally stored learning history anytime from Settings -> Clear Local Learning Data.
+5. Regional Privacy Rights (India DPDP Act 2023 • EU/UK GDPR • US State Privacy)
+• India Digital Personal Data Protection (DPDP) Act 2023: You have the right to clear notice, explicit consent (separate toggles for AI Coaching and Ad Consent), access, erasure, and grievance redressal.
+• EU/UK GDPR & US State Laws (CCPA/CPRA): You can review, modify, or withdraw ad personalization consent anytime via Settings -> Manage Ad Consent Preferences, and permanently erase all local learning records via Settings -> Clear Local Learning Data.
         """.trimIndent()
 
         "terms" -> "Terms & Conditions" to """
@@ -817,8 +856,9 @@ SpeakReady – Daily English & Career Practice Guide
 • Rest-Day Shield: Practise consistently with 1 optional Rest-Day Shield per week so one busy day never erases your streak.
 • Works Offline: All 60+ lessons across 6 tracks, 300+ SM-2 vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 roleplays, 5 Boss Challenges, and the 30-day challenge run offline.
 
-2. Bilingual Support (English • Hindi • Gujarati)
-• Switch your explanation language anytime in Settings. Every lesson, vocabulary card, interview prompt, and roleplay turn includes Hindi and Gujarati explanations.
+2. Bilingual Support & Global English Variants
+• Switch your explanation language anytime in Settings (English, Hindi, Gujarati, plus RTL layout readiness).
+• Choose Indian English (en-IN), US English (en-US), or UK English (en-GB) in Speaking Studio or Settings, and explore US vs UK spelling/pronunciation comparisons in lessons & vocabulary.
 
 3. Speaking Arena & Career Interview Rounds
 • Tap Listen (0.75x / 1.0x / 1.2x) to hear natural pronunciation via Android TextToSpeech.
@@ -826,12 +866,20 @@ SpeakReady – Daily English & Career Practice Guide
 • Complete progressive Career Interview Rounds and optional Boss Checkpoints to unlock Avatar styles and achievements.
         """.trimIndent()
 
-        else -> "About SpeakReady" to """
+        else -> {
+            val roadmapLines = LocalizationUtils.globalRoadmap().joinToString("\n") {
+                "• ${it.englishName} (${it.nativeName}) [${it.bcp47}${if (it.isRtl) ", RTL" else ""}]: ${it.uiStringsStatus}"
+            }
+            "About SpeakReady" to """
 SpeakReady – English Speaking & Interview Practice
 Version ${BuildConfig.VERSION_NAME}
 
-Designed for college graduates, job seekers, freshers, customer service staff, and working professionals who want a practical 10-minute daily English habit—with bilingual support in English, Hindi, and Gujarati.
-        """.trimIndent()
+Designed for college graduates, job seekers, freshers, customer service staff, and working professionals worldwide who want a practical 10-minute daily English habit—with Indian, US, and UK English voice options and bilingual explanations.
+
+Localization & Global Expansion Status:
+$roadmapLines
+            """.trimIndent()
+        }
     }
 
     Scaffold(

@@ -1,8 +1,9 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,12 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdManager
 import com.example.database.InterviewQuestionEntity
+import com.example.domain.GlobalEnglishHelper
 import com.example.models.InterviewCategory
 import com.example.models.InterviewEvaluation
 import com.example.models.InterviewRound
@@ -64,8 +65,14 @@ import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.GlobalEnglishComparisonCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.SpeechInputPanel
 import com.example.ui.theme.ElectricViolet
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 import kotlinx.coroutines.delay
 
@@ -91,7 +98,7 @@ fun InterviewSimulatorScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     var selectedRound by remember { mutableStateOf<InterviewRound?>(null) }
     var selectedCategory by remember { mutableStateOf(InterviewCategory.HR.id) }
     var currentIndex by remember { mutableIntStateOf(0) }
@@ -146,8 +153,8 @@ fun InterviewSimulatorScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .testTag("interview_lazy_column"),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
         ) {
             // 5 Interview Round Progression Chips
             item {
@@ -255,8 +262,13 @@ fun InterviewSimulatorScreen(
                                 }
                             }
                         }
+                        val animatedTimerProgress by animateFloatAsState(
+                            targetValue = (secondsLeft / 60f).coerceIn(0f, 1f),
+                            animationSpec = SpeakReadyMotion.fastSpec(state.settings.reducedMotion),
+                            label = "interview_timer_progress"
+                        )
                         LinearProgressIndicator(
-                            progress = { secondsLeft / 60f },
+                            progress = { animatedTimerProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
@@ -291,14 +303,23 @@ fun InterviewSimulatorScreen(
                 }
             }
 
-            if (currentQuestion != null) {
+            if (currentQuestion == null) {
                 item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    EmptyStateCard(
+                        title = "No Questions in This Track",
+                        message = "Choose another interview round or category filter above to practise.",
+                        actionLabel = "Show All HR Questions",
+                        onAction = {
+                            selectedRound = null
+                            selectedCategory = InterviewCategory.HR.id
+                            currentIndex = 0
+                        }
+                    )
+                }
+            } else {
+                item {
+                    SpeakReadyCard(reducedMotion = state.settings.reducedMotion) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -364,7 +385,7 @@ fun InterviewSimulatorScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Column(modifier = Modifier.padding(SpeakReadySpacing.md), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                                         Text(currentQuestion.exampleAnswer, style = MaterialTheme.typography.bodyMedium)
                                         OutlinedButton(onClick = {
                                             onSpeakText(currentQuestion.exampleAnswer, state.settings.speechSpeed)
@@ -373,6 +394,18 @@ fun InterviewSimulatorScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            val variantNote = remember(currentQuestion.id) {
+                                GlobalEnglishHelper.findForText(
+                                    "${currentQuestion.question} ${currentQuestion.exampleAnswer}"
+                                )
+                            }
+                            if (variantNote != null) {
+                                GlobalEnglishComparisonCard(
+                                    note = variantNote,
+                                    selectedVariant = state.settings.englishVariant
+                                )
                             }
                         }
                     }
@@ -443,22 +476,22 @@ fun InterviewSimulatorScreen(
             if (lastEvaluation != null) {
                 item {
                     Card(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = SpeakReadyRadii.cardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                             Text(
                                 text = "Practice Feedback Summary (${lastEvaluation.overallScore}%)",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            RubricBar("Relevance", lastEvaluation.relevanceScore)
-                            RubricBar("Completeness", lastEvaluation.completenessScore)
-                            RubricBar("Grammar", lastEvaluation.grammarScore)
-                            RubricBar("Vocabulary", lastEvaluation.vocabularyScore)
-                            RubricBar("Clarity", lastEvaluation.clarityScore)
-                            RubricBar("Professional Tone", lastEvaluation.professionalToneScore)
+                            RubricBar("Relevance", lastEvaluation.relevanceScore, state.settings.reducedMotion)
+                            RubricBar("Completeness", lastEvaluation.completenessScore, state.settings.reducedMotion)
+                            RubricBar("Grammar", lastEvaluation.grammarScore, state.settings.reducedMotion)
+                            RubricBar("Vocabulary", lastEvaluation.vocabularyScore, state.settings.reducedMotion)
+                            RubricBar("Clarity", lastEvaluation.clarityScore, state.settings.reducedMotion)
+                            RubricBar("Professional Tone", lastEvaluation.professionalToneScore, state.settings.reducedMotion)
 
                             lastEvaluation.strengths.forEach {
                                 Text("+ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
@@ -536,14 +569,19 @@ fun InterviewSimulatorScreen(
 }
 
 @Composable
-private fun RubricBar(label: String, score: Int) {
+private fun RubricBar(label: String, score: Int, reducedMotion: Boolean = false) {
+    val animatedScore by animateFloatAsState(
+        targetValue = (score / 100f).coerceIn(0f, 1f),
+        animationSpec = SpeakReadyMotion.progressSpec(reducedMotion),
+        label = "rubric_$label"
+    )
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, style = MaterialTheme.typography.labelMedium)
             Text("$score%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         LinearProgressIndicator(
-            progress = { (score / 100f).coerceIn(0f, 1f) },
+            progress = { animatedScore },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)

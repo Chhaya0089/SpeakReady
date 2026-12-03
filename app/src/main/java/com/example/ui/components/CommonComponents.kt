@@ -6,14 +6,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,22 +28,29 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -58,18 +69,376 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.R
+import com.example.domain.EnglishVariantNote
 import com.example.models.AppLanguage
+import com.example.models.EnglishVariant
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
+import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.FreshMint
 import com.example.ui.theme.OnAmberContainer
+import com.example.ui.theme.SpeakReadyBorders
+import com.example.ui.theme.SpeakReadyElevation
+import com.example.ui.theme.SpeakReadyIconSizes
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
+
+@Composable
+fun SpeakReadyBrandLogo(
+    compact: Boolean = false,
+    darkSurface: Boolean = false,
+    showTagline: Boolean = false,
+    markSize: Dp = if (compact) 34.dp else 42.dp,
+    modifier: Modifier = Modifier
+) {
+    val logoDesc = stringResource(R.string.cd_brand_logo)
+    Row(
+        modifier = modifier.semantics { contentDescription = logoDesc },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_speakready_mark),
+            contentDescription = null,
+            modifier = Modifier
+                .size(markSize)
+                .clip(RoundedCornerShape(10.dp))
+        )
+        if (!compact) {
+            Column {
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(
+                            SpanStyle(
+                                color = if (darkSurface) Color.White else MaterialTheme.colorScheme.onBackground,
+                                fontWeight = FontWeight.Bold
+                            )
+                        ) {
+                            append("Speak")
+                        }
+                        withStyle(
+                            SpanStyle(
+                                color = if (darkSurface) FreshMint else ElectricViolet,
+                                fontWeight = FontWeight.Bold
+                            )
+                        ) {
+                            append("Ready")
+                        }
+                    },
+                    style = MaterialTheme.typography.titleLarge
+                )
+                if (showTagline) {
+                    Text(
+                        text = stringResource(R.string.brand_tagline),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (darkSurface) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SpeakReadyCard(
+    onClick: (() -> Unit)? = null,
+    selected: Boolean = false,
+    reducedMotion: Boolean = false,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (onClick != null && isPressed && !reducedMotion) 0.985f else 1f,
+        animationSpec = SpeakReadyMotion.fastSpec(reducedMotion),
+        label = "card_press_scale"
+    )
+    Card(
+        modifier = modifier
+            .scale(scale)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = androidx.compose.material3.ripple(),
+                        onClick = onClick
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+        shape = SpeakReadyRadii.cardShape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isPressed && onClick != null) SpeakReadyElevation.pressed else SpeakReadyElevation.subtle
+        ),
+        border = BorderStroke(
+            width = if (selected) SpeakReadyBorders.selected else SpeakReadyBorders.hairline,
+            color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+        ),
+        content = content
+    )
+}
+
+@Composable
+fun LoadingStateCard(
+    title: String,
+    subtitle: String = "",
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = SpeakReadyRadii.cardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpeakReadySpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(26.dp),
+                color = ElectricViolet,
+                strokeWidth = 3.dp
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyStateCard(
+    title: String,
+    message: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = SpeakReadyRadii.lg.let { RoundedCornerShape(it) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+        border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpeakReadySpacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_empty_state),
+                contentDescription = title,
+                modifier = Modifier.size(104.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (actionLabel != null && onAction != null) {
+                OutlinedButton(
+                    onClick = onAction,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    shape = SpeakReadyRadii.buttonShape
+                ) {
+                    Text(actionLabel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ErrorStateCard(
+    title: String,
+    message: String,
+    retryLabel: String = "Retry",
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = SpeakReadyRadii.cardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)),
+        border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpeakReadySpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(SpeakReadyIconSizes.md)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (onRetry != null) {
+                OutlinedButton(
+                    onClick = onRetry,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    shape = SpeakReadyRadii.buttonShape
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(SpeakReadyIconSizes.sm))
+                    Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
+                    Text(retryLabel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SpeakReadyConfirmationDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    dismissLabel: String = "Cancel",
+    destructive: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(dismissLabel)
+            }
+        }
+    )
+}
+
+@Composable
+fun GlobalEnglishComparisonCard(
+    note: EnglishVariantNote,
+    selectedVariant: EnglishVariant,
+    onSelectVariant: ((EnglishVariant) -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = SpeakReadyRadii.md.let { RoundedCornerShape(it) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+        border = BorderStroke(SpeakReadyBorders.hairline, ElectricViolet.copy(alpha = 0.28f))
+    ) {
+        Column(modifier = Modifier.padding(SpeakReadySpacing.md), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+                    Icon(
+                        imageVector = Icons.Filled.Language,
+                        contentDescription = null,
+                        tint = ElectricViolet,
+                        modifier = Modifier.size(SpeakReadyIconSizes.sm)
+                    )
+                    Text(
+                        text = "Global English: US vs UK",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    text = "Voice: ${selectedVariant.badge}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                text = "US: ${note.usForm} ${note.usPronunciation}   •   UK: ${note.ukForm} ${note.ukPronunciation}",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = note.tip,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (onSelectVariant != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                    EnglishVariant.entries.forEach { variant ->
+                        FilterChip(
+                            selected = selectedVariant == variant,
+                            onClick = { onSelectVariant(variant) },
+                            label = { Text(variant.badge, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun StreakBadgePill(
@@ -79,20 +448,20 @@ fun StreakBadgePill(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(SpeakReadyRadii.pill),
         color = AmberContainer,
-        border = BorderStroke(1.dp, AmberTertiary.copy(alpha = 0.35f))
+        border = BorderStroke(SpeakReadyBorders.hairline, AmberTertiary.copy(alpha = 0.35f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = SpeakReadySpacing.md, vertical = SpeakReadySpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xxs)
         ) {
             Icon(
                 imageVector = Icons.Filled.LocalFireDepartment,
                 contentDescription = "Streak",
                 tint = AmberTertiary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(SpeakReadyIconSizes.sm)
             )
             Text(
                 text = "$streakDays $label",
@@ -117,7 +486,7 @@ fun GoalRingIndicator(
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 650),
+        animationSpec = SpeakReadyMotion.progressSpec(reducedMotion),
         label = "goal_ring"
     )
     Box(
@@ -170,11 +539,13 @@ fun AudioPlaybackBar(
 ) {
     var selectedRate by remember(defaultRate) { mutableFloatStateOf(defaultRate) }
     val speeds = listOf(0.75f to "0.75x", 0.95f to "1.0x", 1.2f to "1.2x")
+    val listenDesc = stringResource(R.string.cd_tts_listen)
+    val stopDesc = stringResource(R.string.cd_tts_stop)
 
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
     ) {
         FilledTonalButton(
             onClick = {
@@ -182,13 +553,14 @@ fun AudioPlaybackBar(
             },
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .testTag("tts_play_button")
+                .testTag("tts_play_button"),
+            shape = SpeakReadyRadii.buttonShape
         ) {
             Icon(
                 imageVector = if (isSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
-                contentDescription = if (isSpeaking) "Stop audio" else "Listen to pronunciation"
+                contentDescription = if (isSpeaking) stopDesc else listenDesc
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
             Text(if (isSpeaking) "Stop" else "Listen")
         }
 
@@ -214,9 +586,9 @@ fun BilingualMeaningCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(SpeakReadyRadii.md)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -237,7 +609,7 @@ fun BilingualMeaningCard(
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier
                         .clickable { showBoth = !showBoth }
-                        .padding(6.dp)
+                        .padding(SpeakReadySpacing.xs)
                 )
             }
 
@@ -290,22 +662,24 @@ fun SpeechInputPanel(
     }
 
     val isListening = speechState is SpeechRecognitionState.Listening
+    val micStartDesc = stringResource(R.string.cd_mic_start)
+    val micStopDesc = stringResource(R.string.cd_mic_stop)
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = SpeakReadyRadii.cardShape,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
             border = BorderStroke(
-                width = if (isListening) 1.5.dp else 1.dp,
+                width = if (isListening) SpeakReadyBorders.focused else SpeakReadyBorders.hairline,
                 color = if (isListening) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
             )
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -329,7 +703,7 @@ fun SpeechInputPanel(
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
 
                     Box(
                         modifier = Modifier
@@ -363,9 +737,9 @@ fun SpeechInputPanel(
                     ) {
                         Icon(
                             imageVector = if (isListening) Icons.Filled.Stop else Icons.Filled.Mic,
-                            contentDescription = if (isListening) "Stop listening" else "Tap microphone to speak",
+                            contentDescription = if (isListening) micStopDesc else micStartDesc,
                             tint = Color.White,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(SpeakReadyIconSizes.lg)
                         )
                     }
                 }
@@ -384,13 +758,13 @@ fun SpeechInputPanel(
                 AnimatedVisibility(visible = showPermissionDeniedBanner) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Lock,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(SpeakReadyIconSizes.sm)
                         )
                         Text(
                             text = "Microphone permission was declined. You can practise fully using typing below.",
@@ -419,7 +793,7 @@ fun SpeechInputPanel(
                     leadingIcon = { Icon(Icons.Filled.Keyboard, contentDescription = null) },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = SpeakReadyRadii.buttonShape
                 )
 
                 Button(
@@ -434,7 +808,7 @@ fun SpeechInputPanel(
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .testTag("submit_speaking_button"),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SpeakReadyRadii.buttonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(submitLabel)

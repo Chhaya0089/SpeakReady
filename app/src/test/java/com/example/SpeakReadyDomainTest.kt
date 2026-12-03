@@ -223,4 +223,71 @@ class SpeakReadyDomainTest {
         assertTrue("ai_starter" in unlockable)
         assertTrue("xp_500" in unlockable)
     }
+
+    @Test
+    fun `global english helper resolves US and UK spellings and tips accurately`() {
+        val notes = com.example.domain.GlobalEnglishHelper.allNotes()
+        assertTrue(notes.size >= 10)
+
+        val schedule = com.example.domain.GlobalEnglishHelper.findForText("Let us check tomorrow's schedule.")
+        assertEquals("schedule", schedule?.keyword)
+        assertTrue(schedule?.ukPronunciation?.contains("ʃ") == true)
+
+        val colour = com.example.domain.GlobalEnglishHelper.findForText("Her favourite colour is blue.")
+        assertEquals("color", colour?.keyword)
+
+        val none = com.example.domain.GlobalEnglishHelper.findForText("Hello world from Pune.")
+        assertEquals(null, none)
+    }
+
+    @Test
+    fun `localization utils formats numbers percents dates and global roadmap including RTL`() {
+        val hiNumber = com.example.localization.LocalizationUtils.formatNumber(1250, com.example.models.AppLanguage.HINDI)
+        val enNumber = com.example.localization.LocalizationUtils.formatNumber(1250, com.example.models.AppLanguage.ENGLISH)
+        assertTrue(hiNumber.isNotBlank())
+        assertEquals("1,250", enNumber)
+
+        val pct = com.example.localization.LocalizationUtils.formatPercent(85, com.example.models.AppLanguage.ENGLISH)
+        assertTrue(pct.contains("85"))
+
+        val dateStr = com.example.localization.LocalizationUtils.formatShortDate(1_764_700_000_000L, com.example.models.AppLanguage.GUJARATI)
+        assertTrue(dateStr.isNotBlank())
+
+        val roadmap = com.example.localization.LocalizationUtils.globalRoadmap()
+        assertTrue(roadmap.any { it.bcp47 == "ar" && it.isRtl })
+        assertTrue(roadmap.any { it.bcp47 == "hi" && !it.isRtl })
+        assertTrue(roadmap.any { it.bcp47 == "gu" && !it.isRtl })
+    }
+
+    @Test
+    fun `evaluation engine handles empty input and punctuation safely`() {
+        val emptySpeak = EvaluationEngine.compareSpokenSentence("Hello team", "")
+        assertEquals(0, emptySpeak.wordOverlapPercent)
+        assertEquals(2, emptySpeak.missingWords.size)
+
+        val punctuated = EvaluationEngine.compareSpokenSentence(
+            expected = "Excuse me, could you help me?",
+            spoken = "EXCUSE ME COULD YOU HELP ME!"
+        )
+        assertEquals(100, punctuated.wordOverlapPercent)
+
+        val emptyInterview = EvaluationEngine.evaluateInterviewAnswer(
+            question = "Why should we hire you?",
+            answer = "   ",
+            keyVocabulary = "skills, teamwork"
+        )
+        assertTrue(emptyInterview.overallScore in 0..40)
+    }
+
+    @Test
+    fun `date utils handles empty logs and week key formatting`() {
+        val now = 1_764_700_000_000L
+        val emptyStreak = DateUtils.computeFlexibleStreak(emptySet(), restDayRecoveryEnabled = true, nowMillis = now)
+        assertEquals(0, emptyStreak.currentStreakDays)
+        assertEquals(0, emptyStreak.longestStreakDays)
+        assertEquals(7, emptyStreak.weekDayCompletion.size)
+
+        val weekKey = DateUtils.currentWeekKey(now)
+        assertTrue(weekKey.matches(Regex("""\d{4}-W\d{2}""")))
+    }
 }

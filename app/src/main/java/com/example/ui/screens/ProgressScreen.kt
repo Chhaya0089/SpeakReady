@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
@@ -42,12 +41,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.database.AchievementEntity
+import com.example.localization.LocalizationUtils
 import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
+import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.SkillRadarChart
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.WeeklyStreakStrip
 import com.example.ui.components.XpLevelBanner
 import com.example.ui.theme.ElectricViolet
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 
 @Composable
@@ -64,8 +68,8 @@ fun ProgressScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .testTag("progress_lazy_column"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
     ) {
         item {
             Text(
@@ -83,13 +87,11 @@ fun ProgressScreen(
 
         // Section 1: Real Skill Mastery Radar + Core Metrics
         item {
-            Card(
-                modifier = Modifier.testTag("skill_mastery_card"),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            SpeakReadyCard(
+                reducedMotion = state.settings.reducedMotion,
+                modifier = Modifier.testTag("skill_mastery_card")
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text(
                         text = "Skill Mastery Breakdown",
                         style = MaterialTheme.typography.titleMedium,
@@ -208,7 +210,10 @@ fun ProgressScreen(
         // Section 2: Game Progress (XP Level + Weekly Consistency + Weekly Challenges + 12 Achievements)
         if (uiMode != UiExperienceMode.MINIMAL) {
             item {
-                XpLevelBanner(xpLevel = state.xpLevel)
+                XpLevelBanner(
+                    xpLevel = state.xpLevel,
+                    reducedMotion = state.settings.reducedMotion
+                )
             }
             if (p.weekDayCompletion.isNotEmpty()) {
                 item {
@@ -279,13 +284,17 @@ fun ProgressScreen(
         }
         if (state.quizResults.isEmpty()) {
             item {
-                EmptyProgressCard("Complete a lesson check or grammar quiz to see your real quiz scores here.")
+                EmptyStateCard(
+                    title = "No Quiz Scores Yet",
+                    message = "Complete a lesson check or grammar quiz to see your real quiz scores here."
+                )
             }
         } else {
             items(state.quizResults.take(8), key = { it.id }) { qr ->
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                val formattedDate = LocalizationUtils.formatShortDate(qr.createdAt, state.settings.nativeLanguage)
+                SpeakReadyCard(
+                    reducedMotion = state.settings.reducedMotion,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 ) {
                     Row(
                         modifier = Modifier
@@ -296,7 +305,7 @@ fun ProgressScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(qr.quizTitle, style = MaterialTheme.typography.titleSmall)
-                            Text("${qr.correctCount}/${qr.totalQuestions} correct • ${qr.dateKey}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${qr.correctCount}/${qr.totalQuestions} correct • $formattedDate", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text("${qr.scorePercent}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                     }
@@ -306,12 +315,15 @@ fun ProgressScreen(
 
         // Practice History
         item {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(SpeakReadySpacing.xxs))
             Text("Recent Practice & Interview History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         if (state.practiceLogs.isEmpty()) {
             item {
-                EmptyProgressCard("Your completed lessons, speaking sessions, and mock interviews will appear here automatically.")
+                EmptyStateCard(
+                    title = "No Practice Logs Yet",
+                    message = "Your completed lessons, speaking sessions, and mock interviews will appear here automatically."
+                )
             }
         } else {
             items(state.practiceLogs.take(15), key = { it.id }) { log ->
@@ -395,34 +407,15 @@ private fun MetricStatCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = SpeakReadyRadii.cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xxs)) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(title, style = MaterialTheme.typography.labelLarge)
             Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun EmptyProgressCard(message: String) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(Icons.Filled.Insights, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

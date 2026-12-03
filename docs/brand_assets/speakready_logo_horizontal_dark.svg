@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 108" width="420" height="108">
+  <rect width="420" height="108" rx="20" fill="#191B3A"/>
+  <rect x="6" y="10" width="88" height="88" rx="22" fill="#252754" stroke="#7568F5" stroke-opacity="0.4" stroke-width="1.5"/>
+  <path d="M 40,30 L 60,30 C 68,30 74,36 74,44 L 74,56 C 74,64 68,70 60,70 L 42,70 L 31,77 L 34,67 C 28.5,64.5 26,60 26,56 L 26,44 C 26,36 32,30 40,30 Z" fill="#FFFFFF"/>
+  <line x1="34.5" y1="47" x2="34.5" y2="54" stroke="#55D6B0" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M 56,42 C 54,38.5 46,38.5 44,43 C 42.5,46.5 47,48.5 50.5,50 C 54.5,51.5 58,53.5 56,58 C 54,62 45.5,62 43.5,58" fill="none" stroke="#7568F5" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="65" y1="40" x2="65" y2="56" stroke="#55D6B0" stroke-width="3.8" stroke-linecap="round"/>
+  <circle cx="65" cy="35" r="2" fill="#55D6B0"/>
+  <text x="112" y="57" font-family="Outfit, Plus Jakarta Sans, sans-serif" font-size="38" font-weight="700" fill="#FFFFFF">Speak<tspan fill="#55D6B0">Ready</tspan></text>
+  <text x="114" y="80" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#A5B4CE" letter-spacing="0.4">SPEAK CONFIDENTLY • GROW WORLDWIDE</text>
+</svg>

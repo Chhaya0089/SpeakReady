@@ -22,6 +22,13 @@ val PlusJakartaBodyFamily = FontFamily(
 )
 
 fun buildSpeakReadyTypography(scale: Float = 1.0f): Typography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = OutfitDisplayFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = (36f * scale).sp,
+        lineHeight = (42f * scale).sp,
+        letterSpacing = (-0.5).sp
+    ),
     displaySmall = TextStyle(
         fontFamily = OutfitDisplayFamily,
         fontWeight = FontWeight.Bold,
@@ -95,6 +102,15 @@ fun buildSpeakReadyTypography(scale: Float = 1.0f): Typography = Typography(
         fontSize = (11f * scale).sp,
         lineHeight = (14f * scale).sp
     )
+)
+
+/** Explicit Caption style aligned with Typography scale. */
+fun captionTextStyle(scale: Float = 1.0f): TextStyle = TextStyle(
+    fontFamily = PlusJakartaBodyFamily,
+    fontWeight = FontWeight.Medium,
+    fontSize = (11.5f * scale).sp,
+    lineHeight = (15f * scale).sp,
+    letterSpacing = 0.2.sp
 )
 
 val Typography = buildSpeakReadyTypography(1.0f)

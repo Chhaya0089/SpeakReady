@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,8 +31,6 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -52,18 +52,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdManager
 import com.example.ads.SpeakReadyBannerAd
 import com.example.database.VocabularyEntity
+import com.example.domain.GlobalEnglishHelper
 import com.example.domain.LearningIntelligence
+import com.example.models.EnglishVariant
 import com.example.models.VocabCategory
 import com.example.ui.MainDashboardState
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.GlobalEnglishComparisonCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.theme.FreshMint
-import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,9 +78,10 @@ fun VocabularyScreen(
     onBack: () -> Unit,
     onSpeakWord: (String) -> Unit,
     onToggleFavorite: (VocabularyEntity) -> Unit,
-    onRecordRevision: (VocabularyEntity, Boolean) -> Unit
+    onRecordRevision: (VocabularyEntity, Boolean) -> Unit,
+    onSetEnglishVariant: (EnglishVariant) -> Unit = {}
 ) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     var selectedFilter by remember { mutableStateOf("all") }
     var searchQuery by remember { mutableStateOf("") }
     var revisionMode by remember { mutableStateOf(false) }
@@ -82,6 +89,7 @@ fun VocabularyScreen(
     var showAnswer by remember { mutableStateOf(false) }
     var revisionBoostUnlocked by remember { mutableStateOf(false) }
     var adFeedback by remember { mutableStateOf<String?>(null) }
+    val reducedMotion = state.settings.reducedMotion
 
     BackHandler {
         if (revisionMode) {
@@ -135,7 +143,7 @@ fun VocabularyScreen(
                         },
                         label = { Text(if (revisionMode) "Browse" else "Revise") },
                         leadingIcon = { Icon(Icons.Filled.Replay, contentDescription = null) },
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier.padding(end = SpeakReadySpacing.sm)
                     )
                 }
             )
@@ -151,8 +159,8 @@ fun VocabularyScreen(
                     .padding(padding)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(SpeakReadySpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sectionGap)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -177,15 +185,20 @@ fun VocabularyScreen(
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
                 )
-                if (currentWord != null) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
+                if (currentWord == null) {
+                    EmptyStateCard(
+                        title = "Revision deck is empty",
+                        message = "Switch back to Browse mode to review vocabulary words.",
+                        actionLabel = "Browse Words",
+                        onAction = { revisionMode = false }
+                    )
+                } else {
+                    val revVariantNote = remember(currentWord.id) {
+                        GlobalEnglishHelper.findForText("${currentWord.word} ${currentWord.exampleSentence}")
+                    }
+                    SpeakReadyCard(reducedMotion = reducedMotion, modifier = Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.padding(SpeakReadySpacing.xl),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
@@ -225,19 +238,34 @@ fun VocabularyScreen(
                                 ) {
                                     Text("Reveal Meaning & Translations")
                                 }
-                            } else {
-                                Text(currentWord.meaning, style = MaterialTheme.typography.bodyLarge)
-                                Text("HI: ${currentWord.hindiTranslation}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
-                                Text("GU: ${currentWord.gujaratiTranslation}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
-                                Text("\"${currentWord.exampleSentence}\"", style = MaterialTheme.typography.bodySmall)
-                                Text("Synonyms: ${currentWord.synonyms}", style = MaterialTheme.typography.labelMedium)
+                            }
+
+                            AnimatedVisibility(
+                                visible = showAnswer,
+                                enter = fadeIn(SpeakReadyMotion.fastSpec(reducedMotion)),
+                                exit = fadeOut(SpeakReadyMotion.fastSpec(reducedMotion))
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                                    Text(currentWord.meaning, style = MaterialTheme.typography.bodyLarge)
+                                    Text("HI: ${currentWord.hindiTranslation}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                                    Text("GU: ${currentWord.gujaratiTranslation}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                                    Text("\"${currentWord.exampleSentence}\"", style = MaterialTheme.typography.bodySmall)
+                                    Text("Synonyms: ${currentWord.synonyms}", style = MaterialTheme.typography.labelMedium)
+                                    revVariantNote?.let { note ->
+                                        GlobalEnglishComparisonCard(
+                                            note = note,
+                                            selectedVariant = state.settings.englishVariant,
+                                            onSelectVariant = onSetEnglishVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
                     ) {
                         OutlinedButton(
                             onClick = {
@@ -263,7 +291,7 @@ fun VocabularyScreen(
                 }
 
                 if (!revisionBoostUnlocked) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(SpeakReadySpacing.xxs))
                     OutlinedButton(
                         onClick = {
                             AdManager.showOptionalRewardedAd(
@@ -278,7 +306,7 @@ fun VocabularyScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Filled.PlayCircle, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                         Text("Optional: Watch Ad for 30-Word Revision Boost")
                     }
                 }
@@ -291,16 +319,12 @@ fun VocabularyScreen(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 // SM-2 Vocabulary Mastery & CEFR Overview Card
                 item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
+                    SpeakReadyCard(reducedMotion = reducedMotion) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -353,12 +377,12 @@ fun VocabularyScreen(
 
                             if (posCounts.isNotEmpty()) {
                                 val maxPos = posCounts.maxOf { it.second }.coerceAtLeast(1)
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xxs)) {
                                     posCounts.take(4).forEach { (pos, count) ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
                                         ) {
                                             Text(pos, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(74.dp))
                                             LinearProgressIndicator(
@@ -393,12 +417,12 @@ fun VocabularyScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SpeakReadyRadii.buttonShape
                     )
                 }
 
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                         item {
                             FilterChip(
                                 selected = selectedFilter == "all",
@@ -436,45 +460,30 @@ fun VocabularyScreen(
 
                 if (words.isEmpty()) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text("No words match this filter", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = if (selectedFilter == "favorites") {
-                                        "Tap the bookmark icon on any word card to save favourites here."
-                                    } else {
-                                        "Try clearing your search or switching back to All words."
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                OutlinedButton(onClick = {
-                                    selectedFilter = "all"
-                                    searchQuery = ""
-                                }) {
-                                    Text("Reset Filters")
-                                }
+                        EmptyStateCard(
+                            title = "No words match this filter",
+                            message = if (selectedFilter == "favorites") {
+                                "Tap the bookmark icon on any word card to save favourites here."
+                            } else {
+                                "Try clearing your search or switching back to All words."
+                            },
+                            actionLabel = "Reset Filters",
+                            onAction = {
+                                selectedFilter = "all"
+                                searchQuery = ""
                             }
-                        }
+                        )
                     }
                 } else {
                     items(words, key = { it.id }) { word ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().testTag("vocab_card_${word.id}"),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        val note = remember(word.id) {
+                            GlobalEnglishHelper.findForText("${word.word} ${word.exampleSentence}")
+                        }
+                        SpeakReadyCard(
+                            reducedMotion = reducedMotion,
+                            modifier = Modifier.fillMaxWidth().testTag("vocab_card_${word.id}")
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -516,11 +525,18 @@ fun VocabularyScreen(
                                 Text(word.meaning, style = MaterialTheme.typography.bodyMedium)
                                 Text("HI: ${word.hindiTranslation}  •  GU: ${word.gujaratiTranslation}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                                 Text("\"${word.exampleSentence}\"", style = MaterialTheme.typography.bodySmall)
-                                Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
+                                Surface(shape = RoundedCornerShape(SpeakReadySpacing.sm), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
                                     Text(
                                         text = "Synonyms: ${word.synonyms}  |  Related: ${word.relatedWords}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = SpeakReadySpacing.xxs)
+                                    )
+                                }
+                                note?.let {
+                                    GlobalEnglishComparisonCard(
+                                        note = it,
+                                        selectedVariant = state.settings.englishVariant,
+                                        onSelectVariant = onSetEnglishVariant
                                     )
                                 }
                             }

@@ -1,3 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SpeakReady</string>
+    <string name="brand_tagline">Speak Confidently. Learn Continuously. Grow Worldwide.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_learn">Journey</string>
+    <string name="nav_speak">Practice</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_brand_logo">SpeakReady Brand Logo</string>
+    <string name="cd_back_button">Back</string>
+    <string name="cd_mic_start">Tap microphone to speak</string>
+    <string name="cd_mic_stop">Stop listening</string>
+    <string name="cd_tts_listen">Listen to pronunciation</string>
+    <string name="cd_tts_stop">Stop audio</string>
+    <string name="offline_ready_badge">Offline Ready</string>
+    <string name="ad_label_banner">Advertisement</string>
+    <string name="ad_label_native">Ad • Sponsored</string>
+    <plurals name="lessons_completed_count">
+        <item quantity="one">%d lesson completed</item>
+        <item quantity="other">%d lessons completed</item>
+    </plurals>
+    <plurals name="streak_days_count">
+        <item quantity="one">%d day streak</item>
+        <item quantity="other">%d day streak</item>
+    </plurals>
 </resources>

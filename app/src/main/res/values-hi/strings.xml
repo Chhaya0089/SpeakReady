@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpeakReady</string>
+    <string name="brand_tagline">आत्मविश्वास से बोलें। लगातार सीखें। विश्व स्तर पर आगे बढ़ें।</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_learn">यात्रा</string>
+    <string name="nav_speak">अभ्यास</string>
+    <string name="nav_progress">प्रगति</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+    <string name="cd_brand_logo">SpeakReady लोगो</string>
+    <string name="cd_back_button">पीछे जाएँ</string>
+    <string name="cd_mic_start">बोलने के लिए माइक दबाएँ</string>
+    <string name="cd_mic_stop">सुनना बंद करें</string>
+    <string name="cd_tts_listen">उच्चारण सुनें</string>
+    <string name="cd_tts_stop">ऑडियो बंद करें</string>
+    <string name="offline_ready_badge">ऑफलाइन उपलब्ध</string>
+    <string name="ad_label_banner">विज्ञापन</string>
+    <string name="ad_label_native">प्रायोजित विज्ञापन</string>
+    <plurals name="lessons_completed_count">
+        <item quantity="one">%d पाठ पूर्ण</item>
+        <item quantity="other">%d पाठ पूर्ण</item>
+    </plurals>
+    <plurals name="streak_days_count">
+        <item quantity="one">%d दिन की स्ट्रीक</item>
+        <item quantity="other">%d दिन की स्ट्रीक</item>
+    </plurals>
+</resources>

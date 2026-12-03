@@ -1,9 +1,11 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -48,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,11 +57,15 @@ import com.example.database.ChallengeDayEntity
 import com.example.database.GrammarLessonEntity
 import com.example.ui.MainDashboardState
 import com.example.ui.components.BilingualMeaningCard
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.OnAmberContainer
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SuccessGreenContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +81,7 @@ fun GrammarScreen(
     var selectedAnswer by remember { mutableStateOf<String?>(null) }
     var correctCount by remember { mutableIntStateOf(0) }
     var quizFinished by remember { mutableStateOf(false) }
+    val reducedMotion = state.settings.reducedMotion
 
     val dailyQuizzes = remember(state.grammarQuizzes) { state.grammarQuizzes.take(10) }
 
@@ -110,25 +116,34 @@ fun GrammarScreen(
                         },
                         label = { Text(if (quizMode) "Lessons" else "Take Quiz") },
                         leadingIcon = { Icon(Icons.Filled.Quiz, contentDescription = null) },
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier.padding(end = SpeakReadySpacing.sm)
                     )
                 }
             )
         }
     ) { padding ->
-        if (quizMode && dailyQuizzes.isNotEmpty()) {
-            if (quizFinished) {
+        if (quizMode) {
+            if (dailyQuizzes.isEmpty()) {
+                Box(modifier = Modifier.padding(padding).padding(SpeakReadySpacing.xl)) {
+                    EmptyStateCard(
+                        title = "No quizzes available yet",
+                        message = "Switch back to Grammar Lessons to review core grammar rules.",
+                        actionLabel = "View Grammar Lessons",
+                        onAction = { quizMode = false }
+                    )
+                }
+            } else if (quizFinished) {
                 val pct = (correctCount * 100) / dailyQuizzes.size
                 Column(
-                    modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                    modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(SpeakReadySpacing.xl),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = SpeakReadyRadii.lg.let { RoundedCornerShape(it) },
                         colors = CardDefaults.cardColors(containerColor = SuccessGreen.copy(alpha = 0.14f)),
                         border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
                     ) {
-                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.xl), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                             Text("Quiz Completed!", style = MaterialTheme.typography.headlineSmall)
                             Text("Score: $correctCount / ${dailyQuizzes.size} ($pct%)", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                             Text("Your quiz score has been saved to your Progress analytics.")
@@ -141,7 +156,8 @@ fun GrammarScreen(
                             correctCount = 0
                             quizFinished = false
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Text("Retake Quiz")
                     }
@@ -154,8 +170,8 @@ fun GrammarScreen(
                         .padding(padding)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(SpeakReadySpacing.screenEdge),
+                    verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -173,11 +189,16 @@ fun GrammarScreen(
                     options.forEach { option ->
                         val isPicked = selectedAnswer == option
                         val isCorrect = option == q.correctAnswer
-                        val border = when {
+                        val targetBorder = when {
                             selectedAnswer != null && isCorrect -> SuccessGreen
                             selectedAnswer != null && isPicked && !isCorrect -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.outlineVariant
                         }
+                        val animatedBorder by animateColorAsState(
+                            targetValue = targetBorder,
+                            animationSpec = SpeakReadyMotion.fastSpec(reducedMotion),
+                            label = "grammar_quiz_border"
+                        )
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -185,8 +206,8 @@ fun GrammarScreen(
                                     selectedAnswer = option
                                     if (option == q.correctAnswer) correctCount += 1
                                 },
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.5.dp, border),
+                            shape = SpeakReadyRadii.buttonShape,
+                            border = BorderStroke(1.5.dp, animatedBorder),
                             color = if (isPicked) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
                         ) {
                             Text(option, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
@@ -196,7 +217,7 @@ fun GrammarScreen(
                     if (selectedAnswer != null) {
                         val right = selectedAnswer == q.correctAnswer
                         Card(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = SpeakReadyRadii.buttonShape,
                             colors = CardDefaults.cardColors(
                                 containerColor = if (right) SuccessGreen.copy(alpha = 0.14f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
                             ),
@@ -222,7 +243,8 @@ fun GrammarScreen(
                                     quizFinished = true
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().testTag("grammar_next_button")
+                            modifier = Modifier.fillMaxWidth().testTag("grammar_next_button"),
+                            shape = SpeakReadyRadii.buttonShape
                         ) {
                             Text(if (quizIndex < dailyQuizzes.lastIndex) "Next Question" else "Finish Quiz")
                         }
@@ -232,49 +254,54 @@ fun GrammarScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
-                items(state.grammarLessons, key = { it.id }) { lesson ->
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(lesson.topicTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                if (lesson.isCompleted) {
-                                    Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = SuccessGreen)
+                if (state.grammarLessons.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            title = "Grammar topics are loading",
+                            message = "Offline grammar lessons will appear automatically in a moment."
+                        )
+                    }
+                } else {
+                    items(state.grammarLessons, key = { it.id }) { lesson ->
+                        SpeakReadyCard(reducedMotion = reducedMotion) {
+                            Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(lesson.topicTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                    if (lesson.isCompleted) {
+                                        Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = SuccessGreen)
+                                    }
                                 }
-                            }
-                            Text(lesson.summaryEnglish, style = MaterialTheme.typography.bodyMedium)
-                            BilingualMeaningCard(
-                                language = state.settings.nativeLanguage,
-                                hindiText = lesson.summaryHindi,
-                                gujaratiText = lesson.summaryGujarati
-                            )
-                            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)) {
-                                Text(
-                                    text = "Rule: ${lesson.keyRule}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(10.dp)
+                                Text(lesson.summaryEnglish, style = MaterialTheme.typography.bodyMedium)
+                                BilingualMeaningCard(
+                                    language = state.settings.nativeLanguage,
+                                    hindiText = lesson.summaryHindi,
+                                    gujaratiText = lesson.summaryGujarati
                                 )
-                            }
-                            Text("Example: ${lesson.correctExample}", style = MaterialTheme.typography.bodySmall, color = SuccessGreen)
-                            Text(lesson.commonMistake, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { onSpeakText(lesson.correctExample) }) {
-                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Listen")
+                                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)) {
+                                    Text(
+                                        text = "Rule: ${lesson.keyRule}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(10.dp)
+                                    )
                                 }
-                                Button(onClick = { onCompleteLesson(lesson) }) {
-                                    Text(if (lesson.isCompleted) "Reviewed" else "Mark Learned")
+                                Text("Example: ${lesson.correctExample}", style = MaterialTheme.typography.bodySmall, color = SuccessGreen)
+                                Text(lesson.commonMistake, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                Row(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                                    OutlinedButton(onClick = { onSpeakText(lesson.correctExample) }) {
+                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xxs))
+                                        Text("Listen")
+                                    }
+                                    Button(onClick = { onCompleteLesson(lesson) }) {
+                                        Text(if (lesson.isCompleted) "Reviewed" else "Mark Learned")
+                                    }
                                 }
                             }
                         }
@@ -296,6 +323,7 @@ fun Challenge30DayScreen(
     val completedDaysCount = state.challengeDays.count { it.isCompleted }
     val highestCompletedDay = state.challengeDays.filter { it.isCompleted }.maxOfOrNull { it.dayNumber } ?: 0
     val unlockedUpTo = (highestCompletedDay + 1).coerceAtMost(30)
+    val reducedMotion = state.settings.reducedMotion
 
     var activeDay by remember { mutableStateOf<ChallengeDayEntity?>(null) }
     var selectedQuiz by remember { mutableIntStateOf(-1) }
@@ -331,16 +359,16 @@ fun Challenge30DayScreen(
         if (day == null) {
             LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                    SpeakReadyCard(
+                        reducedMotion = reducedMotion,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                                 Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = AmberTertiary)
                                 Text("$completedDaysCount / 30 Days Completed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
@@ -356,63 +384,70 @@ fun Challenge30DayScreen(
                     }
                 }
 
-                items(state.challengeDays, key = { it.dayNumber }) { item ->
-                    val unlocked = item.dayNumber <= unlockedUpTo || item.isCompleted
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = unlocked) {
-                                activeDay = item
-                                selectedQuiz = -1
-                                quizChecked = false
-                            },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (unlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                if (state.challengeDays.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            title = "30-Day Challenge is loading",
+                            message = "Your offline daily English milestones will appear shortly."
+                        )
+                    }
+                } else {
+                    items(state.challengeDays, key = { it.dayNumber }) { item ->
+                        val unlocked = item.dayNumber <= unlockedUpTo || item.isCompleted
+                        SpeakReadyCard(
+                            onClick = if (unlocked) {
+                                {
+                                    activeDay = item
+                                    selectedQuiz = -1
+                                    quizChecked = false
+                                }
+                            } else null,
+                            reducedMotion = reducedMotion,
+                            containerColor = if (unlocked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = when {
-                                    item.isCompleted -> SuccessGreen.copy(alpha = 0.16f)
-                                    unlocked -> AmberContainer
-                                    else -> MaterialTheme.colorScheme.surfaceVariant
-                                },
-                                modifier = Modifier.padding(end = 12.dp)
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "Day ${item.dayNumber}",
-                                    style = MaterialTheme.typography.labelLarge,
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
                                     color = when {
-                                        item.isCompleted -> SuccessGreen
-                                        unlocked -> OnAmberContainer
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        item.isCompleted -> SuccessGreen.copy(alpha = 0.16f)
+                                        unlocked -> AmberContainer
+                                        else -> MaterialTheme.colorScheme.surfaceVariant
                                     },
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    modifier = Modifier.padding(end = SpeakReadySpacing.md)
+                                ) {
+                                    Text(
+                                        text = "Day ${item.dayNumber}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = when {
+                                            item.isCompleted -> SuccessGreen
+                                            unlocked -> OnAmberContainer
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text("Word: ${item.vocabWord} • Badge: ${item.rewardBadge}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Icon(
+                                    imageVector = when {
+                                        item.isCompleted -> Icons.Filled.CheckCircle
+                                        unlocked -> Icons.Filled.EmojiEvents
+                                        else -> Icons.Filled.Lock
+                                    },
+                                    contentDescription = null,
+                                    tint = when {
+                                        item.isCompleted -> SuccessGreen
+                                        unlocked -> AmberTertiary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
                                 )
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                Text("Word: ${item.vocabWord} • Badge: ${item.rewardBadge}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Icon(
-                                imageVector = when {
-                                    item.isCompleted -> Icons.Filled.CheckCircle
-                                    unlocked -> Icons.Filled.EmojiEvents
-                                    else -> Icons.Filled.Lock
-                                },
-                                contentDescription = null,
-                                tint = when {
-                                    item.isCompleted -> SuccessGreen
-                                    unlocked -> AmberTertiary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
                         }
                     }
                 }
@@ -420,25 +455,25 @@ fun Challenge30DayScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 item {
-                    Card(shape = RoundedCornerShape(16.dp)) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SpeakReadyCard(reducedMotion = reducedMotion) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                             Text("Daily Sentence & Speaking Prompt", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                             Text("\"${day.lessonSentence}\"", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                             OutlinedButton(onClick = { onSpeakText(day.lessonSentence) }) {
                                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                                 Text("Listen & Repeat Aloud")
                             }
                         }
                     }
                 }
                 item {
-                    Card(shape = RoundedCornerShape(16.dp)) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SpeakReadyCard(reducedMotion = reducedMotion) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                             Text("Vocabulary Spotlight: ${day.vocabWord}", style = MaterialTheme.typography.titleMedium)
                             Text(day.vocabMeaning, style = MaterialTheme.typography.bodyMedium)
                             Text("Grammar Tip: ${day.grammarTip}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
@@ -446,8 +481,8 @@ fun Challenge30DayScreen(
                     }
                 }
                 item {
-                    Card(shape = RoundedCornerShape(16.dp)) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SpeakReadyCard(reducedMotion = reducedMotion) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                             Text("Daily Mini Quiz", style = MaterialTheme.typography.titleMedium)
                             Text(day.quizQuestion, style = MaterialTheme.typography.bodyMedium)
                             listOf(day.quizOptionA, day.quizOptionB, day.quizOptionC).forEachIndexed { idx, opt ->
@@ -455,20 +490,21 @@ fun Challenge30DayScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable(enabled = !quizChecked) { selectedQuiz = idx },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = SpeakReadyRadii.chipShape,
                                     border = BorderStroke(
                                         1.5.dp,
                                         if (selectedQuiz == idx) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
                                     )
                                 ) {
-                                    Text(opt, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                                    Text(opt, modifier = Modifier.padding(SpeakReadySpacing.md), style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                             if (!quizChecked) {
                                 Button(
                                     onClick = { quizChecked = true },
                                     enabled = selectedQuiz >= 0,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = SpeakReadyRadii.buttonShape
                                 ) {
                                     Text("Check Mini Quiz")
                                 }
@@ -484,7 +520,8 @@ fun Challenge30DayScreen(
                             onCompleteDay(day)
                             activeDay = null
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Text("Claim \"${day.rewardBadge}\" & Complete Day ${day.dayNumber}")
                     }

@@ -23,6 +23,7 @@ import com.example.database.XpEventEntity
 import com.example.domain.EvaluationEngine
 import com.example.domain.GamificationEngine
 import com.example.domain.LearningIntelligence
+import com.example.localization.LocalizationUtils
 import com.example.models.AccentTheme
 import com.example.models.AiPersona
 import com.example.models.AiScenario
@@ -31,6 +32,7 @@ import com.example.models.AppLanguage
 import com.example.models.AvatarConfig
 import com.example.models.BossChallengeSpec
 import com.example.models.DailyQuest
+import com.example.models.EnglishVariant
 import com.example.models.InterviewEvaluation
 import com.example.models.LearningObjective
 import com.example.models.LearningRecommendation
@@ -196,22 +198,31 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
 
         val now = System.currentTimeMillis()
         val todayKey = DateUtils.todayKey(now)
+        val userLocale = LocalizationUtils.localeFor(settings.nativeLanguage)
+        val effectiveQuotaUsed = if (settings.aiCoachQuotaDate == todayKey) settings.aiCoachDailyQuotaUsed else 0
+        val effectiveSettings = settings.copy(
+            aiCoachDailyQuotaUsed = effectiveQuotaUsed,
+            aiCoachQuotaDate = todayKey
+        )
+        ttsController.setEnglishVariant(effectiveSettings.englishVariant)
+
         val activeDates = logs.map { it.dateKey }.toSet()
         val streakStatus = DateUtils.computeFlexibleStreak(
             activeDateKeys = activeDates,
-            restDayRecoveryEnabled = settings.restDayRecoveryEnabled,
-            nowMillis = now
+            restDayRecoveryEnabled = effectiveSettings.restDayRecoveryEnabled,
+            nowMillis = now,
+            locale = userLocale
         )
         val todayMinutes = logs.filter { it.dateKey == todayKey }.sumOf { it.durationMinutes }
 
         val weekly = (6 downTo 0).map { daysAgo ->
             val key = DateUtils.dayKeyDaysAgo(daysAgo, now)
-            val label = DateUtils.shortDayLabel(daysAgo, now)
+            val label = DateUtils.shortDayLabel(daysAgo, now, userLocale)
             val mins = logs.filter { it.dateKey == key }.sumOf { it.durationMinutes }
             label to mins
         }
 
-        val weekDaysWithKeys = DateUtils.currentWeekDayKeys(now)
+        val weekDaysWithKeys = DateUtils.currentWeekDayKeys(now, userLocale)
         val weekCompletion = streakStatus.weekDayCompletion
         val weeklyStreakDays = streakStatus.weeklyStreakCount
 
@@ -280,7 +291,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         )
 
         MainDashboardState(
-            settings = settings,
+            settings = effectiveSettings,
             lessons = lessons,
             vocabulary = vocab,
             favoriteVocabulary = favVocab,
@@ -350,16 +361,18 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         _celebrationBanner.value = null
     }
 
-    fun speakText(text: String, customRate: Float? = null) {
-        val rate = customRate ?: uiState.value.settings.speechSpeed
-        ttsController.speak(text, rate)
+    fun speakText(text: String, customRate: Float? = null, variantOverride: EnglishVariant? = null) {
+        val s = uiState.value.settings
+        val rate = customRate ?: s.speechSpeed
+        val variant = variantOverride ?: s.englishVariant
+        ttsController.speak(text, rate, variant)
     }
 
     fun stopSpeakingAudio() = ttsController.stop()
 
     fun startSpeechRecognition() {
         ttsController.stop()
-        speechController.startListening()
+        speechController.startListening(uiState.value.settings.englishVariant)
     }
 
     fun stopSpeechRecognition() = speechController.stopListening()
@@ -568,6 +581,15 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
 
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { settingsStore.setLanguage(language) }
+    }
+
+    fun setEnglishVariant(variant: EnglishVariant) {
+        ttsController.setEnglishVariant(variant)
+        viewModelScope.launch { settingsStore.setEnglishVariant(variant) }
+    }
+
+    fun setUseDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setUseDynamicColor(enabled) }
     }
 
     fun setProficiency(level: ProficiencyLevel) {

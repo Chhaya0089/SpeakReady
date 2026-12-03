@@ -1,8 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/speakready_app_icon_1796273269513"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp white speech bubble inside 66dp safe zone (26..82, 27..81) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,27 L66,27 C75,27 82,34 82,43 L82,57 C82,66 75,73 66,73 L44,73 L32,81 L35,70 C29,67 26,62 26,57 L26,43 C26,34 33,27 42,27 Z" />
+    <!-- Left voice waveform bar (Fresh Mint) -->
+    <path
+        android:pathData="M36,47 L36,55"
+        android:strokeColor="#55D6B0"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.4" />
+    <!-- Center upward-rising S-waveform (Electric Violet) -->
+    <path
+        android:pathData="M61,41 C59,37 49,37 47,42 C45,46 50,48.5 54,50 C59,51.8 63,54 61,59 C58.5,64 48.5,64 46,59"
+        android:strokeColor="#7568F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="5.2" />
+    <!-- Right taller rising voice bar + accent peak (Fresh Mint) -->
+    <path
+        android:pathData="M71,39 L71,57"
+        android:strokeColor="#55D6B0"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.4" />
+    <path
+        android:fillColor="#55D6B0"
+        android:pathData="M71,33m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
+</vector>

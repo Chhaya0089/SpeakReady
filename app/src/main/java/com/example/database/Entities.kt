@@ -1,10 +1,14 @@
 package com.example.database
 
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "lessons")
+@Entity(
+    tableName = "lessons",
+    indices = [Index(value = ["trackId"])]
+)
 data class LessonEntity(
     @PrimaryKey val id: String,
     val trackId: String,
@@ -30,7 +34,10 @@ data class LessonEntity(
     val completedAt: Long? = null
 )
 
-@Entity(tableName = "vocabulary")
+@Entity(
+    tableName = "vocabulary",
+    indices = [Index(value = ["categoryId"])]
+)
 data class VocabularyEntity(
     @PrimaryKey val id: String,
     val word: String,
@@ -91,7 +98,18 @@ data class GrammarLessonEntity(
     val isCompleted: Boolean = false
 )
 
-@Entity(tableName = "grammar_quizzes")
+@Entity(
+    tableName = "grammar_quizzes",
+    indices = [Index(value = ["grammarLessonId"])],
+    foreignKeys = [
+        ForeignKey(
+            entity = GrammarLessonEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["grammarLessonId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
 data class GrammarQuizEntity(
     @PrimaryKey val id: String,
     val grammarLessonId: String,
@@ -126,7 +144,10 @@ data class ChallengeDayEntity(
     val completedAt: Long? = null
 )
 
-@Entity(tableName = "practice_logs")
+@Entity(
+    tableName = "practice_logs",
+    indices = [Index(value = ["dateKey"])]
+)
 data class PracticeLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val activityType: String,
@@ -138,7 +159,10 @@ data class PracticeLogEntity(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "quiz_results")
+@Entity(
+    tableName = "quiz_results",
+    indices = [Index(value = ["dateKey"])]
+)
 data class QuizResultEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val quizTitle: String,

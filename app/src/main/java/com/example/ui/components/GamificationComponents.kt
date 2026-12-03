@@ -2,9 +2,15 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -53,11 +58,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.models.AvatarAccessory
 import com.example.models.AvatarBackground
 import com.example.models.AvatarConfig
@@ -70,8 +78,12 @@ import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.DeepIndigoPrimary
 import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.FreshMint
+import com.example.ui.theme.MidnightNavy
 import com.example.ui.theme.OnAmberContainer
-import com.example.ui.theme.SoftCoral
+import com.example.ui.theme.SpeakReadyBorders
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -84,7 +96,7 @@ fun AvatarBadgeView(
     modifier: Modifier = Modifier
 ) {
     val bgBrush = when (avatarConfig.background) {
-        AvatarBackground.INDIGO -> Brush.linearGradient(listOf(DeepIndigoPrimary, Color(0xFF312E81)))
+        AvatarBackground.INDIGO -> Brush.linearGradient(listOf(DeepIndigoPrimary, MidnightNavy))
         AvatarBackground.MINT -> Brush.linearGradient(listOf(Color(0xFF047857), FreshMint))
         AvatarBackground.VIOLET -> Brush.linearGradient(listOf(ElectricViolet, Color(0xFF9333EA)))
         AvatarBackground.GOLD -> Brush.linearGradient(listOf(Color(0xFFB45309), Color(0xFFF59E0B)))
@@ -141,21 +153,33 @@ fun AvatarBadgeView(
 @Composable
 fun XpLevelBanner(
     xpLevel: XpLevelInfo,
+    reducedMotion: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val animatedXp by animateIntAsState(
+        targetValue = xpLevel.totalXp,
+        animationSpec = SpeakReadyMotion.progressSpec(reducedMotion),
+        label = "xp_counter"
+    )
+    val animatedFraction by animateFloatAsState(
+        targetValue = xpLevel.progressFraction.coerceIn(0f, 1f),
+        animationSpec = SpeakReadyMotion.progressSpec(reducedMotion),
+        label = "xp_progress"
+    )
+
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = SpeakReadyRadii.cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
@@ -165,7 +189,7 @@ fun XpLevelBanner(
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = SpeakReadySpacing.xxs)
                         )
                     }
                     Text(
@@ -175,14 +199,14 @@ fun XpLevelBanner(
                     )
                 }
                 Text(
-                    text = "${xpLevel.totalXp} XP",
+                    text = "$animatedXp XP",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = ElectricViolet
                 )
             }
             LinearProgressIndicator(
-                progress = { xpLevel.progressFraction },
+                progress = { animatedFraction },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
@@ -208,9 +232,9 @@ fun WeeklyStreakStrip(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = SpeakReadyRadii.cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -224,11 +248,11 @@ fun WeeklyStreakStrip(
                     fontWeight = FontWeight.SemiBold
                 )
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(SpeakReadyRadii.pill),
                     color = if (restDayShieldUsed) AmberContainer else MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = SpeakReadySpacing.xxs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -275,7 +299,7 @@ fun WeeklyStreakStrip(
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = "$label completed",
-                                        tint = Color.White,
+                                        tint = DeepIndigoPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -296,7 +320,7 @@ fun LiveAudioWaveform(
     modifier: Modifier = Modifier
 ) {
     val smoothedRms by animateFloatAsState(
-        targetValue = if (isListening) rmsLevel.coerceIn(0.12f, 1f) else 0.12f,
+        targetValue = if (isListening) rmsLevel.coerceIn(0.14f, 1f) else 0.14f,
         animationSpec = tween(durationMillis = if (reducedMotion) 0 else 120),
         label = "rms_wave"
     )
@@ -306,7 +330,7 @@ fun LiveAudioWaveform(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
     ) {
         Icon(
             imageVector = Icons.Filled.GraphicEq,
@@ -360,7 +384,7 @@ fun SkillRadarChart(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
     ) {
         Canvas(
             modifier = Modifier
@@ -371,7 +395,6 @@ fun SkillRadarChart(
             val radius = size.minDimension * 0.4f
             val n = axes.size
 
-            // Concentric pentagons
             listOf(0.25f, 0.5f, 0.75f, 1f).forEach { ring ->
                 val ringPath = Path()
                 for (i in 0 until n) {
@@ -384,7 +407,6 @@ fun SkillRadarChart(
                 drawPath(ringPath, color = gridColor, style = Stroke(width = 2f))
             }
 
-            // Spokes
             for (i in 0 until n) {
                 val angle = (-PI / 2.0) + (2.0 * PI * i / n)
                 val px = center.x + (radius * cos(angle)).toFloat()
@@ -392,7 +414,6 @@ fun SkillRadarChart(
                 drawLine(color = gridColor, start = center, end = Offset(px, py), strokeWidth = 2f)
             }
 
-            // User skill polygon
             val dataPath = Path()
             axes.forEachIndexed { i, (_, value) ->
                 val frac = (value / 100f).coerceIn(0.12f, 1f)
@@ -432,53 +453,90 @@ fun SkillRadarChart(
 @Composable
 fun CelebrationToastCard(
     banner: CelebrationBanner?,
+    reducedMotion: Boolean = false,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AnimatedVisibility(visible = banner != null, modifier = modifier) {
+    AnimatedVisibility(
+        visible = banner != null,
+        enter = fadeIn(SpeakReadyMotion.fastSpec(reducedMotion)) + expandVertically(SpeakReadyMotion.standardSpec(reducedMotion)),
+        exit = fadeOut(SpeakReadyMotion.fastSpec(reducedMotion)) + shrinkVertically(SpeakReadyMotion.standardSpec(reducedMotion)),
+        modifier = modifier
+    ) {
         if (banner != null) {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                border = BorderStroke(1.dp, ElectricViolet.copy(alpha = 0.45f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            val isMilestone = banner.subtitle.contains("Achievement", ignoreCase = true) ||
+                banner.title.contains("Boss", ignoreCase = true) ||
+                banner.xpAmount >= 40
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (!reducedMotion && isMilestone) {
+                    Canvas(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(SpeakReadyRadii.md.let { RoundedCornerShape(it) })
+                    ) {
+                        val confettiColors = listOf(ElectricViolet, FreshMint, AmberTertiary)
+                        listOf(0.12f to 0.25f, 0.28f to 0.8f, 0.55f to 0.2f, 0.72f to 0.75f, 0.88f to 0.3f)
+                            .forEachIndexed { idx, (xf, yf) ->
+                                drawCircle(
+                                    color = confettiColors[idx % confettiColors.size].copy(alpha = 0.22f),
+                                    radius = 5.dp.toPx(),
+                                    center = Offset(size.width * xf, size.height * yf)
+                                )
+                            }
+                    }
+                }
+                Card(
+                    shape = SpeakReadyRadii.md.let { RoundedCornerShape(it) },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    border = BorderStroke(SpeakReadyBorders.hairline, ElectricViolet.copy(alpha = 0.45f)),
+                    modifier = Modifier.testTag("celebration_toast_card")
                 ) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
-                            contentDescription = null,
-                            tint = ElectricViolet
-                        )
-                        Column {
-                            Text(
-                                text = "${banner.title} (+${banner.xpAmount} XP)",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = banner.subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (isMilestone) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_milestone_trophy),
+                                    contentDescription = "Milestone reached",
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = ElectricViolet
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "${banner.title} (+${banner.xpAmount} XP)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = banner.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Dismiss reward",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Dismiss reward",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
                     }
                 }
             }

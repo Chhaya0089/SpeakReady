@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.domain.GlobalEnglishHelper
+import com.example.models.EnglishVariant
 import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
 import com.example.models.SpeakingMode
@@ -59,11 +62,17 @@ import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.GlobalEnglishComparisonCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.SpeechInputPanel
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.OnAmberContainer
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 import kotlinx.coroutines.delay
 
@@ -121,12 +130,14 @@ fun SpeakingPracticeScreen(
     onOpenInterview: () -> Unit,
     onOpenRoleplay: () -> Unit,
     onOpenAiCompanion: () -> Unit = {},
-    onOpenBossChallenge: () -> Unit = {}
+    onOpenBossChallenge: () -> Unit = {},
+    onSetEnglishVariant: (EnglishVariant) -> Unit = {}
 ) {
     var selectedMode by remember { mutableStateOf(SpeakingMode.REPEAT_AFTER_ME) }
     var selectedFilter by remember { mutableStateOf("all") }
     var timedRunning by remember { mutableStateOf(false) }
     var timedSeconds by remember { mutableIntStateOf(30) }
+    val reducedMotion = state.settings.reducedMotion
 
     LaunchedEffect(timedRunning, selectedMode) {
         while (timedRunning && timedSeconds > 0 && selectedMode == SpeakingMode.TIMED_CHALLENGE) {
@@ -195,11 +206,11 @@ fun SpeakingPracticeScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .testTag("speaking_lazy_column"),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xxs)) {
                 Text(
                     text = "Speaking Studio",
                     style = MaterialTheme.typography.headlineMedium,
@@ -214,9 +225,31 @@ fun SpeakingPracticeScreen(
             }
         }
 
+        // Global English Voice & Accent Selector
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+                Text(
+                    text = "Voice & English Variant",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                    items(EnglishVariant.entries, key = { it.name }) { variant ->
+                        FilterChip(
+                            selected = state.settings.englishVariant == variant,
+                            onClick = { onSetEnglishVariant(variant) },
+                            label = { Text(variant.label) },
+                            modifier = Modifier.testTag("speaking_variant_${variant.name}")
+                        )
+                    }
+                }
+            }
+        }
+
         // Practice Hub Shortcuts (Interview Sim, Roleplay, AI Coach Chat, Boss Challenges)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -224,19 +257,19 @@ fun SpeakingPracticeScreen(
                     OutlinedButton(
                         onClick = onOpenInterview,
                         modifier = Modifier.weight(1f).testTag("speak_open_interview"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Icon(Icons.Filled.WorkOutline, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                         Text("Interview Sim")
                     }
                     OutlinedButton(
                         onClick = onOpenRoleplay,
                         modifier = Modifier.weight(1f).testTag("speak_open_roleplay"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Icon(Icons.Filled.BusinessCenter, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                         Text("Roleplay")
                     }
                 }
@@ -247,19 +280,19 @@ fun SpeakingPracticeScreen(
                     OutlinedButton(
                         onClick = onOpenAiCompanion,
                         modifier = Modifier.weight(1f).testTag("speak_open_ai"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ElectricViolet)
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                         Text("AI Coach Chat")
                     }
                     OutlinedButton(
                         onClick = onOpenBossChallenge,
                         modifier = Modifier.weight(1f).testTag("speak_open_boss"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = AmberTertiary)
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                         Text("Boss Rounds")
                     }
                 }
@@ -268,14 +301,14 @@ fun SpeakingPracticeScreen(
 
         // 8 Speaking Arena Modes
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                 Text(
                     text = "Choose Speaking Mode",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.SemiBold
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     items(SpeakingMode.entries, key = { it.id }) { mode ->
                         FilterChip(
                             selected = selectedMode == mode,
@@ -305,17 +338,17 @@ fun SpeakingPracticeScreen(
         if (selectedMode == SpeakingMode.TIMED_CHALLENGE) {
             item {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SpeakReadyRadii.md.let { RoundedCornerShape(it) },
                     colors = CardDefaults.cardColors(containerColor = AmberContainer.copy(alpha = 0.6f)),
                     border = BorderStroke(1.dp, AmberTertiary.copy(alpha = 0.4f))
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                                 Icon(Icons.Filled.Timer, contentDescription = null, tint = AmberTertiary)
                                 Text(
                                     text = "30s Timed Speaking: ${timedSeconds}s left",
@@ -349,7 +382,7 @@ fun SpeakingPracticeScreen(
             selectedMode == SpeakingMode.TIMED_CHALLENGE
         ) {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     item {
                         FilterChip(
                             selected = selectedFilter == "all",
@@ -398,7 +431,7 @@ fun SpeakingPracticeScreen(
         // Sentence selector chips
         if (prompts.size > 1) {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     itemsIndexed(prompts) { idx, item ->
                         FilterChip(
                             selected = safeIndex == idx,
@@ -416,14 +449,22 @@ fun SpeakingPracticeScreen(
             }
         }
 
-        if (currentPrompt != null) {
+        if (currentPrompt == null) {
             item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                EmptyStateCard(
+                    title = "No practice prompts in this filter",
+                    message = "Switch back to All lessons or save sentences from Lessons to practise here.",
+                    actionLabel = "Show All Prompts",
+                    onAction = { selectedFilter = "all" }
+                )
+            }
+        } else {
+            item {
+                val variantNote = remember(currentPrompt.english) {
+                    GlobalEnglishHelper.findForText(currentPrompt.english)
+                }
+                SpeakReadyCard(reducedMotion = reducedMotion) {
+                    Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -483,6 +524,14 @@ fun SpeakingPracticeScreen(
                             hindiText = currentPrompt.hindi,
                             gujaratiText = currentPrompt.gujarati
                         )
+
+                        variantNote?.let { note ->
+                            GlobalEnglishComparisonCard(
+                                note = note,
+                                selectedVariant = state.settings.englishVariant,
+                                onSelectVariant = onSetEnglishVariant
+                            )
+                        }
                     }
                 }
             }
@@ -501,7 +550,7 @@ fun SpeakingPracticeScreen(
                     },
                     submitLabel = "Compare & Save Practice (+25 XP)",
                     rmsLevel = rmsLevel,
-                    reducedMotion = state.settings.reducedMotion,
+                    reducedMotion = reducedMotion,
                     soundFeedbackEnabled = state.settings.soundEffectsEnabled
                 )
             }
@@ -509,22 +558,27 @@ fun SpeakingPracticeScreen(
 
         if (lastComparison != null) {
             item {
+                val animatedPct by animateIntAsState(
+                    targetValue = lastComparison.wordOverlapPercent,
+                    animationSpec = SpeakReadyMotion.progressSpec(reducedMotion),
+                    label = "word_match_pct"
+                )
                 Card(
                     modifier = Modifier.testTag("speaking_comparison_card"),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = SpeakReadyRadii.cardShape,
                     colors = CardDefaults.cardColors(containerColor = SuccessGreen.copy(alpha = 0.14f)),
                     border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen)
                                 Text(
-                                    text = "Word Match: ${lastComparison.wordOverlapPercent}%",
+                                    text = "Word Match: $animatedPct%",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -536,7 +590,7 @@ fun SpeakingPracticeScreen(
                                 onClearEvaluation()
                             }) {
                                 Icon(Icons.Filled.Refresh, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(SpeakReadySpacing.xxs))
                                 Text("Repeat")
                             }
                         }
@@ -564,8 +618,8 @@ fun SpeakingPracticeScreen(
                         }
                         if (matchedWords.isNotEmpty() || lastComparison.missingWords.isNotEmpty() || lastComparison.extraWords.isNotEmpty()) {
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
                             ) {
                                 matchedWords.forEach { w ->
                                     Surface(
@@ -647,12 +701,12 @@ fun SpeakingPracticeScreen(
         // Transparent Privacy Disclosure
         item {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = SpeakReadyRadii.sm.let { RoundedCornerShape(it) },
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(SpeakReadySpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(

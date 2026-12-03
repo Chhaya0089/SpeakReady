@@ -31,10 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
+import com.example.R
 import com.example.models.UiExperienceMode
 import com.example.utilities.DateUtils
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
@@ -105,6 +107,13 @@ object AdManager {
     private val _isSpeechOrAudioActive = MutableStateFlow(false)
     val isSpeechOrAudioActive: StateFlow<Boolean> = _isSpeechOrAudioActive.asStateFlow()
 
+    private val _configurationError = MutableStateFlow<String?>(null)
+    val configurationError: StateFlow<String?> = _configurationError.asStateFlow()
+
+    fun isProductionAdConfigValid(): Boolean {
+        return BuildConfig.DEBUG || !BuildConfig.ADMOB_IS_TEST_CONFIG
+    }
+
     fun runOnMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             block()
@@ -118,6 +127,14 @@ object AdManager {
     }
 
     fun requestConsentAndInitialize(activity: Activity) {
+        if (!isProductionAdConfigValid()) {
+            _canRequestAds.value = false
+            _isSdkReady.value = false
+            _configurationError.value = "AdMob test IDs blocked in release build. Provide live ADMOB_* environment IDs."
+            Log.w(TAG, "AdMob test IDs blocked in release build.")
+            return
+        }
+        _configurationError.value = null
         try {
             val consentInfo: ConsentInformation = UserMessagingPlatform.getConsentInformation(activity)
             val params = ConsentRequestParameters.Builder().build()
@@ -326,13 +343,14 @@ fun SpeakReadyBannerAd(
     uiMode: UiExperienceMode = UiExperienceMode.PLAY,
     adEnabled: Boolean = true
 ) {
-    if (uiMode != UiExperienceMode.PLAY) return
+    if (uiMode != UiExperienceMode.PLAY || !AdManager.isProductionAdConfigValid()) return
     val canRequestAds by AdManager.canRequestAds.collectAsStateWithLifecycle()
     val isSdkReady by AdManager.isSdkReady.collectAsStateWithLifecycle()
     val speechActive by AdManager.isSpeechOrAudioActive.collectAsStateWithLifecycle()
     if (!adEnabled || !canRequestAds || !isSdkReady || speechActive) return
 
     val context = LocalContext.current
+    val bannerLabel = stringResource(R.string.ad_label_banner)
     var adLoaded by remember { mutableStateOf(false) }
     var adFailed by remember { mutableStateOf(false) }
 
@@ -379,7 +397,7 @@ fun SpeakReadyBannerAd(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Advertisement",
+                    text = bannerLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -397,10 +415,11 @@ fun SpeakReadyNativeAdCard(
     modifier: Modifier = Modifier,
     uiMode: UiExperienceMode = UiExperienceMode.PLAY
 ) {
-    if (uiMode != UiExperienceMode.PLAY) return
+    if (uiMode != UiExperienceMode.PLAY || !AdManager.isProductionAdConfigValid()) return
     val canRequestAds by AdManager.canRequestAds.collectAsStateWithLifecycle()
     val isSdkReady by AdManager.isSdkReady.collectAsStateWithLifecycle()
     if (!canRequestAds || !isSdkReady) return
+    val nativeBadgeText = stringResource(R.string.ad_label_native)
 
     var loadedNativeAd by remember { mutableStateOf<NativeAd?>(null) }
 
@@ -465,7 +484,7 @@ fun SpeakReadyNativeAdCard(
                     }
 
                     val badgeView = TextView(ctx).apply {
-                        text = "Ad • Sponsored"
+                        text = nativeBadgeText
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                         setTextColor(onSurfaceVariantColor)
                     }

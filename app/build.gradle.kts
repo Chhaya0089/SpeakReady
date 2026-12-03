@@ -27,6 +27,13 @@ android {
     val admobInterstitialId = System.getenv("ADMOB_INTERSTITIAL_ID") ?: "ca-app-pub-3940256099942544/1033173712"
     val admobRewardedId = System.getenv("ADMOB_REWARDED_ID") ?: "ca-app-pub-3940256099942544/5224354917"
     val admobNativeId = System.getenv("ADMOB_NATIVE_ID") ?: "ca-app-pub-3940256099942544/2247696110"
+    val admobIsTestConfig = listOf(
+        admobAppId,
+        admobBannerId,
+        admobInterstitialId,
+        admobRewardedId,
+        admobNativeId
+    ).any { it.contains("3940256099942544") }
 
     manifestPlaceholders["ADMOB_APP_ID"] = admobAppId
     buildConfigField("String", "ADMOB_APP_ID", "\"$admobAppId\"")
@@ -34,6 +41,7 @@ android {
     buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
     buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
     buildConfigField("String", "ADMOB_NATIVE_ID", "\"$admobNativeId\"")
+    buildConfigField("boolean", "ADMOB_IS_TEST_CONFIG", admobIsTestConfig.toString())
     buildConfigField("boolean", "ENABLE_AI_COACH", "true")
   }
 
@@ -58,7 +66,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.

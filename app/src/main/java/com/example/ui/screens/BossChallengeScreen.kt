@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,10 +53,15 @@ import com.example.domain.EvaluationEngine
 import com.example.models.BossChallengeSpec
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.SpeechInputPanel
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.OnAmberContainer
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,8 +131,8 @@ fun BossChallengeScreen(
                     .padding(padding)
                     .fillMaxSize()
                     .testTag("boss_list"),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 item {
                     Text(
@@ -135,42 +141,46 @@ fun BossChallengeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                items(state.bossChallenges, key = { it.id }) { spec ->
-                    val best = state.bossResults.filter { it.bossId == spec.id }.maxByOrNull { it.scorePercent }
-                    val passed = state.bossResults.any { it.bossId == spec.id && it.passed }
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { activeBoss = spec }
-                            .testTag("boss_card_${spec.id}"),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (passed) SuccessGreen.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (passed) SuccessGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
+                if (state.bossChallenges.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            title = "Boss Checkpoints Loading",
+                            message = "Chapter mastery bosses will appear here once curriculum data is initialized."
                         )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    }
+                } else {
+                    items(state.bossChallenges, key = { it.id }) { spec ->
+                        val best = state.bossResults.filter { it.bossId == spec.id }.maxByOrNull { it.scorePercent }
+                        val passed = state.bossResults.any { it.bossId == spec.id && it.passed }
+                        SpeakReadyCard(
+                            onClick = { activeBoss = spec },
+                            selected = passed,
+                            reducedMotion = state.settings.reducedMotion,
+                            containerColor = if (passed) SuccessGreen.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("boss_card_${spec.id}")
                         ) {
-                            Icon(
-                                imageVector = if (passed) Icons.Filled.CheckCircle else Icons.Filled.EmojiEvents,
-                                contentDescription = null,
-                                tint = if (passed) SuccessGreen else AmberTertiary
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(spec.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text(spec.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                val meta = if (best != null) {
-                                    "Best: ${best.scorePercent}% • ${if (passed) "Defeated" else "Retry anytime"}"
-                                } else {
-                                    "${spec.questions.size} rounds • +${spec.xpReward} XP"
+                            Row(
+                                modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
+                            ) {
+                                Icon(
+                                    imageVector = if (passed) Icons.Filled.CheckCircle else Icons.Filled.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = if (passed) SuccessGreen else AmberTertiary
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(spec.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(spec.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    val meta = if (best != null) {
+                                        "Best: ${best.scorePercent}% • ${if (passed) "Defeated" else "Retry anytime"}"
+                                    } else {
+                                        "${spec.questions.size} rounds • +${spec.xpReward} XP"
+                                    }
+                                    Text(meta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 }
-                                Text(meta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -278,12 +288,17 @@ fun BossChallengeScreen(
                     q.options.forEachIndexed { idx, opt ->
                         val picked = selectedOption == idx
                         val right = idx == q.correctOptionIndex
-                        val border = when {
+                        val targetBorder = when {
                             stepChecked && right -> SuccessGreen
                             stepChecked && picked && !right -> MaterialTheme.colorScheme.error
                             picked -> MaterialTheme.colorScheme.secondary
                             else -> MaterialTheme.colorScheme.outlineVariant
                         }
+                        val border by animateColorAsState(
+                            targetValue = targetBorder,
+                            animationSpec = SpeakReadyMotion.fastSpec(state.settings.reducedMotion),
+                            label = "boss_option_border_$idx"
+                        )
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -293,7 +308,7 @@ fun BossChallengeScreen(
                                     if (stepPassed) correctTotal += 1
                                     stepChecked = true
                                 },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = SpeakReadyRadii.buttonShape,
                             border = BorderStroke(1.5.dp, border),
                             color = if (picked) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
                         ) {

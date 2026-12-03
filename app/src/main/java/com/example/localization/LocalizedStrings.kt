@@ -26,7 +26,17 @@ data class UiStrings(
     val listenPronunciation: String,
     val nextBestActivityTitle: String,
     val dailyQuestsTitle: String,
-    val aiCoachBadge: String
+    val aiCoachBadge: String,
+    val quickPracticeTitle: String,
+    val learningPathsTitle: String,
+    val searchLessonsHint: String,
+    val emptySearchTitle: String,
+    val emptySearchBody: String,
+    val progressHeaderTitle: String,
+    val settingsTitle: String,
+    val globalEnglishTitle: String,
+    val clearFilters: String,
+    val retryLabel: String
 ) {
     fun dailyGoalFor(minutes: Int): String = when {
         dailyGoalTitle.contains("{mins}") -> dailyGoalTitle.replace("{mins}", minutes.toString())
@@ -60,7 +70,17 @@ object AppLocalizations {
             listenPronunciation = "Listen",
             nextBestActivityTitle = "Your Next Best Activity",
             dailyQuestsTitle = "Daily Quests",
-            aiCoachBadge = "Optional AI Coach"
+            aiCoachBadge = "Optional AI Coach",
+            quickPracticeTitle = "Quick Practice Arena",
+            learningPathsTitle = "Learning Journey Map",
+            searchLessonsHint = "Search lessons, topics, or sentences...",
+            emptySearchTitle = "No matching lessons found",
+            emptySearchBody = "Try another keyword or clear your search filter.",
+            progressHeaderTitle = "Your Progress & Mastery",
+            settingsTitle = "Settings",
+            globalEnglishTitle = "Global English (US vs UK)",
+            clearFilters = "Clear Filters",
+            retryLabel = "Retry"
         )
 
         AppLanguage.HINDI -> UiStrings(
@@ -87,7 +107,17 @@ object AppLocalizations {
             listenPronunciation = "सुनें",
             nextBestActivityTitle = "आपका अगला सर्वश्रेष्ठ अभ्यास",
             dailyQuestsTitle = "दैनिक लक्ष्य (Quests)",
-            aiCoachBadge = "वैकल्पिक AI कोच"
+            aiCoachBadge = "वैकल्पिक AI कोच",
+            quickPracticeTitle = "त्वरित अभ्यास केंद्र",
+            learningPathsTitle = "सीखने की यात्रा मानचित्र",
+            searchLessonsHint = "पाठ, विषय या वाक्य खोजें...",
+            emptySearchTitle = "कोई मेल खाता पाठ नहीं मिला",
+            emptySearchBody = "दूसरा शब्द आज़माएँ या फ़िल्टर साफ़ करें।",
+            progressHeaderTitle = "आपकी प्रगति और दक्षता",
+            settingsTitle = "सेटिंग्स",
+            globalEnglishTitle = "ग्लोबल इंग्लिश (US बनाम UK)",
+            clearFilters = "फ़िल्टर साफ़ करें",
+            retryLabel = "पुनः प्रयास करें"
         )
 
         AppLanguage.GUJARATI -> UiStrings(
@@ -114,7 +144,17 @@ object AppLocalizations {
             listenPronunciation = "સાંભળો",
             nextBestActivityTitle = "તમારી આગામી શ્રેષ્ઠ પ્રવૃત્તિ",
             dailyQuestsTitle = "દૈનિક ક્વેસ્ટ્સ",
-            aiCoachBadge = "વૈકલ્પિક AI કોચ"
+            aiCoachBadge = "વૈકલ્પિક AI કોચ",
+            quickPracticeTitle = "ઝડપી અભ્યાસ ક્ષેત્ર",
+            learningPathsTitle = "શીખવાની સફર નકશો",
+            searchLessonsHint = "પાઠ, વિષય અથવા વાક્ય શોધો...",
+            emptySearchTitle = "કોઈ મેળ ખાતો પાઠ મળ્યો નથી",
+            emptySearchBody = "બીજો શબ્દ અજમાવો અથવા ફિલ્ટર સાફ કરો.",
+            progressHeaderTitle = "તમારી પ્રગતિ અને નિપુણતા",
+            settingsTitle = "સેટિંગ્સ",
+            globalEnglishTitle = "ગ્લોબલ અંગ્રેજી (US વિરુદ્ધ UK)",
+            clearFilters = "ફિલ્ટર સાફ કરો",
+            retryLabel = "ફરી પ્રયાસ કરો"
         )
     }
 }

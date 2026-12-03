@@ -20,11 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -53,8 +51,13 @@ import com.example.speech.SpeechRecognitionState
 import com.example.ui.AiChatUiState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.BilingualMeaningCard
+import com.example.ui.components.ErrorStateCard
+import com.example.ui.components.LoadingStateCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.SpeechInputPanel
 import com.example.ui.theme.ElectricViolet
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,21 +119,18 @@ fun AiCompanionScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .testTag("ai_companion_list"),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
         ) {
             // Explicit Opt-In Consent & Privacy Banner
             item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (consentGranted) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                SpeakReadyCard(
+                    reducedMotion = state.settings.reducedMotion,
+                    containerColor = if (consentGranted) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    }
                 ) {
                     Row(
                         modifier = Modifier
@@ -254,41 +254,21 @@ fun AiCompanionScreen(
                 when (aiUiState) {
                     AiChatUiState.Idle -> Unit
                     AiChatUiState.Loading -> {
-                        Card(
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                CircularProgressIndicator()
-                                Text("Coach is reviewing your sentence...")
-                            }
-                        }
+                        LoadingStateCard(
+                            title = "Coach is reviewing your sentence...",
+                            subtitle = "Connecting via Firebase AI Logic + App Check"
+                        )
                     }
                     is AiChatUiState.Error -> {
-                        Card(
-                            modifier = Modifier.testTag("ai_error_card"),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("AI Coach Notice", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Text(aiUiState.message, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
+                        ErrorStateCard(
+                            title = "AI Coach Notice",
+                            message = aiUiState.message,
+                            retryLabel = "Retry Turn",
+                            onRetry = if (messageInput.isNotBlank()) {
+                                { onSendTurn(messageInput, selectedPersona, selectedScenario) }
+                            } else null,
+                            modifier = Modifier.testTag("ai_error_card")
+                        )
                     }
                     is AiChatUiState.Success -> {
                         val fb = aiUiState.feedback
@@ -363,12 +343,8 @@ fun AiCompanionScreen(
                     Text("Recent Saved AI Coaching Turns", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 items(state.aiTurns.take(8), key = { it.id }) { turn ->
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SpeakReadyCard(reducedMotion = state.settings.reducedMotion) {
+                        Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xxs)) {
                             Text("${turn.persona} • ${turn.scenario}", style = MaterialTheme.typography.labelSmall, color = ElectricViolet)
                             Text("You: ${turn.userText}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("Better: ${turn.correctedSentence}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)

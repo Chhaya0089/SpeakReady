@@ -48,11 +48,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.domain.GlobalEnglishHelper
 import com.example.models.RoleplayScenario
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.BilingualMeaningCard
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.GlobalEnglishComparisonCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,8 +116,8 @@ fun RoleplayScreen(
         if (scenario == null) {
             LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 item {
                     Text(
@@ -120,11 +126,17 @@ fun RoleplayScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                items(state.roleplayScenarios, key = { it.id }) { item ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
+                if (state.roleplayScenarios.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            title = "No Roleplay Scenarios Loaded",
+                            message = "Workplace dialogue scenarios will appear once local curriculum data finishes loading."
+                        )
+                    }
+                } else {
+                    items(state.roleplayScenarios, key = { it.id }) { item ->
+                        SpeakReadyCard(
+                            onClick = {
                                 activeScenario = item
                                 stepIndex = 0
                                 selectedResponse = ""
@@ -133,30 +145,30 @@ fun RoleplayScreen(
                                 stepScores = emptyList()
                                 finished = false
                             },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                                    Text(
-                                        text = "${item.difficulty} • ${item.steps.size} turns",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
+                            reducedMotion = state.settings.reducedMotion,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Surface(shape = RoundedCornerShape(SpeakReadySpacing.sm), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                        Text(
+                                            text = "${item.difficulty} • ${item.steps.size} turns",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = 3.dp)
+                                        )
+                                    }
                                 }
+                                Text(item.roleContext, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                BilingualMeaningCard(
+                                    language = state.settings.nativeLanguage,
+                                    hindiText = item.hindiSummary,
+                                    gujaratiText = item.gujaratiSummary
+                                )
                             }
-                            Text(item.roleContext, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            BilingualMeaningCard(
-                                language = state.settings.nativeLanguage,
-                                hindiText = item.hindiSummary,
-                                gujaratiText = item.gujaratiSummary
-                            )
                         }
                     }
                 }
@@ -312,22 +324,36 @@ fun RoleplayScreen(
                         onSubmitAnswer = {
                             showAlternative = true
                         },
-                        submitLabel = "Check My Response"
+                        submitLabel = "Check My Response",
+                        reducedMotion = state.settings.reducedMotion,
+                        soundFeedbackEnabled = state.settings.soundEffectsEnabled
                     )
                 }
 
                 if (showAlternative) {
                     item {
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SpeakReadyRadii.cardShape,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                                 Text("Polished Professional Alternative:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                                 Text(step.betterAlternative, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 Text("Vocabulary Tip: ${step.vocabularyTip}", style = MaterialTheme.typography.bodySmall)
-                                OutlinedButton(onClick = { onSpeakText(step.betterAlternative) }) {
+                                OutlinedButton(
+                                    onClick = { onSpeakText(step.betterAlternative) },
+                                    shape = SpeakReadyRadii.buttonShape
+                                ) {
                                     Text("Listen to Alternative")
+                                }
+                                val variantNote = remember(step.promptEnglish, step.betterAlternative) {
+                                    GlobalEnglishHelper.findForText("${step.promptEnglish} ${step.betterAlternative}")
+                                }
+                                if (variantNote != null) {
+                                    GlobalEnglishComparisonCard(
+                                        note = variantNote,
+                                        selectedVariant = state.settings.englishVariant
+                                    )
                                 }
                             }
                         }

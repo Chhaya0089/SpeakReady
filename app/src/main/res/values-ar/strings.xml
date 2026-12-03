@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpeakReady</string>
+    <string name="brand_tagline">تحدث بثقة. تعلّم باستمرار. انمُ عالمياً.</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_learn">الرحلة</string>
+    <string name="nav_speak">التدريب</string>
+    <string name="nav_progress">التقدم</string>
+    <string name="nav_profile">الملف الشخصي</string>
+    <string name="cd_brand_logo">شعار SpeakReady</string>
+    <string name="cd_back_button">رجوع</string>
+    <string name="cd_mic_start">اضغط على الميكروفون للتحدث</string>
+    <string name="cd_mic_stop">إيقاف الاستماع</string>
+    <string name="cd_tts_listen">استمع إلى النطق</string>
+    <string name="cd_tts_stop">إيقاف الصوت</string>
+    <string name="offline_ready_badge">جاهز دون إنترنت</string>
+    <string name="ad_label_banner">إعلان</string>
+    <string name="ad_label_native">إعلان ممول</string>
+    <plurals name="lessons_completed_count">
+        <item quantity="zero">%d دروس مكتملة</item>
+        <item quantity="one">درس واحد (%d) مكتمل</item>
+        <item quantity="two">درسان (%d) مكتملان</item>
+        <item quantity="few">%d دروس مكتملة</item>
+        <item quantity="many">%d درساً مكتملًا</item>
+        <item quantity="other">%d درس مكتمل</item>
+    </plurals>
+    <plurals name="streak_days_count">
+        <item quantity="zero">لا توجد سلسلة (%d)</item>
+        <item quantity="one">سلسلة ليوم واحد (%d)</item>
+        <item quantity="two">سلسلة ليومين (%d)</item>
+        <item quantity="few">سلسلة %d أيام</item>
+        <item quantity="many">سلسلة %d يوماً</item>
+        <item quantity="other">سلسلة %d يوم</item>
+    </plurals>
+</resources>

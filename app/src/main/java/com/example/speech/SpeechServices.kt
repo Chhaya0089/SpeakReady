@@ -8,6 +8,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.example.models.EnglishVariant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +18,7 @@ import java.util.UUID
 class TtsController(context: Context) {
     private val appContext = context.applicationContext
     private var tts: TextToSpeech? = null
+    private var activeVariant: EnglishVariant = EnglishVariant.INDIA
 
     private val _isReady = MutableStateFlow(false)
     val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
@@ -32,14 +34,7 @@ class TtsController(context: Context) {
             tts = TextToSpeech(appContext) { status ->
                 if (status == TextToSpeech.SUCCESS) {
                     val engine = tts ?: return@TextToSpeech
-                    val indianEnglish = Locale("en", "IN")
-                    val res = engine.setLanguage(indianEnglish)
-                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        val usRes = engine.setLanguage(Locale.US)
-                        if (usRes == TextToSpeech.LANG_MISSING_DATA || usRes == TextToSpeech.LANG_NOT_SUPPORTED) {
-                            _statusMessage.value = "English voice pack unavailable on this device."
-                        }
-                    }
+                    applyLanguageVariant(engine, activeVariant)
                     engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {
                             _isSpeaking.value = true
@@ -68,11 +63,33 @@ class TtsController(context: Context) {
         }
     }
 
-    fun speak(text: String, rate: Float = 0.95f) {
+    private fun applyLanguageVariant(engine: TextToSpeech, variant: EnglishVariant) {
+        val requestedLocale = Locale.forLanguageTag(variant.bcp47Tag)
+        val res = engine.setLanguage(requestedLocale)
+        if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+            val usRes = engine.setLanguage(Locale.US)
+            if (usRes == TextToSpeech.LANG_MISSING_DATA || usRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                _statusMessage.value = "English voice pack unavailable on this device."
+            }
+        }
+    }
+
+    fun setEnglishVariant(variant: EnglishVariant) {
+        activeVariant = variant
+        tts?.let { if (_isReady.value) applyLanguageVariant(it, variant) }
+    }
+
+    fun speak(text: String, rate: Float = 0.95f, variant: EnglishVariant? = null) {
         val engine = tts
         if (engine == null || !_isReady.value) {
             _statusMessage.value = "Audio playback is not ready on this device."
             return
+        }
+        variant?.let {
+            if (it != activeVariant) {
+                activeVariant = it
+                applyLanguageVariant(engine, it)
+            }
         }
         _statusMessage.value = null
         engine.setSpeechRate(rate.coerceIn(0.6f, 1.4f))
@@ -117,7 +134,7 @@ class SpeechRecognitionController(private val context: Context) {
             false
         }
 
-    fun startListening() {
+    fun startListening(englishVariant: EnglishVariant = EnglishVariant.INDIA) {
         if (!isAvailable) {
             _rmsLevel.value = 0f
             _state.value = SpeechRecognitionState.Error(
@@ -141,7 +158,6 @@ class SpeechRecognitionController(private val context: Context) {
                 }
 
                 override fun onRmsChanged(rmsdB: Float) {
-                    // Normalize typical SpeechRecognizer rmsdB (-2..10+) into 0f..1f for live waveform visualization
                     _rmsLevel.value = ((rmsdB + 2f) / 12f).coerceIn(0.05f, 1f)
                 }
 
@@ -191,7 +207,7 @@ class SpeechRecognitionController(private val context: Context) {
 
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, englishVariant.bcp47Tag)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }

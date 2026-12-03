@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BossResultEntity::class,
         AiConversationTurnEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class SpeakReadyDatabase : RoomDatabase() {
@@ -110,6 +110,44 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_lessons_trackId ON lessons(trackId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_vocabulary_categoryId ON vocabulary(categoryId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_practice_logs_dateKey ON practice_logs(dateKey)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_quiz_results_dateKey ON quiz_results(dateKey)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS grammar_quizzes_new (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        grammarLessonId TEXT NOT NULL,
+                        format TEXT NOT NULL,
+                        prompt TEXT NOT NULL,
+                        optionA TEXT NOT NULL,
+                        optionB TEXT NOT NULL,
+                        optionC TEXT NOT NULL,
+                        optionD TEXT NOT NULL,
+                        correctAnswer TEXT NOT NULL,
+                        explanation TEXT NOT NULL,
+                        FOREIGN KEY(grammarLessonId) REFERENCES grammar_lessons(id) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO grammar_quizzes_new (id, grammarLessonId, format, prompt, optionA, optionB, optionC, optionD, correctAnswer, explanation)
+                    SELECT q.id, q.grammarLessonId, q.format, q.prompt, q.optionA, q.optionB, q.optionC, q.optionD, q.correctAnswer, q.explanation
+                    FROM grammar_quizzes q
+                    INNER JOIN grammar_lessons l ON q.grammarLessonId = l.id
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE grammar_quizzes")
+                db.execSQL("ALTER TABLE grammar_quizzes_new RENAME TO grammar_quizzes")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_grammar_quizzes_grammarLessonId ON grammar_quizzes(grammarLessonId)")
+            }
+        }
+
         fun getInstance(context: Context): SpeakReadyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -117,7 +155,7 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
                     SpeakReadyDatabase::class.java,
                     "speakready_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance

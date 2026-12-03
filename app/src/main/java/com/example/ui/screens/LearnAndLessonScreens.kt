@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +79,8 @@ import com.example.ads.SpeakReadyBannerAd
 import com.example.ads.SpeakReadyNativeAdCard
 import com.example.database.LessonEntity
 import com.example.domain.EvaluationEngine
+import com.example.domain.GlobalEnglishHelper
+import com.example.models.EnglishVariant
 import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
 import com.example.models.UiExperienceMode
@@ -85,12 +88,17 @@ import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.GlobalEnglishComparisonCard
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.SpeechInputPanel
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.ElectricViolet
-import com.example.ui.theme.FreshMint
 import com.example.ui.theme.OnAmberContainer
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 
 @Composable
@@ -107,6 +115,7 @@ fun LearnScreen(
     var selectedTrackId by remember { mutableStateOf(LearningTrack.BASICS.id) }
     var searchQuery by remember { mutableStateOf("") }
     val uiMode = state.settings.uiExperienceMode
+    val reducedMotion = state.settings.reducedMotion
 
     val filteredLessons = remember(state.lessons, selectedTrackId, searchQuery) {
         if (searchQuery.isNotBlank()) {
@@ -133,7 +142,7 @@ fun LearnScreen(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -157,6 +166,7 @@ fun LearnScreen(
                         title = "Vocabulary",
                         subtitle = "${state.progress.totalVocabularyLearned}/${state.vocabulary.size} learned",
                         icon = Icons.AutoMirrored.Filled.MenuBook,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenVocabulary,
                         tag = "learn_vocab_hub"
                     )
@@ -166,6 +176,7 @@ fun LearnScreen(
                         title = "Grammar & Quiz",
                         subtitle = "$grammarDone/${state.grammarLessons.size} topics",
                         icon = Icons.Filled.Spellcheck,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenGrammar,
                         tag = "learn_grammar_hub"
                     )
@@ -175,6 +186,7 @@ fun LearnScreen(
                         title = "Boss Checkpoints",
                         subtitle = "${state.bossChallenges.size} mastery tests",
                         icon = Icons.Filled.EmojiEvents,
+                        reducedMotion = reducedMotion,
                         onClick = { onOpenBossChallenge(trackBoss?.id.orEmpty()) },
                         tag = "learn_boss_hub"
                     )
@@ -184,6 +196,7 @@ fun LearnScreen(
                         title = "Interview Prep",
                         subtitle = "${state.interviewQuestions.size} questions",
                         icon = Icons.Filled.WorkOutline,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenInterview,
                         tag = "learn_interview_hub"
                     )
@@ -193,6 +206,7 @@ fun LearnScreen(
                         title = "Roleplay",
                         subtitle = "${state.roleplayScenarios.size} scenarios",
                         icon = Icons.Filled.AutoAwesome,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenRoleplay,
                         tag = "learn_roleplay_hub"
                     )
@@ -202,6 +216,7 @@ fun LearnScreen(
                         title = "30-Day Plan",
                         subtitle = "$challengeDone/30 days",
                         icon = Icons.Filled.CalendarToday,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenChallenge,
                         tag = "learn_challenge_hub"
                     )
@@ -224,13 +239,13 @@ fun LearnScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp)
+                shape = SpeakReadyRadii.buttonShape
             )
         }
 
         // Track selector chips
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                 items(LearningTrack.entries, key = { it.id }) { track ->
                     val trackLessons = state.lessons.filter { it.trackId == track.id }
                     val doneCount = trackLessons.count { it.isCompleted }
@@ -252,11 +267,12 @@ fun LearnScreen(
             val trackLessons = state.lessons.filter { it.trackId == selectedTrackId }
             val completedCount = trackLessons.count { it.isCompleted }
             item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                SpeakReadyCard(
+                    reducedMotion = reducedMotion,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -281,28 +297,12 @@ fun LearnScreen(
 
         if (filteredLessons.isEmpty()) {
             item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("No matching lessons found", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "Try searching another topic like greetings, interview, salary, or email.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        OutlinedButton(onClick = { searchQuery = "" }) {
-                            Text("Show All Track Lessons")
-                        }
-                    }
-                }
+                EmptyStateCard(
+                    title = "No matching lessons found",
+                    message = "Try searching another topic like greetings, interview, salary, or email.",
+                    actionLabel = "Show All Track Lessons",
+                    onAction = { searchQuery = "" }
+                )
             }
         } else {
             val firstBatch = filteredLessons.take(4)
@@ -312,6 +312,7 @@ fun LearnScreen(
                     isCurrentStage = lesson.id == currentStageId,
                     showConnectorBelow = idx < filteredLessons.lastIndex,
                     isPlayMap = uiMode == UiExperienceMode.PLAY,
+                    reducedMotion = reducedMotion,
                     onClick = { onOpenLesson(lesson.id) }
                 )
             }
@@ -329,6 +330,7 @@ fun LearnScreen(
                     isCurrentStage = lesson.id == currentStageId,
                     showConnectorBelow = idx < remainingBatch.lastIndex,
                     isPlayMap = uiMode == UiExperienceMode.PLAY,
+                    reducedMotion = reducedMotion,
                     onClick = { onOpenLesson(lesson.id) }
                 )
             }
@@ -342,7 +344,7 @@ fun LearnScreen(
                             .fillMaxWidth()
                             .clickable { onOpenBossChallenge(trackBoss.id) }
                             .testTag("journey_boss_node"),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = SpeakReadyRadii.lg.let { RoundedCornerShape(it) },
                         colors = CardDefaults.cardColors(
                             containerColor = if (bossPassed) SuccessGreen.copy(alpha = 0.14f) else AmberContainer.copy(alpha = 0.7f)
                         ),
@@ -352,9 +354,9 @@ fun LearnScreen(
                         )
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
                         ) {
                             Surface(
                                 shape = CircleShape,
@@ -398,33 +400,25 @@ private fun JourneySteppingNodeCard(
     isCurrentStage: Boolean,
     showConnectorBelow: Boolean,
     isPlayMap: Boolean,
+    reducedMotion: Boolean = false,
     onClick: () -> Unit
 ) {
     Column {
-        Card(
+        SpeakReadyCard(
+            onClick = onClick,
+            selected = isCurrentStage,
+            reducedMotion = reducedMotion,
+            containerColor = if (isCurrentStage) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .testTag("lesson_card_${lesson.id}"),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isCurrentStage) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-                } else {
-                    MaterialTheme.colorScheme.surface
-                }
-            ),
-            border = BorderStroke(
-                width = if (isCurrentStage) 2.dp else 1.dp,
-                color = when {
-                    isCurrentStage -> ElectricViolet
-                    lesson.isCompleted -> SuccessGreen.copy(alpha = 0.5f)
-                    else -> MaterialTheme.colorScheme.outlineVariant
-                }
-            )
+                .testTag("lesson_card_${lesson.id}")
         ) {
             Row(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
@@ -449,20 +443,20 @@ private fun JourneySteppingNodeCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
                     ) {
                         Text(lesson.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                         if (isCurrentStage && isPlayMap) {
-                            Surface(shape = RoundedCornerShape(6.dp), color = ElectricViolet) {
+                            Surface(shape = RoundedCornerShape(SpeakReadySpacing.xs), color = ElectricViolet) {
                                 Text(
                                     text = "CURRENT",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    modifier = Modifier.padding(horizontal = SpeakReadySpacing.xs, vertical = 2.dp)
                                 )
                             }
                         }
@@ -493,19 +487,18 @@ private fun ModulePillCard(
     title: String,
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    reducedMotion: Boolean = false,
     onClick: () -> Unit,
     tag: String
 ) {
-    Card(
+    SpeakReadyCard(
+        onClick = onClick,
+        reducedMotion = reducedMotion,
         modifier = Modifier
             .width(156.dp)
-            .clickable(onClick = onClick)
-            .testTag(tag),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .testTag(tag)
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(SpeakReadySpacing.md), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xxs)) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -529,10 +522,12 @@ fun LessonDetailScreen(
     onStopListening: () -> Unit,
     onSaveSentence: (String, String, String, String) -> Unit,
     onRecordQuizResult: (String, Int, Int) -> Unit = { _, _, _ -> },
-    onMarkCompleted: (LessonEntity) -> Unit
+    onMarkCompleted: (LessonEntity) -> Unit,
+    onSetEnglishVariant: (EnglishVariant) -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val reducedMotion = state.settings.reducedMotion
 
     BackHandler(onBack = onBack)
 
@@ -549,8 +544,13 @@ fun LessonDetailScreen(
                 )
             }
         ) { padding ->
-            Column(modifier = Modifier.padding(padding).padding(20.dp)) {
-                Text("Lesson not found.")
+            Box(modifier = Modifier.padding(padding).padding(SpeakReadySpacing.xl)) {
+                EmptyStateCard(
+                    title = "Lesson not found",
+                    message = "This lesson could not be loaded. Return to the Journey Map to pick another topic.",
+                    actionLabel = "Back to Journey",
+                    onAction = onBack
+                )
             }
         }
         return
@@ -564,6 +564,10 @@ fun LessonDetailScreen(
 
     if (speechState is SpeechRecognitionState.Result && typedPractice != speechState.transcript) {
         typedPractice = speechState.transcript
+    }
+
+    val variantNote = remember(lesson.id) {
+        GlobalEnglishHelper.findForText("${lesson.englishSentence} ${lesson.practicePrompt} ${lesson.explanation}")
     }
 
     Scaffold(
@@ -591,8 +595,8 @@ fun LessonDetailScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(SpeakReadySpacing.screenEdge),
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sectionGap)
         ) {
             if (savedBanner) {
                 Surface(
@@ -610,12 +614,8 @@ fun LessonDetailScreen(
             }
 
             // Objective + Key Sentence
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SpeakReadyCard(reducedMotion = reducedMotion) {
+                Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Objective: ${lesson.objective}",
                         style = MaterialTheme.typography.labelLarge,
@@ -642,15 +642,22 @@ fun LessonDetailScreen(
                         text = lesson.explanation,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    variantNote?.let { note ->
+                        GlobalEnglishComparisonCard(
+                            note = note,
+                            selectedVariant = state.settings.englishVariant,
+                            onSelectVariant = onSetEnglishVariant
+                        )
+                    }
                 }
             }
 
             // Example Conversation
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            SpeakReadyCard(
+                reducedMotion = reducedMotion,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text("Example Conversation", style = MaterialTheme.typography.titleMedium)
                     Text(lesson.conversationSpeakerA, style = MaterialTheme.typography.bodyMedium)
                     Text(lesson.conversationSpeakerB, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -665,12 +672,8 @@ fun LessonDetailScreen(
             }
 
             // Practice Exercise
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SpeakReadyCard(reducedMotion = reducedMotion) {
+                Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Speaking Practice Exercise", style = MaterialTheme.typography.titleMedium)
                     Text(
                         text = "Say aloud or type: \"${lesson.practicePrompt}\"",
@@ -689,7 +692,7 @@ fun LessonDetailScreen(
                         },
                         submitLabel = "Check Practice Sentence",
                         rmsLevel = rmsLevel,
-                        reducedMotion = state.settings.reducedMotion,
+                        reducedMotion = reducedMotion,
                         soundFeedbackEnabled = state.settings.soundEffectsEnabled
                     )
                     practiceResult?.let { res ->
@@ -706,11 +709,11 @@ fun LessonDetailScreen(
                             expectedTokens.filter { it !in missingSet }
                         }
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = SpeakReadyRadii.sm.let { RoundedCornerShape(it) },
                             color = SuccessGreen.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.4f))
                         ) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(modifier = Modifier.padding(SpeakReadySpacing.md), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                                 Text(
                                     text = "Matched ${res.matchedWordsCount}/${res.totalExpectedWords} key words (${res.wordOverlapPercent}%)",
                                     style = MaterialTheme.typography.titleSmall,
@@ -719,8 +722,8 @@ fun LessonDetailScreen(
                                 )
                                 if (matchedWords.isNotEmpty() || res.missingWords.isNotEmpty()) {
                                     FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
                                     ) {
                                         matchedWords.forEach { w ->
                                             Surface(
@@ -760,13 +763,9 @@ fun LessonDetailScreen(
             }
 
             // Mini Quiz
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SpeakReadyCard(reducedMotion = reducedMotion) {
+                Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                         Icon(Icons.Filled.Quiz, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                         Text("Quick Lesson Check", style = MaterialTheme.typography.titleMedium)
                     }
@@ -776,24 +775,29 @@ fun LessonDetailScreen(
                     options.forEachIndexed { idx, opt ->
                         val isSelected = selectedQuizOption == idx
                         val isCorrect = idx == lesson.quizCorrectIndex
-                        val borderColor = when {
+                        val targetBorderColor = when {
                             quizSubmitted && isCorrect -> SuccessGreen
                             quizSubmitted && isSelected && !isCorrect -> MaterialTheme.colorScheme.error
                             isSelected -> MaterialTheme.colorScheme.secondary
                             else -> MaterialTheme.colorScheme.outlineVariant
                         }
+                        val animatedBorder by animateColorAsState(
+                            targetValue = targetBorderColor,
+                            animationSpec = SpeakReadyMotion.fastSpec(reducedMotion),
+                            label = "lesson_quiz_border_$idx"
+                        )
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = !quizSubmitted) { selectedQuizOption = idx },
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, borderColor),
+                            shape = SpeakReadyRadii.chipShape,
+                            border = BorderStroke(1.5.dp, animatedBorder),
                             color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
                         ) {
                             Text(
                                 text = opt,
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(12.dp)
+                                modifier = Modifier.padding(SpeakReadySpacing.md)
                             )
                         }
                     }
@@ -831,14 +835,14 @@ fun LessonDetailScreen(
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
                     .testTag("complete_lesson_button"),
-                shape = RoundedCornerShape(14.dp)
+                shape = SpeakReadyRadii.buttonShape
             ) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(SpeakReadySpacing.sm))
                 Text(if (lesson.isCompleted) "Completed (Practice Again)" else "Mark Lesson Completed (+15 XP)")
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SpeakReadySpacing.lg))
         }
     }
 }

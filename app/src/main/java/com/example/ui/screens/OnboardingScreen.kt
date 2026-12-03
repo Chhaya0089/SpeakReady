@@ -5,10 +5,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +67,12 @@ import com.example.models.AppLanguage
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
 import com.example.models.UiExperienceMode
+import com.example.ui.components.SpeakReadyBrandLogo
+import com.example.ui.components.SpeakReadyCard
+import com.example.ui.theme.SpeakReadyIconSizes
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 
 @Composable
 fun OnboardingScreen(
@@ -108,7 +116,7 @@ fun OnboardingScreen(
             modifier = Modifier
                 .widthIn(max = 600.dp)
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = SpeakReadySpacing.xl, vertical = SpeakReadySpacing.lg)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -128,7 +136,7 @@ fun OnboardingScreen(
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
                 Text(
                     text = "${step + 1}/$totalSteps",
                     style = MaterialTheme.typography.labelMedium,
@@ -136,253 +144,267 @@ fun OnboardingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SpeakReadySpacing.lg))
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                when (step) {
-                    0 -> {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_onboarding_hero),
-                            contentDescription = "SpeakReady English speaking illustration",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .clip(RoundedCornerShape(22.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                        Text(
-                            text = "Welcome to SpeakReady",
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Learn, Speak, Play & Improve in 10 practical minutes a day—built for everyday English, workplace confidence, and job interviews.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            label = { Text("Your first name (optional)") },
-                            placeholder = { Text("e.g., Aarav or Priya") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("onboarding_name_input"),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    fadeIn(SpeakReadyMotion.fastSpec(false)) togetherWith fadeOut(SpeakReadyMotion.fastSpec(false))
+                },
+                label = "onboarding_step",
+                modifier = Modifier.weight(1f)
+            ) { currentStep ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    when (currentStep) {
+                        0 -> {
+                            SpeakReadyBrandLogo(
+                                compact = false,
+                                showTagline = true,
+                                markSize = 44.dp
                             )
-                            Text(
-                                text = "No login needed. Core lessons & speech tools work offline on your device.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    1 -> {
-                        Text(
-                            text = "Select your native language",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Explanations and translations will highlight your chosen language.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        AppLanguage.entries.forEach { lang ->
-                            SelectionOptionCard(
-                                title = lang.displayName,
-                                subtitle = lang.nativeName,
-                                selected = language == lang,
-                                onClick = { language = lang },
-                                testTag = "lang_${lang.code}"
-                            )
-                        }
-                    }
-
-                    2 -> {
-                        Text(
-                            text = "Select your English level",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "We tailor recommendations and difficulty smoothly to your comfort level.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        val descriptions = mapOf(
-                            ProficiencyLevel.BEGINNER to "Starting with greetings, daily sentences, and basic grammar.",
-                            ProficiencyLevel.INTERMEDIATE to "Comfortable with basics; ready for workplace & interviews.",
-                            ProficiencyLevel.ADVANCED to "Focused on presentations, negotiations, and executive clarity."
-                        )
-                        ProficiencyLevel.entries.forEach { level ->
-                            SelectionOptionCard(
-                                title = level.label,
-                                subtitle = descriptions[level].orEmpty(),
-                                selected = proficiency == level,
-                                onClick = { proficiency = level },
-                                testTag = "level_${level.name}"
-                            )
-                        }
-                    }
-
-                    3 -> {
-                        Text(
-                            text = "What is your main goal?",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Every track remains free and unlocked anytime.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        LearningObjective.entries.forEach { obj ->
-                            SelectionOptionCard(
-                                title = obj.label,
-                                subtitle = "",
-                                selected = objective == obj,
-                                onClick = { objective = obj },
-                                testTag = "goal_${obj.id}"
-                            )
-                        }
-                    }
-
-                    4 -> {
-                        Text(
-                            text = "Choose daily target & style",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Pick how many minutes per day feels realistic, plus the style you enjoy most.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        listOf(5, 10, 15, 20).forEach { mins ->
-                            val label = when (mins) {
-                                5 -> "Quick warm-up (1 micro-lesson)"
-                                10 -> "Recommended daily habit"
-                                15 -> "Steady career booster"
-                                else -> "Intensive interview prep"
-                            }
-                            SelectionOptionCard(
-                                title = "$mins minutes / day",
-                                subtitle = label,
-                                selected = dailyMinutes == mins,
-                                onClick = { dailyMinutes = mins },
-                                testTag = "target_${mins}m"
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Choose your interface style (switchable anytime)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        UiExperienceMode.entries.forEach { mode ->
-                            SelectionOptionCard(
-                                title = mode.label,
-                                subtitle = mode.subtitle,
-                                selected = uiMode == mode,
-                                onClick = { uiMode = mode },
-                                testTag = "uimode_${mode.name}"
-                            )
-                        }
-                    }
-
-                    5 -> {
-                        Text(
-                            text = "Optional daily reminder",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Get one gentle evening nudge at 8:00 PM. Includes 1 weekly Rest-Day Shield so missing one busy day never breaks your momentum.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Card(
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) {
-                            Row(
+                            Image(
+                                painter = painterResource(id = R.drawable.img_onboarding_hero),
+                                contentDescription = "SpeakReady English speaking illustration",
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp),
+                                    .height(190.dp)
+                                    .clip(SpeakReadyRadii.heroShape),
+                                contentScale = ContentScale.Crop
+                            )
+                            Text(
+                                text = "Welcome to SpeakReady",
+                                style = MaterialTheme.typography.displaySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Learn, Speak, Play & Improve in 10 practical minutes a day—built for everyday English, workplace confidence, and job interviews.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedTextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                label = { Text("Your first name (optional)") },
+                                placeholder = { Text("e.g., Aarav or Priya") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("onboarding_name_input"),
+                                shape = SpeakReadyRadii.cardShape
+                            )
+                            Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Shield,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(SpeakReadyIconSizes.sm)
+                                )
+                                Text(
+                                    text = "No login needed. Core lessons & speech tools work offline on your device.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        1 -> {
+                            Text(
+                                text = "Select your native language",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Explanations and translations will highlight your chosen language.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            AppLanguage.entries.forEach { lang ->
+                                SelectionOptionCard(
+                                    title = lang.displayName,
+                                    subtitle = lang.nativeName,
+                                    selected = language == lang,
+                                    onClick = { language = lang },
+                                    testTag = "lang_${lang.code}"
+                                )
+                            }
+                        }
+
+                        2 -> {
+                            Text(
+                                text = "Select your English level",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "We tailor recommendations and difficulty smoothly to your comfort level.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val descriptions = mapOf(
+                                ProficiencyLevel.BEGINNER to "Starting with greetings, daily sentences, and basic grammar.",
+                                ProficiencyLevel.INTERMEDIATE to "Comfortable with basics; ready for workplace & interviews.",
+                                ProficiencyLevel.ADVANCED to "Focused on presentations, negotiations, and executive clarity."
+                            )
+                            ProficiencyLevel.entries.forEach { level ->
+                                SelectionOptionCard(
+                                    title = level.label,
+                                    subtitle = descriptions[level].orEmpty(),
+                                    selected = proficiency == level,
+                                    onClick = { proficiency = level },
+                                    testTag = "level_${level.name}"
+                                )
+                            }
+                        }
+
+                        3 -> {
+                            Text(
+                                text = "What is your main goal?",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Every track remains free and unlocked anytime.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            LearningObjective.entries.forEach { obj ->
+                                SelectionOptionCard(
+                                    title = obj.label,
+                                    subtitle = "",
+                                    selected = objective == obj,
+                                    onClick = { objective = obj },
+                                    testTag = "goal_${obj.id}"
+                                )
+                            }
+                        }
+
+                        4 -> {
+                            Text(
+                                text = "Choose daily target & style",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Pick how many minutes per day feels realistic, plus the style you enjoy most.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            listOf(5, 10, 15, 20).forEach { mins ->
+                                val label = when (mins) {
+                                    5 -> "Quick warm-up (1 micro-lesson)"
+                                    10 -> "Recommended daily habit"
+                                    15 -> "Steady career booster"
+                                    else -> "Intensive interview prep"
+                                }
+                                SelectionOptionCard(
+                                    title = "$mins minutes / day",
+                                    subtitle = label,
+                                    selected = dailyMinutes == mins,
+                                    onClick = { dailyMinutes = mins },
+                                    testTag = "target_${mins}m"
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(SpeakReadySpacing.xs))
+                            Text(
+                                text = "Choose your interface style (switchable anytime)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            UiExperienceMode.entries.forEach { mode ->
+                                SelectionOptionCard(
+                                    title = mode.label,
+                                    subtitle = mode.subtitle,
+                                    selected = uiMode == mode,
+                                    onClick = { uiMode = mode },
+                                    testTag = "uimode_${mode.name}"
+                                )
+                            }
+                        }
+
+                        5 -> {
+                            Text(
+                                text = "Optional daily reminder",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Get one gentle evening nudge at 8:00 PM. Includes 1 weekly Rest-Day Shield so missing one busy day never breaks your momentum.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Card(
+                                shape = SpeakReadyRadii.cardShape,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(18.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.NotificationsActive,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            text = "Daily 8:00 PM Reminder",
-                                            style = MaterialTheme.typography.titleMedium
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.NotificationsActive,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(SpeakReadyIconSizes.lg)
                                         )
-                                        Text(
-                                            text = "You can adjust or disable this anytime in Settings.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                Switch(
-                                    checked = reminderEnabled,
-                                    onCheckedChange = { checked ->
-                                        if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            val permGranted = ContextCompat.checkSelfPermission(
-                                                context,
-                                                Manifest.permission.POST_NOTIFICATIONS
-                                            ) == PackageManager.PERMISSION_GRANTED
-                                            if (permGranted) {
-                                                reminderEnabled = true
-                                            } else {
-                                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                            }
-                                        } else {
-                                            reminderEnabled = checked
+                                        Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
+                                        Column {
+                                            Text(
+                                                text = "Daily 8:00 PM Reminder",
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                            Text(
+                                                text = "You can adjust or disable this anytime in Settings.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
                                     }
-                                )
+                                    Switch(
+                                        checked = reminderEnabled,
+                                        onCheckedChange = { checked ->
+                                            if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                                val permGranted = ContextCompat.checkSelfPermission(
+                                                    context,
+                                                    Manifest.permission.POST_NOTIFICATIONS
+                                                ) == PackageManager.PERMISSION_GRANTED
+                                                if (permGranted) {
+                                                    reminderEnabled = true
+                                                } else {
+                                                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                                }
+                                            } else {
+                                                reminderEnabled = checked
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(SpeakReadySpacing.md))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
             ) {
                 if (step == 0) {
                     OutlinedButton(
@@ -401,7 +423,7 @@ fun OnboardingScreen(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .testTag("onboarding_skip_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SpeakReadyRadii.buttonShape
                     ) {
                         Text("Quick Start")
                     }
@@ -426,11 +448,11 @@ fun OnboardingScreen(
                         .weight(1.4f)
                         .minimumInteractiveComponentSize()
                         .testTag("onboarding_next_button"),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = SpeakReadyRadii.buttonShape
                 ) {
                     Text(if (step < totalSteps - 1) "Continue" else "Start Learning")
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(SpeakReadyIconSizes.sm))
                 }
             }
         }
@@ -445,28 +467,22 @@ private fun SelectionOptionCard(
     onClick: () -> Unit,
     testTag: String
 ) {
-    Card(
+    SpeakReadyCard(
+        onClick = onClick,
+        selected = selected,
+        containerColor = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .testTag(testTag),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ),
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
-        )
+            .testTag(testTag)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(SpeakReadySpacing.cardPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {

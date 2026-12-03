@@ -15,6 +15,7 @@ import com.example.models.AvatarAccessory
 import com.example.models.AvatarBackground
 import com.example.models.AvatarConfig
 import com.example.models.AvatarStyle
+import com.example.models.EnglishVariant
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
@@ -55,6 +56,8 @@ class SettingsStore(private val context: Context) {
         val AI_CONSENT = booleanPreferencesKey("ai_consent")
         val AI_QUOTA_USED = intPreferencesKey("ai_quota_used")
         val AI_QUOTA_DATE = stringPreferencesKey("ai_quota_date")
+        val ENGLISH_VARIANT = stringPreferencesKey("english_variant")
+        val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
     }
 
     val settingsFlow: Flow<UserSettingsState> = context.dataStore.data.map { prefs ->
@@ -104,7 +107,11 @@ class SettingsStore(private val context: Context) {
             ),
             aiCoachConsentGranted = prefs[Keys.AI_CONSENT] ?: false,
             aiCoachDailyQuotaUsed = dailyQuotaUsed,
-            aiCoachQuotaDate = today
+            aiCoachQuotaDate = storedQuotaDate.ifBlank { today },
+            englishVariant = prefs[Keys.ENGLISH_VARIANT]?.let { n ->
+                EnglishVariant.entries.firstOrNull { it.name == n }
+            } ?: EnglishVariant.INDIA,
+            useDynamicColor = prefs[Keys.USE_DYNAMIC_COLOR] ?: false
         )
     }
 
@@ -147,6 +154,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAccentTheme(accent: AccentTheme) {
         context.dataStore.edit { it[Keys.ACCENT_THEME] = accent.name }
+    }
+
+    suspend fun setUseDynamicColor(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.USE_DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setEnglishVariant(variant: EnglishVariant) {
+        context.dataStore.edit { it[Keys.ENGLISH_VARIANT] = variant.name }
     }
 
     suspend fun setUiExperienceMode(mode: UiExperienceMode) {

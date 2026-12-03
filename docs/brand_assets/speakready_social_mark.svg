@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="socialBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#191B3A"/>
+      <stop offset="100%" stop-color="#322C75"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#socialBg)"/>
+  <circle cx="420" cy="96" r="145" fill="#7568F5" fill-opacity="0.25"/>
+  <circle cx="96" cy="430" r="115" fill="#55D6B0" fill-opacity="0.16"/>
+  <path d="M 196,126 L 316,126 C 362,126 396,160 396,206 L 396,274 C 396,320 362,354 316,354 L 210,354 L 150,394 L 166,342 C 134,328 116,302 116,274 L 116,206 C 116,160 150,126 196,126 Z" fill="#FFFFFF"/>
+  <line x1="168" y1="224" x2="168" y2="262" stroke="#55D6B0" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 290,194 C 280,174 232,174 222,198 C 212,218 236,230 256,238 C 280,248 300,260 290,284 C 278,308 228,308 218,284" fill="none" stroke="#7568F5" stroke-width="24" stroke-linecap="round"/>
+  <line x1="340" y1="184" x2="340" y2="274" stroke="#55D6B0" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="340" cy="154" r="11" fill="#55D6B0"/>
+</svg>

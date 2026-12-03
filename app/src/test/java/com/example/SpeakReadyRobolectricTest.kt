@@ -143,7 +143,7 @@ class SpeakReadyRobolectricTest {
         v1Helper.close()
 
         val migratedDb = Room.databaseBuilder(context, SpeakReadyDatabase::class.java, dbName)
-            .addMigrations(SpeakReadyDatabase.MIGRATION_1_2)
+            .addMigrations(SpeakReadyDatabase.MIGRATION_1_2, SpeakReadyDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
 

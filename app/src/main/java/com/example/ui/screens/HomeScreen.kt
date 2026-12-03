@@ -37,13 +37,10 @@ import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -67,7 +63,9 @@ import androidx.compose.ui.unit.dp
 import com.example.ads.SpeakReadyBannerAd
 import com.example.database.LessonEntity
 import com.example.database.VocabularyEntity
+import com.example.domain.GlobalEnglishHelper
 import com.example.localization.AppLocalizations
+import com.example.localization.LocalizationUtils
 import com.example.models.AppLanguage
 import com.example.models.LearningObjective
 import com.example.models.UiExperienceMode
@@ -75,13 +73,19 @@ import com.example.ui.CelebrationBanner
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AvatarBadgeView
 import com.example.ui.components.CelebrationToastCard
+import com.example.ui.components.GlobalEnglishComparisonCard
 import com.example.ui.components.GoalRingIndicator
+import com.example.ui.components.SpeakReadyBrandLogo
+import com.example.ui.components.SpeakReadyCard
 import com.example.ui.components.StreakBadgePill
 import com.example.ui.components.WeeklyStreakStrip
-import com.example.ui.theme.DeepIndigoPrimary
 import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.FreshMint
-import com.example.ui.theme.MidnightNavy
+import com.example.ui.theme.SpeakReadyBorders
+import com.example.ui.theme.SpeakReadyBrandPalette
+import com.example.ui.theme.SpeakReadyIconSizes
+import com.example.ui.theme.SpeakReadyRadii
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SuccessGreen
 import java.util.Calendar
 
@@ -106,6 +110,8 @@ fun HomeScreen(
 ) {
     val strings = AppLocalizations.forLanguage(state.settings.nativeLanguage)
     val uiMode = state.settings.uiExperienceMode
+    val reducedMotion = state.settings.reducedMotion
+    val lang = state.settings.nativeLanguage
     val greeting = remember(strings) {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
@@ -150,14 +156,43 @@ fun HomeScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .testTag("home_lazy_column"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
+        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sectionGap)
     ) {
+        // Brand Identity Strip
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SpeakReadyBrandLogo(
+                    compact = false,
+                    showTagline = false,
+                    markSize = 34.dp
+                )
+                Surface(
+                    shape = RoundedCornerShape(SpeakReadyRadii.pill),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                    border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Text(
+                        text = state.settings.englishVariant.badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = SpeakReadySpacing.md, vertical = SpeakReadySpacing.xxs)
+                    )
+                }
+            }
+        }
+
         // Reward toast banner
         if (celebrationBanner != null && uiMode == UiExperienceMode.PLAY) {
             item {
                 CelebrationToastCard(
                     banner = celebrationBanner,
+                    reducedMotion = reducedMotion,
                     onDismiss = onDismissCelebration
                 )
             }
@@ -172,28 +207,28 @@ fun HomeScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md),
                     modifier = Modifier.weight(1f)
                 ) {
                     AvatarBadgeView(
                         avatarConfig = state.settings.avatarConfig,
-                        size = 46.dp,
+                        size = SpeakReadyIconSizes.avatarSmall,
                         onClick = onOpenAvatarStudio
                     )
                     Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.OfflinePin,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(SpeakReadyIconSizes.xs)
                             )
                             Text(
                                 text = if (uiMode == UiExperienceMode.PLAY) {
-                                    "Lvl ${state.xpLevel.levelIndex} • ${state.xpLevel.totalXp} XP"
+                                    "Lvl ${LocalizationUtils.formatNumber(state.xpLevel.levelIndex, lang)} • ${LocalizationUtils.formatNumber(state.xpLevel.totalXp, lang)} XP"
                                 } else {
                                     strings.offlineReadyBadge
                                 },
@@ -224,12 +259,8 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(DeepIndigoPrimary, MidnightNavy, Color(0xFF311B6B))
-                        )
-                    )
+                    .clip(SpeakReadyRadii.heroShape)
+                    .background(SpeakReadyBrandPalette.HeroGradient)
             ) {
                 Canvas(modifier = Modifier.matchParentSize()) {
                     drawCircle(
@@ -244,7 +275,7 @@ fun HomeScreen(
                     )
                 }
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(SpeakReadySpacing.xl),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
@@ -259,14 +290,14 @@ fun HomeScreen(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(SpeakReadySpacing.xxs))
                             Text(
-                                text = "$todayMinutes / $goalMinutes mins today • ${state.progress.totalLessonsCompleted}/${state.lessons.size} lessons",
+                                text = "${LocalizationUtils.formatNumber(todayMinutes, lang)} / ${LocalizationUtils.formatNumber(goalMinutes, lang)} mins today • ${LocalizationUtils.formatNumber(state.progress.totalLessonsCompleted, lang)}/${LocalizationUtils.formatNumber(state.lessons.size, lang)} lessons",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.85f)
                             )
                             if (nextLesson != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(SpeakReadySpacing.sm))
                                 Text(
                                     text = "Up next: ${nextLesson.title}",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -277,12 +308,12 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
                         GoalRingIndicator(
                             progress = goalProgress,
                             centerText = "${todayMinutes}m",
                             subText = "of ${goalMinutes}m",
-                            reducedMotion = state.settings.reducedMotion
+                            reducedMotion = reducedMotion
                         )
                     }
 
@@ -293,14 +324,14 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .testTag("home_continue_learning_button"),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = SpeakReadyRadii.buttonShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = FreshMint,
                             contentColor = Color(0xFF022C22)
                         )
                     ) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
                         Text(strings.continueLearning, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -321,19 +352,16 @@ fun HomeScreen(
         // Adaptive "Your Next Best Activity" Smart Recommender
         state.recommendation?.let { rec ->
             item {
-                Card(
+                SpeakReadyCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("home_next_best_card"),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
+                    reducedMotion = reducedMotion,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -347,13 +375,13 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SpeakReadySpacing.sm),
                                 color = MaterialTheme.colorScheme.surface
                             ) {
                                 Text(
                                     text = rec.difficultyLabel,
                                     style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = 3.dp)
                                 )
                             }
                         }
@@ -380,11 +408,11 @@ fun HomeScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = SpeakReadyRadii.buttonShape
                         ) {
                             Text(rec.ctaLabel)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(SpeakReadyIconSizes.sm))
                         }
                     }
                 }
@@ -394,7 +422,7 @@ fun HomeScreen(
         // Play Mode Daily Quests
         if (uiMode == UiExperienceMode.PLAY && state.dailyQuests.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text(
                         text = strings.dailyQuestsTitle,
                         style = MaterialTheme.typography.titleMedium,
@@ -402,33 +430,27 @@ fun HomeScreen(
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(state.dailyQuests, key = { it.id }) { quest ->
-                            Card(
-                                modifier = Modifier
-                                    .width(220.dp)
-                                    .clickable {
-                                        when (quest.actionRouteKey) {
-                                            "speak" -> onOpenSpeakTab()
-                                            "vocabulary" -> onOpenVocabulary()
-                                            "interview" -> onOpenInterview()
-                                            else -> onOpenLearnTab()
-                                        }
-                                    },
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (quest.isCompleted) {
-                                        SuccessGreen.copy(alpha = 0.13f)
-                                    } else {
-                                        MaterialTheme.colorScheme.surface
+                            SpeakReadyCard(
+                                onClick = {
+                                    when (quest.actionRouteKey) {
+                                        "speak" -> onOpenSpeakTab()
+                                        "vocabulary" -> onOpenVocabulary()
+                                        "interview" -> onOpenInterview()
+                                        else -> onOpenLearnTab()
                                     }
-                                ),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (quest.isCompleted) SuccessGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant
-                                )
+                                },
+                                selected = quest.isCompleted,
+                                reducedMotion = reducedMotion,
+                                containerColor = if (quest.isCompleted) {
+                                    SuccessGreen.copy(alpha = 0.13f)
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                                modifier = Modifier.width(220.dp)
                             ) {
                                 Column(
                                     modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -439,7 +461,7 @@ fun HomeScreen(
                                             imageVector = if (quest.isCompleted) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                                             contentDescription = null,
                                             tint = if (quest.isCompleted) SuccessGreen else MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(SpeakReadyIconSizes.sm)
                                         )
                                         Text(
                                             text = "+${quest.xpReward} XP",
@@ -494,6 +516,7 @@ fun HomeScreen(
                         title = "Speaking Arena",
                         subtitle = "8 modes & live wave",
                         icon = Icons.Filled.Mic,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenSpeakTab,
                         modifier = Modifier.weight(1f).testTag("home_tool_speak")
                     )
@@ -501,6 +524,7 @@ fun HomeScreen(
                         title = "Career Interview",
                         subtitle = "${state.interviewQuestions.size} Q&A rounds",
                         icon = Icons.Filled.WorkOutline,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenInterview,
                         modifier = Modifier.weight(1f).testTag("home_tool_interview")
                     )
@@ -513,6 +537,7 @@ fun HomeScreen(
                         title = "Office Roleplay",
                         subtitle = "${state.roleplayScenarios.size} real dialogues",
                         icon = Icons.Filled.BusinessCenter,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenRoleplay,
                         modifier = Modifier.weight(1f).testTag("home_tool_roleplay")
                     )
@@ -520,6 +545,7 @@ fun HomeScreen(
                         title = "30-Day Plan",
                         subtitle = "${state.challengeDays.count { it.isCompleted }}/30 days done",
                         icon = Icons.Filled.CalendarMonth,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenChallenge,
                         modifier = Modifier.weight(1f).testTag("home_tool_challenge")
                     )
@@ -536,6 +562,7 @@ fun HomeScreen(
                             "${state.vocabulary.size} smart words"
                         },
                         icon = Icons.AutoMirrored.Filled.MenuBook,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenVocabulary,
                         modifier = Modifier.weight(1f).testTag("home_tool_vocab")
                     )
@@ -543,6 +570,7 @@ fun HomeScreen(
                         title = "Grammar & Quiz",
                         subtitle = "${state.grammarLessons.size} core topics",
                         icon = Icons.Filled.Spellcheck,
+                        reducedMotion = reducedMotion,
                         onClick = onOpenGrammar,
                         modifier = Modifier.weight(1f).testTag("home_tool_grammar")
                     )
@@ -556,6 +584,7 @@ fun HomeScreen(
                             title = "AI Coach Chat",
                             subtitle = "Optional Gemini feedback",
                             icon = Icons.Filled.AutoAwesome,
+                            reducedMotion = reducedMotion,
                             onClick = onOpenAiCompanion,
                             modifier = Modifier.weight(1f).testTag("home_tool_ai")
                         )
@@ -563,6 +592,7 @@ fun HomeScreen(
                             title = "Boss Challenges",
                             subtitle = "${state.bossResults.count { it.passed }}/${state.bossChallenges.size} passed",
                             icon = Icons.Filled.EmojiEvents,
+                            reducedMotion = reducedMotion,
                             onClick = onOpenBossChallenge,
                             modifier = Modifier.weight(1f).testTag("home_tool_boss")
                         )
@@ -574,27 +604,31 @@ fun HomeScreen(
         // Daily Word Card
         if (dailyWord != null && uiMode != UiExperienceMode.MINIMAL) {
             item {
-                Card(
+                val variantNote = remember(dailyWord.word, dailyWord.exampleSentence) {
+                    GlobalEnglishHelper.findForText("${dailyWord.word} ${dailyWord.exampleSentence}")
+                }
+                SpeakReadyCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    reducedMotion = reducedMotion
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(SpeakReadySpacing.sm),
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
                                 Text(
                                     text = strings.dailyWordTitle,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = SpeakReadySpacing.xxs)
                                 )
                             }
                             Row {
@@ -635,6 +669,12 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        variantNote?.let { note ->
+                            GlobalEnglishComparisonCard(
+                                note = note,
+                                selectedVariant = state.settings.englishVariant
+                            )
+                        }
                     }
                 }
             }
@@ -643,15 +683,14 @@ fun HomeScreen(
         // Daily Challenge & Recommended Modules in Play Mode
         if (uiMode == UiExperienceMode.PLAY && dailyChallenge != null) {
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOpenChallenge),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
+                SpeakReadyCard(
+                    onClick = onOpenChallenge,
+                    reducedMotion = reducedMotion,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -660,7 +699,7 @@ fun HomeScreen(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(30.dp)
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "${strings.dailyChallengeTitle} • Day ${dailyChallenge.dayNumber}",
@@ -681,11 +720,15 @@ fun HomeScreen(
 
         if (uiMode == UiExperienceMode.PLAY && recommendedLessons.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text(text = strings.recommendedTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)) {
                         items(recommendedLessons, key = { it.id }) { lesson ->
-                            RecommendedLessonCard(lesson = lesson, onClick = { onContinueLesson(lesson.id) })
+                            RecommendedLessonCard(
+                                lesson = lesson,
+                                reducedMotion = reducedMotion,
+                                onClick = { onContinueLesson(lesson.id) }
+                            )
                         }
                     }
                 }
@@ -694,15 +737,14 @@ fun HomeScreen(
 
         if (recentCompleted.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text(text = strings.recentlyCompletedTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     recentCompleted.forEach { lesson ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onContinueLesson(lesson.id) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        SpeakReadyCard(
+                            onClick = { onContinueLesson(lesson.id) },
+                            reducedMotion = reducedMotion,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -732,23 +774,21 @@ private fun QuickToolTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
+    reducedMotion: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    SpeakReadyCard(
+        onClick = onClick,
+        reducedMotion = reducedMotion,
+        modifier = modifier.minimumInteractiveComponentSize()
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = SpeakReadyRadii.chipShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier.size(38.dp)
             ) {
@@ -776,18 +816,16 @@ private fun QuickToolTile(
 @Composable
 private fun RecommendedLessonCard(
     lesson: LessonEntity,
+    reducedMotion: Boolean = false,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .width(230.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    SpeakReadyCard(
+        onClick = onClick,
+        reducedMotion = reducedMotion,
+        modifier = Modifier.width(230.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                 Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
                 Text(
                     text = "${lesson.estimatedMinutes} min • +15 XP",

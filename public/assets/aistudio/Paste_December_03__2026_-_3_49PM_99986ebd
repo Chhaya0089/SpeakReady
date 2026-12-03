@@ -1,0 +1,1619 @@
+# SPEAKREADY GLOBAL — FINAL MASTER ENGINEERING PROMPT
+## COMPLETE APPLICATION AUDIT + PREMIUM REDESIGN + ORIGINAL BRAND IDENTITY + FULL QA + PRODUCTION RELEASE
+
+### ROLE AND RESPONSIBILITY
+
+Act as an autonomous senior product engineering organization with expertise in:
+
+- Principal Android architecture.
+- Kotlin and Jetpack Compose.
+- Material 3 and advanced mobile UI/UX.
+- Product branding and logo design.
+- Motion and interaction design.
+- Educational technology.
+- Gamification and learning science.
+- AI and speech engineering.
+- Internationalization.
+- Android security.
+- Database architecture.
+- Google AdMob.
+- Android testing and QA.
+- Performance engineering.
+- Google Play publishing.
+
+Your task is to turn the existing SpeakReady application in the current working environment into a fully functional, premium, worldwide English-learning and career communication application.
+
+This is an existing project, not a new project.
+
+IMPORTANT EXECUTION RULES:
+
+1. Inspect all current project files before editing.
+2. Use the actual current source code as the source of truth.
+3. Preserve all existing working functionality.
+4. Identify what changed in the latest implementation.
+5. Identify what is still incomplete or broken.
+6. Fix actual issues rather than hiding them.
+7. Implement missing features where they belong in the existing architecture.
+8. Redesign the complete application, not just its home screen.
+9. Generate original branding and visual assets.
+10. Build and run the application.
+11. Test actual user journeys.
+12. Fix every reproducible issue possible.
+13. Validate the release build.
+14. Prepare a truthful production-readiness report.
+
+Do not stop after generating code or a technical audit.
+
+Do not claim that a feature works unless you have tested it.
+
+Do not report a successful manual test if you only inspected the source code.
+
+If an emulator, physical device, service credential or external account is unavailable, report that specific limitation instead of inventing a successful result.
+
+---
+
+# PHASE 1 — COMPLETE CURRENT PROJECT AUDIT
+
+Before making changes, inspect the complete working project.
+
+Read all relevant:
+
+- Kotlin source code.
+- Compose screens.
+- Navigation components.
+- ViewModels.
+- Models.
+- Repositories.
+- Database entities.
+- DAO implementations.
+- Room configuration.
+- Migrations.
+- DataStore.
+- Speech recognition.
+- Text-to-speech.
+- AI integrations.
+- Advertisement manager.
+- Consent manager.
+- Notification system.
+- AndroidManifest.xml.
+- Build configurations.
+- Gradle files.
+- Version catalog.
+- Dependency declarations.
+- Resource files.
+- Themes.
+- Fonts.
+- Icons.
+- Illustrations.
+- Animations.
+- Localization resources.
+- Tests.
+- Release configuration.
+- Proguard/R8 rules.
+- Documentation.
+
+## 1.1 Feature audit
+
+Create an inventory of every feature currently present.
+
+Classify each feature as:
+
+- Fully implemented and tested.
+- Implemented but needing improvement.
+- Partially implemented.
+- UI-only implementation.
+- Broken implementation.
+- Missing implementation.
+- Blocked by external configuration.
+
+Inspect actual functionality behind every button, screen and action.
+
+## 1.2 Technical audit
+
+Check for:
+
+- Compilation problems.
+- Runtime exceptions.
+- Application crashes.
+- Incorrect navigation.
+- Unresponsive controls.
+- Incorrect UI state.
+- Duplicate business logic.
+- Unnecessary recomposition.
+- Memory leaks.
+- Coroutine lifecycle problems.
+- Main-thread blocking.
+- Poor resource management.
+- Database issues.
+- Unsafe migrations.
+- Incorrect permission handling.
+- Hardcoded credentials.
+- Insecure configuration.
+- Missing error states.
+- Broken offline behaviour.
+
+## 1.3 Dependency and compatibility audit
+
+Verify current compatibility of:
+
+- Kotlin.
+- Android Gradle Plugin.
+- Gradle wrapper.
+- Jetpack Compose.
+- Material 3.
+- AndroidX.
+- Room.
+- DataStore.
+- Navigation.
+- Coroutines.
+- Speech APIs.
+- Firebase.
+- Google Mobile Ads.
+- User Messaging Platform.
+- Testing libraries.
+
+Consult official documentation before changing dependencies.
+
+Remove unnecessary libraries only after checking their usage.
+
+Upgrade dependencies only when the upgrade is technically justified.
+
+## 1.4 Audit deliverables
+
+Create or update the following internal documentation:
+
+- PROJECT_AUDIT.md
+- EXISTING_FEATURES.md
+- TECHNICAL_ISSUES.md
+- IMPLEMENTATION_PLAN.md
+
+Do not duplicate existing documentation unnecessarily.
+
+After documenting the audit, proceed with implementation.
+
+---
+
+# PHASE 2 — PRODUCT REDESIGN AND GLOBAL PRODUCT STRATEGY
+
+The product must become a complete English-speaking and career development platform.
+
+## Product identity
+
+Name: SpeakReady
+
+Positioning:
+
+A personal English-speaking, learning and career communication companion.
+
+Primary tagline:
+
+Speak Confidently. Learn Continuously. Grow Worldwide.
+
+Product principles:
+
+- Simplicity.
+- Professionalism.
+- Accessibility.
+- Confidence.
+- Real learning.
+- Personal progress.
+- Enjoyable interaction.
+- Trust.
+- Performance.
+- Privacy.
+
+The product must be attractive to Gen Z without excluding millennials, Gen X or older users.
+
+Do not make the interface depend on fashionable trends that will quickly become outdated.
+
+Create timeless, modern and accessible design.
+
+---
+
+# PHASE 3 — ORIGINAL LOGO AND COMPLETE BRAND IDENTITY
+
+Create an original SpeakReady brand identity.
+
+Do not use an existing brand logo.
+
+Do not imitate another learning application's mascot or recognizable trademark.
+
+## 3.1 Recommended logo concept
+
+Create a distinctive logo using the following idea:
+
+A modern speech bubble containing an elegant upward-moving voice waveform that subtly forms the letter "S".
+
+Meaning:
+
+- Speech bubble = communication.
+- Waveform = speaking and listening.
+- Rising line = improvement and confidence.
+- S = SpeakReady brand identity.
+
+Keep the design simple, recognizable and professional.
+
+## 3.2 Logo visual direction
+
+Suggested palette:
+
+- Midnight Indigo: #191B3A
+- Electric Violet: #7568F5
+- Fresh Mint: #55D6B0
+- White: #FFFFFF
+- Soft Background: #F6F6FB
+
+Use a refined violet-to-indigo accent gradient where appropriate.
+
+The primary logo must also work as a single-colour mark.
+
+## 3.3 Required brand assets
+
+Create:
+
+1. Primary horizontal logo.
+2. Compact square brand mark.
+3. Android launcher icon.
+4. Adaptive launcher icon foreground.
+5. Adaptive launcher icon background.
+6. Android monochrome icon.
+7. Light-theme logo.
+8. Dark-theme logo.
+9. Transparent logo.
+10. Splash-screen logo.
+11. App store feature graphic.
+12. Social media brand mark.
+
+## 3.4 Technical logo requirements
+
+Create vector source assets wherever possible.
+
+Deliver:
+
+- SVG source.
+- Android VectorDrawable XML.
+- Appropriate raster exports.
+- Adaptive icon resources.
+- Monochrome resources.
+- Splash screen resources.
+
+The logo must remain recognizable at small icon sizes.
+
+Avoid tiny text in the launcher icon.
+
+Check padding and safe areas.
+
+Use the official Android adaptive icon structure.
+
+## 3.5 Supporting visual assets
+
+Create an original visual asset system for:
+
+- Onboarding.
+- Learning categories.
+- Speaking practice.
+- Interview preparation.
+- Vocabulary.
+- Grammar.
+- Achievements.
+- Empty states.
+- Learning milestones.
+- Avatar customization.
+
+Use one consistent visual language.
+
+Where image generation is available, create original illustrations.
+
+Convert suitable illustrations into optimized Android assets.
+
+Prefer scalable vector illustrations for simple icons and lightweight graphics.
+
+Use optimized WebP or other supported formats for appropriate raster illustrations.
+
+Do not use random stock images or unrelated visual styles.
+
+Add meaningful descriptions and accessibility semantics to informative images.
+
+Never depend on a remote image URL for an essential screen illustration.
+
+---
+
+# PHASE 4 — COMPLETE PREMIUM UI/UX REDESIGN
+
+Redesign the entire user experience.
+
+Use modern Jetpack Compose and Material 3 design principles.
+
+## 4.1 Design direction
+
+Visual style:
+
+- Premium.
+- Minimalistic.
+- Expressive.
+- Modern.
+- Friendly.
+- Educational.
+- Game-inspired.
+- Professional.
+- Clean.
+- Responsive.
+
+Avoid generic template-looking screens.
+
+Create a recognizable SpeakReady identity.
+
+## 4.2 Theme
+
+Implement:
+
+- Premium Light Mode.
+- Premium Dark Mode.
+- System Default.
+- Dynamic color where appropriate.
+- User-selected accent customization.
+
+Ensure text and controls remain readable in every theme.
+
+## 4.3 Design tokens
+
+Centralize:
+
+- Colours.
+- Typography.
+- Spacing.
+- Shapes.
+- Elevation.
+- Borders.
+- Icon sizes.
+- Animation durations.
+- Motion curves.
+
+Do not hardcode unrelated design values throughout individual screens.
+
+## 4.4 Typography
+
+Create a complete text hierarchy:
+
+- Display.
+- Headline.
+- Title.
+- Body.
+- Label.
+- Caption.
+
+Support large font sizes and text scaling.
+
+Prevent text truncation and overflow across localized languages.
+
+## 4.5 Component library
+
+Create reusable components:
+
+- Primary buttons.
+- Secondary buttons.
+- Icon buttons.
+- Cards.
+- Progress indicators.
+- Progress rings.
+- Learning tiles.
+- Quest cards.
+- Achievement badges.
+- Vocabulary cards.
+- Interview cards.
+- Speech controls.
+- Timers.
+- Dialogs.
+- Bottom sheets.
+- Snackbars.
+- Loading states.
+- Empty states.
+- Error states.
+- Confirmation dialogs.
+
+Keep component behaviour consistent across screens.
+
+## 4.6 Navigation redesign
+
+Use clear main navigation:
+
+1. Home.
+2. Learn.
+3. Practice.
+4. Progress.
+5. Profile.
+
+Use suitable navigation components depending on screen width.
+
+Preserve navigation state appropriately.
+
+Implement correct back navigation and deep-link behaviour where needed.
+
+---
+
+# PHASE 5 — COMPLETE SCREEN-BY-SCREEN REDESIGN
+
+Review and redesign every existing screen.
+
+Do not focus only on the dashboard.
+
+## Home
+
+Show:
+
+- Greeting.
+- Profile.
+- Learning streak.
+- Daily goal.
+- Continue learning.
+- Recommended next activity.
+- Daily quest.
+- Speaking challenge.
+- Daily vocabulary.
+- Learning progress.
+- Recent achievements.
+
+Make the next action clear.
+
+## Learn
+
+Show:
+
+- Learning paths.
+- Course categories.
+- Skill levels.
+- Lesson progress.
+- Locked and unlocked stages.
+- Course search.
+- Continue learning.
+
+## Practice
+
+Show:
+
+- Speaking practice.
+- Conversations.
+- Listening.
+- Pronunciation exercises.
+- Daily challenges.
+- Interviews.
+- Workplace English.
+
+## Progress
+
+Show:
+
+- XP.
+- Level.
+- Learning statistics.
+- Vocabulary mastery.
+- Speaking sessions.
+- Quiz results.
+- Weekly activity.
+- Monthly activity.
+- Achievements.
+
+## Profile
+
+Show:
+
+- Avatar.
+- Personal learning preferences.
+- Current level.
+- Achievements.
+- Settings.
+- Privacy.
+- Reminders.
+- Learning history.
+
+Every visible interactive control must have working functionality.
+
+---
+
+# PHASE 6 — ADVANCED ANIMATION AND MOTION DESIGN
+
+Animation is required, but it must support usability.
+
+Use native Compose animations and the existing animation architecture where appropriate.
+
+Implement:
+
+## Navigation
+
+- Smooth destination transitions.
+- Appropriate enter and exit effects.
+- Subtle selection animation.
+
+## Cards
+
+- Press feedback.
+- Small scale changes.
+- Elevation changes.
+- Selection states.
+
+## Progress
+
+- Animated XP updates.
+- Level progression.
+- Progress bar transitions.
+- Achievement unlock animations.
+
+## Learning
+
+- Answer selection transitions.
+- Correct-answer animation.
+- Incorrect-answer feedback.
+- Lesson completion animation.
+
+## Speaking
+
+- Listening waveform.
+- Recording indicator.
+- Audio playback animation.
+- Clear recording and processing states.
+
+## Milestones
+
+- Small celebratory animation.
+- Achievement unlock.
+- Level-up celebration.
+- Optional confetti.
+
+## Performance requirements
+
+- Keep animations lightweight.
+- Avoid excessive simultaneous effects.
+- Avoid animations that delay necessary interactions.
+- Respect reduced-motion preferences.
+- Avoid frame drops.
+- Avoid layout instability.
+
+Use animations to explain state changes rather than decorate every screen.
+
+---
+
+# PHASE 7 — COMPLETE FUNCTIONAL LEARNING SYSTEM
+
+Audit and improve the entire learning engine.
+
+Create original, high-quality educational content.
+
+Implement structured content for:
+
+- English fundamentals.
+- Everyday English.
+- Vocabulary.
+- Grammar.
+- Listening.
+- Speaking.
+- Professional English.
+- Interview English.
+- Workplace communication.
+- Public speaking.
+
+Each lesson should include:
+
+1. Objective.
+2. Explanation.
+3. Examples.
+4. Practice.
+5. Audio where suitable.
+6. Quiz.
+7. Feedback.
+8. Completion.
+9. Progress persistence.
+
+Use original educational content.
+
+Do not create duplicate lessons or filler content.
+
+Use structured data rather than placing large content collections inside composables.
+
+## Global English
+
+Support relevant English variants, including:
+
+- US English.
+- UK English.
+- Other regional variants where appropriate.
+
+Clearly identify spelling and pronunciation differences.
+
+---
+
+# PHASE 8 — ADVANCED VOCABULARY AND GRAMMAR
+
+## Vocabulary
+
+Implement:
+
+- Vocabulary search.
+- Daily word.
+- Categories.
+- Favourites.
+- Pronunciation.
+- Audio.
+- Translation.
+- Synonyms.
+- Examples.
+- Revision.
+- Spaced repetition.
+
+Keep vocabulary progress persistent.
+
+## Grammar
+
+Implement:
+
+- Structured topics.
+- Simple explanations.
+- Examples.
+- Common mistakes.
+- Correct and incorrect sentences.
+- Interactive exercises.
+- Quizzes.
+- Performance history.
+
+Provide feedback explaining why an answer is right or wrong.
+
+## Learning intelligence
+
+Use:
+
+- Active recall.
+- Retrieval practice.
+- Spaced repetition.
+- Interleaved practice.
+- Adaptive difficulty.
+
+Do not make difficulty change unpredictably.
+
+Track real mastery separately from game rewards.
+
+---
+
+# PHASE 9 — SPEAKING AND SPEECH RECOGNITION
+
+Build a reliable speaking engine.
+
+Implement:
+
+- Android SpeechRecognizer.
+- Text-to-speech.
+- Language detection where supported.
+- Recognition availability checking.
+- Permission handling.
+- Listening state.
+- Partial results.
+- Final transcription.
+- Timeout handling.
+- Retry.
+- Cancellation.
+- Manual typing fallback.
+- Correct audio lifecycle management.
+
+Display clear speech-processing feedback.
+
+When speech recognition is unsupported or offline recognition is unavailable, explain this to the user and provide alternatives.
+
+Assess:
+
+- Transcript similarity.
+- Missing words.
+- Extra words.
+- Sentence structure.
+- Grammar.
+
+Do not falsely label transcription similarity as pronunciation accuracy or fluency.
+
+Do not retain raw recordings by default.
+
+Provide user consent for any external speech or AI processing.
+
+---
+
+# PHASE 10 — INTERVIEW AND CONVERSATION PRACTICE
+
+Implement complete interview and role-play modules.
+
+## Interview
+
+Support:
+
+- General HR.
+- Fresher.
+- Technical communication.
+- Customer service.
+- Sales.
+- Workplace.
+- Management.
+
+Include complete practice sessions.
+
+Allow typed and spoken responses.
+
+Provide explanations and structured feedback.
+
+## Conversation scenarios
+
+Support:
+
+- Daily conversations.
+- Shopping.
+- Travelling.
+- Office.
+- Meetings.
+- Telephone.
+- Customer support.
+- Presentations.
+- Professional introductions.
+
+Implement real interaction between conversation steps.
+
+Do not present static text screens as interactive AI conversations.
+
+---
+
+# PHASE 11 — GAMIFICATION AND LEARNING PROGRESSION
+
+Implement functional:
+
+- XP.
+- Levels.
+- Achievements.
+- Daily quests.
+- Weekly missions.
+- Learning journey.
+- Skill map.
+- Milestones.
+- Flexible streaks.
+- Optional avatar.
+
+Create a transparent scoring and reward system.
+
+Prevent duplicate rewards.
+
+Persist XP and achievements locally.
+
+Never confuse game levels with certified English proficiency.
+
+Make the system enjoyable without exploiting users through guilt, artificial scarcity, or compulsive notification patterns.
+
+Provide users with control over reminders and streak preferences.
+
+---
+
+# PHASE 12 — OPTIONAL AI COACH
+
+Add optional AI functionality only where it provides genuine value.
+
+Potential functions:
+
+- Conversation practice.
+- Interview feedback.
+- Sentence correction.
+- Grammar explanation.
+- Learning recommendations.
+- Alternative expressions.
+
+Use a secure supported AI architecture such as Firebase AI Logic.
+
+Requirements:
+
+- No embedded private API keys.
+- App Check where supported.
+- Usage limits.
+- Request quotas.
+- Cost controls.
+- User consent.
+- Minimal transcript transmission.
+- Error handling.
+- Offline alternatives.
+
+Never fake a response from an AI service.
+
+Core learning must remain usable if the AI service is unavailable.
+
+---
+
+# PHASE 13 — WORLDWIDE LOCALIZATION AND INTERNATIONALIZATION
+
+Design the application for international distribution.
+
+## Localization
+
+Use Android resource-based localization.
+
+Support language-specific formatting.
+
+Prepare a scalable architecture for:
+
+- English.
+- Hindi.
+- Gujarati.
+- Spanish.
+- French.
+- German.
+- Portuguese.
+- Arabic.
+- Japanese.
+- Korean.
+- Additional languages.
+
+Do not claim that a language is fully supported until its UI, lessons and translations have been reviewed.
+
+## International requirements
+
+Support:
+
+- BCP 47 locale identifiers.
+- Right-to-left layouts.
+- Pluralization.
+- Date formatting.
+- Number formatting.
+- Time zones.
+- Text expansion.
+- Localized error messages.
+- Appropriate font rendering.
+- Region-aware speech settings.
+
+Keep English-learning content culturally understandable.
+
+Avoid stereotypes and regionally inappropriate examples.
+
+Use human-reviewed translations for published educational content.
+
+Create a localization-completeness report.
+
+---
+
+# PHASE 14 — COMPLETE DATABASE AND DATA RELIABILITY
+
+Inspect and improve the existing Room Database and DataStore.
+
+Persist:
+
+- Learning progress.
+- Preferences.
+- Lesson results.
+- Vocabulary.
+- Favourites.
+- Quiz history.
+- Speaking sessions.
+- Interview sessions.
+- XP.
+- Achievements.
+- Streaks.
+- Reminders.
+
+Implement:
+
+- Safe database migrations.
+- Migration tests.
+- Proper indexing.
+- Correct foreign keys.
+- Transaction handling.
+- Data integrity checks.
+- Database backup strategy where appropriate.
+
+Never silently erase user progress when an application is updated.
+
+Core learning functionality must work offline.
+
+The app must handle network failures gracefully.
+
+---
+
+# PHASE 15 — ADMOB AND PRODUCTION ADVERTISING
+
+Preserve and improve the existing AdMob integration.
+
+Use the currently compatible Google Mobile Ads SDK.
+
+Separate development and production configurations.
+
+Use official test ad IDs during development.
+
+Production configuration must use actual registered ad-unit IDs.
+
+If real IDs are missing, show a clear configuration error and disable affected placements safely.
+
+Implement appropriate:
+
+- Banner.
+- Native.
+- Rewarded.
+- Interstitial.
+
+Ensure:
+
+- Ads are labelled.
+- Ads do not imitate learning content.
+- Rewarded ads are optional.
+- No ad blocks essential lessons.
+- No ad interrupts speech recording.
+- No ad interrupts quizzes or interviews.
+- No interstitial appears unexpectedly.
+- No excessive repeated interstitials.
+- No accidental-click design.
+
+Use UMP consent management where required.
+
+Update consent information appropriately.
+
+Check canRequestAds() before requesting ads.
+
+Prevent duplicate ad requests.
+
+Test all advertisement placements using test ad units.
+
+Never click live ads during testing.
+
+Do not enable production ad serving until real account configuration and consent checks are verified.
+
+---
+
+# PHASE 16 — PRIVACY, SECURITY AND LEGAL READINESS
+
+Review application privacy and security.
+
+Implement appropriate:
+
+- Privacy policy.
+- In-app privacy page.
+- Terms of use.
+- Data Safety documentation.
+- Permission disclosures.
+- User data deletion.
+- Speech-processing explanation.
+- AI data-processing explanation.
+- Third-party SDK disclosures.
+
+Use minimum necessary Android permissions.
+
+Request microphone permission only when needed.
+
+Do not request unnecessary location, contacts or broad storage permissions.
+
+Avoid exposing credentials.
+
+Use secure communication and appropriate backend authentication.
+
+Review applicable international privacy requirements for the intended distribution markets, including GDPR/UK privacy requirements, applicable US privacy requirements and India's DPDP framework.
+
+Do not declare legal compliance automatically.
+
+Prepare a list of items requiring developer or legal confirmation.
+
+Ensure the declared Play Store audience is accurate.
+
+Do not implement child-directed advertising or social functionality without the appropriate safeguards and policy review.
+
+---
+
+# PHASE 17 — PERFORMANCE AND DEVICE COMPATIBILITY
+
+Review the application on:
+
+- Low-end Android devices.
+- Mid-range Android devices.
+- High-end devices.
+- Small screens.
+- Large screens.
+- Tablets.
+- Foldables where practical.
+
+Optimize:
+
+- Cold start.
+- Warm start.
+- Rendering.
+- Scrolling.
+- Animations.
+- Image loading.
+- Database queries.
+- Memory.
+- Audio resources.
+- Background work.
+- Battery consumption.
+
+Use Macrobenchmark when supported.
+
+Create Baseline Profiles where they provide a measurable benefit.
+
+Measure startup timing and frame timing instead of relying on subjective assumptions.
+
+Handle:
+
+- Screen rotation.
+- Process recreation.
+- Background/foreground transitions.
+- Network changes.
+- Audio interruptions.
+- Permission changes.
+
+---
+
+# PHASE 18 — COMPLETE AUTOMATED AND MANUAL QA
+
+THIS PHASE IS MANDATORY.
+
+Do not consider the application complete merely because compilation succeeded.
+
+Create a complete test strategy and execute all relevant tests.
+
+## 18.1 Static analysis
+
+Run:
+
+- Android Lint.
+- Kotlin compilation checks.
+- Gradle configuration checks.
+- Dependency analysis.
+- Unused resource checks.
+- Manifest checks.
+- Secret scanning.
+- Security-sensitive configuration review.
+
+Resolve all critical and high-severity findings.
+
+Review medium-severity findings and document any justified exceptions.
+
+## 18.2 Unit tests
+
+Test:
+
+- Learning calculations.
+- XP calculations.
+- Level progression.
+- Streak calculation.
+- Achievement unlocking.
+- Quiz grading.
+- Spaced repetition.
+- Vocabulary revision.
+- Navigation decision logic.
+- Data validation.
+- Repository behaviour.
+- Error states.
+- Settings persistence.
+
+Test boundary conditions and invalid input.
+
+## 18.3 Database tests
+
+Test:
+
+- Fresh database creation.
+- Database upgrade.
+- Every defined migration path.
+- Data integrity.
+- Insert.
+- Update.
+- Delete.
+- Query.
+- Transaction behaviour.
+- Restart persistence.
+- Duplicate record prevention.
+
+Verify existing user data survives supported upgrades.
+
+## 18.4 UI component tests
+
+Test every major Compose component:
+
+- Buttons.
+- Cards.
+- Dialogs.
+- Bottom sheets.
+- Progress components.
+- Quiz controls.
+- Navigation.
+- Speaking controls.
+- Settings.
+
+Verify:
+
+- Enabled state.
+- Disabled state.
+- Loading state.
+- Success state.
+- Error state.
+- Accessibility semantics.
+
+## 18.5 Complete screen tests
+
+Test all screens and important states.
+
+Verify:
+
+- Screen rendering.
+- User interactions.
+- Button functionality.
+- Scroll behaviour.
+- Text overflow.
+- Correct navigation.
+- Back navigation.
+- State restoration.
+- Responsive behaviour.
+
+Use Compose UI testing.
+
+Use screenshot testing where supported.
+
+Compare screenshots to detect unexpected layout regressions.
+
+## 18.6 END-TO-END USER JOURNEYS
+
+Actually execute complete user journeys.
+
+Journey A:
+Fresh installation → onboarding → language selection → home → first lesson → quiz → XP reward → progress.
+
+Journey B:
+Home → vocabulary → audio → save word → review → complete quiz.
+
+Journey C:
+Speaking → microphone permission → speech recognition → feedback → retry → progress saved.
+
+Journey D:
+Interview preparation → category → question → voice answer → feedback → interview history.
+
+Journey E:
+Offline mode → open lessons → vocabulary → complete practice → restart application → verify persistence.
+
+Journey F:
+Profile → theme change → language change → reminder setup → privacy settings.
+
+Journey G:
+Advertisement test configuration → consent state → test ad load → close ad → resume learning.
+
+Journey H:
+Upgrade existing installation → database migration → retain previous progress.
+
+Test each flow from beginning to end.
+
+## 18.7 MANUAL EMULATOR TESTING
+
+If an emulator or test device is available:
+
+1. Build and install the application.
+2. Launch it.
+3. Navigate through every main section.
+4. Open every important screen.
+5. Press all major interactive controls.
+6. Complete actual lessons.
+7. Perform actual quizzes.
+8. Test microphone access.
+9. Test text-to-speech.
+10. Change theme.
+11. Change language.
+12. Disable network access.
+13. Restart the application.
+14. Test saved data.
+15. Inspect runtime logs.
+16. Observe crashes and UI freezes.
+
+Take screenshots of all major screens.
+
+Inspect visual consistency manually.
+
+Do not rely solely on automated assertions.
+
+If no emulator or physical device is available, mark manual device testing as BLOCKED, not PASSED.
+
+## 18.8 SMOKE TESTING
+
+Run smoke tests after every critical fix.
+
+At minimum verify:
+
+- Application launches.
+- Main dashboard renders.
+- Bottom navigation works.
+- Main learning section opens.
+- Lesson starts.
+- Lesson completes.
+- Progress updates.
+- App survives restart.
+- No critical crash occurs.
+
+## 18.9 REGRESSION TESTING
+
+After every major code change, rerun relevant earlier tests.
+
+Make sure new improvements do not break existing features.
+
+## 18.10 ACCESSIBILITY TESTING
+
+Inspect:
+
+- TalkBack.
+- Screen-reader labels.
+- Font enlargement.
+- High contrast.
+- Reduced motion.
+- Touch target sizes.
+- Focus order.
+- Keyboard navigation.
+- Colour-only status indicators.
+- Localized text expansion.
+
+Manually inspect important screens using accessibility services when available.
+
+## 18.11 INTERNATIONALIZATION TESTING
+
+Test:
+
+- English.
+- Hindi.
+- Gujarati.
+- RTL layout using a supported RTL locale.
+- Long translated strings.
+- Different number formats.
+- Different date formats.
+- Text scaling.
+
+Do not test only by changing the displayed language label.
+
+Verify actual localized resources.
+
+## 18.12 NETWORK AND FAILURE TESTING
+
+Test:
+
+- No internet.
+- Slow network.
+- Connection loss.
+- Server errors.
+- AI service unavailable.
+- Speech recognition unavailable.
+- Advertisement load failure.
+- Database failure handling.
+- Permission denial.
+- Permission revoked in Settings.
+
+The application must show helpful recovery actions.
+
+## 18.13 PERFORMANCE TESTING
+
+Measure:
+
+- App startup.
+- Frame timing.
+- Scrolling.
+- Memory usage.
+- Heavy animation screens.
+- Database operations.
+- Background processing.
+
+Run StrictMode checks in appropriate debug configurations.
+
+Investigate ANRs and main-thread blocking.
+
+Use Macrobenchmark where supported.
+
+## 18.14 SECURITY TESTING
+
+Inspect:
+
+- Exposed API keys.
+- Debug configuration in release.
+- Unnecessary permissions.
+- Insecure network communication.
+- Sensitive logs.
+- Unprotected local secrets.
+- Dependency vulnerabilities.
+- Exported component configuration.
+- Deep-link validation.
+- User-data exposure.
+- Incorrect backup settings.
+
+Do not perform destructive testing against production services.
+
+## 18.15 RELEASE CANDIDATE TEST
+
+Build a release-like variant with the actual release configuration.
+
+Test:
+
+- Release compilation.
+- R8/minification.
+- Resource shrinking.
+- App startup.
+- Navigation.
+- Database.
+- Speech integration.
+- Advertisement configuration.
+- App installation.
+- Upgrade path.
+
+Test the signed release artifact where signing configuration is available.
+
+Do not claim the release build is verified if only a debug build was tested.
+
+---
+
+# PHASE 19 — TEST EXECUTION AUTOMATION
+
+Inspect available build and testing tools in the environment.
+
+Discover actual Gradle tasks before executing commands.
+
+Where appropriate, use the project's Gradle wrapper.
+
+For a standard Gradle Android project, execute applicable equivalents of:
+
+- clean
+- test
+- lint
+- assembleDebug
+- assembleRelease
+- bundleRelease
+- connectedAndroidTest
+
+Do not assume every task exists.
+
+Check available tasks first.
+
+If the environment uses Windows, use the Windows Gradle wrapper.
+
+If the project contains multiple modules, build and test the required modules.
+
+Use appropriate emulator configuration.
+
+Collect:
+
+- Build output.
+- Unit test output.
+- Instrumented test output.
+- Lint reports.
+- Crash logs.
+- Screenshot evidence.
+- Performance reports.
+- Release artifact details.
+
+If a tool is unavailable, document the test as blocked.
+
+Never replace a failed test with a statement that the feature appears correct.
+
+---
+
+# PHASE 20 — GOOGLE PLAY PRODUCTION READINESS
+
+Prepare the application for current Google Play requirements.
+
+Inspect and verify:
+
+- Application ID.
+- Version code.
+- Version name.
+- Compile SDK.
+- Target SDK.
+- Minimum SDK.
+- Permissions.
+- Signed App Bundle.
+- Release build.
+- Privacy policy.
+- Data Safety declaration.
+- Content rating.
+- Audience declaration.
+- Advertising declaration.
+- Store listing.
+- App icon.
+- Feature graphic.
+- Screenshots.
+- Release notes.
+
+Target at least API 36, subject to the current Google Play policy at submission time.
+
+Use official Play Console policy documentation.
+
+Do not change an established application ID without justification.
+
+Never invent:
+
+- Developer details.
+- Privacy policy URL.
+- Support address.
+- AdMob IDs.
+- Firebase credentials.
+- Signing keys.
+
+Identify anything requiring manual owner configuration.
+
+## Release artifacts
+
+Prepare where supported:
+
+1. Signed release AAB.
+2. Release APK for local testing if useful.
+3. App icon assets.
+4. Feature graphic.
+5. Store screenshots.
+6. Privacy policy draft.
+7. Data Safety checklist.
+8. Store description.
+9. Release notes.
+
+Do not upload or publish automatically.
+
+The developer must review and approve external publishing actions.
+
+---
+
+# PHASE 21 — REQUIRED QUALITY GATES
+
+Use the following status system for every test and release requirement:
+
+PASS = Executed successfully with evidence.
+
+FAIL = Executed and a defect was found.
+
+BLOCKED = Could not execute because a required tool, device, service or credential was unavailable.
+
+NOT RUN = Not executed.
+
+Do not use PASS for an untested feature.
+
+## Production release blockers
+
+Production readiness is BLOCKED when any of the following remains:
+
+- Critical crash.
+- Broken core navigation.
+- Broken essential learning flow.
+- Data loss.
+- Unsafe database migration.
+- Exposed credentials.
+- Unresolved critical privacy problem.
+- Incorrect mandatory permissions.
+- Broken release build.
+- Invalid release signing.
+- Unconfigured mandatory external services.
+- Unverified required Play Store declarations.
+
+Fix all feasible blockers.
+
+Clearly separate engineering completion from manual publishing requirements.
+
+---
+
+# PHASE 22 — REQUIRED FINAL DOCUMENTATION
+
+Create or update project documentation.
+
+### 1. FINAL_PROJECT_AUDIT.md
+
+Complete findings from the current source audit.
+
+### 2. IMPLEMENTATION_CHANGELOG.md
+
+Every significant modification and reason.
+
+### 3. UI_UX_DESIGN_SYSTEM.md
+
+Colours, typography, components, animation and layout rules.
+
+### 4. BRAND_ASSET_GUIDE.md
+
+Logo concept, source assets, icon variants and graphic resources.
+
+### 5. QA_TEST_PLAN.md
+
+All applicable test categories and test cases.
+
+### 6. QA_TEST_RESULTS.md
+
+Actual execution results, failures and blocked tests.
+
+### 7. PERFORMANCE_REPORT.md
+
+Measured performance and optimization.
+
+### 8. SECURITY_PRIVACY_REVIEW.md
+
+Security, permissions, data flow and privacy findings.
+
+### 9. RELEASE_READINESS.md
+
+Production checklist and outstanding requirements.
+
+Do not create duplicate documents if equivalent accurate documents already exist.
+
+---
+
+# PHASE 23 — FINAL HANDOVER REPORT
+
+At the end, produce a clear executive summary.
+
+Report the following:
+
+A. What was present before implementation.
+
+B. What was already working.
+
+C. What was broken.
+
+D. What was improved.
+
+E. What new functionality was implemented.
+
+F. Which screens were redesigned.
+
+G. What logo and image assets were created.
+
+H. Which animations were implemented.
+
+I. What was tested.
+
+J. Which tests passed.
+
+K. Which tests failed.
+
+L. Which tests were blocked or not run.
+
+M. Build results.
+
+N. Release build results.
+
+O. Security and privacy review.
+
+P. AdMob configuration status.
+
+Q. Remaining external configuration.
+
+R. Final production readiness status.
+
+For every important claim, provide actual implementation or test evidence.
+
+Do not give a generic statement such as "Everything is working perfectly."
+
+Use measured results.
+
+---
+
+# FINAL AUTONOMOUS EXECUTION INSTRUCTION
+
+Start by auditing the current application in the working environment.
+
+Compare the current implementation with the required global product vision.
+
+Identify and prioritize all issues.
+
+Then implement improvements directly in the existing project.
+
+Create the original SpeakReady logo and necessary brand assets.
+
+Redesign all relevant screens.
+
+Make the visual experience premium, cohesive and accessible.
+
+Implement missing real functionality.
+
+Integrate animations carefully.
+
+Improve learning content and learning progression.
+
+Test everything that the available tools and devices support.
+
+Personally navigate the application in an emulator when available.
+
+Run automated tests.
+
+Perform smoke tests, regression tests and release-candidate tests.
+
+Fix reproducible defects.
+
+Rebuild and retest after fixes.
+
+Do not stop just because the first build succeeds.
+
+Continue until all feasible work is complete.
+
+If production depends on developer-owned credentials, signing, legal declarations or external account setup, document the exact remaining steps.
+
+NEVER CLAIM SOMETHING IS PRODUCTION READY WITHOUT EVIDENCE.
+
+FINAL GOAL:
+
+Deliver SpeakReady as a premium, original, beautifully designed, animated, accessible, globally scalable, reliable and fully tested Android application that provides an excellent English-learning experience for users around the world.

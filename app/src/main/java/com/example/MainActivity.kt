@@ -5,7 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -45,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -61,6 +66,7 @@ import com.example.ai.configureAppCheck
 import com.example.localization.AppLocalizations
 import com.example.navigation.SpeakReadyRoute
 import com.example.ui.SpeakReadyViewModel
+import com.example.ui.components.SpeakReadyBrandLogo
 import com.example.ui.screens.AiCompanionScreen
 import com.example.ui.screens.AvatarStudioScreen
 import com.example.ui.screens.BossChallengeScreen
@@ -78,6 +84,8 @@ import com.example.ui.screens.RoleplayScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SpeakingPracticeScreen
 import com.example.ui.screens.VocabularyScreen
+import com.example.ui.theme.SpeakReadyMotion
+import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SpeakReadyTheme
 
 class MainActivity : ComponentActivity() {
@@ -93,7 +101,8 @@ class MainActivity : ComponentActivity() {
             SpeakReadyTheme(
                 themeMode = state.settings.themeMode,
                 accentTheme = state.settings.accentTheme,
-                textSize = state.settings.textSize
+                textSize = state.settings.textSize,
+                dynamicColor = state.settings.useDynamicColor
             ) {
                 SpeakReadyAppRoot(viewModel = viewModel)
             }
@@ -131,17 +140,19 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.colorScheme.background)
+                .padding(SpeakReadySpacing.xl),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "SpeakReady",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.lg)
+            ) {
+                SpeakReadyBrandLogo(
+                    compact = false,
+                    showTagline = true,
+                    markSize = 64.dp
                 )
-                Spacer(modifier = Modifier.height(14.dp))
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
             }
         }
@@ -181,6 +192,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
             restoreState = true
         }
     }
+
+    val navDuration = if (state.settings.reducedMotion) 0 else SpeakReadyMotion.durationStandardMs
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
@@ -242,8 +255,24 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                         navController = navController,
                         startDestination = SpeakReadyRoute.Home,
                         modifier = Modifier
-                            .widthIn(max = 840.dp)
-                            .fillMaxSize()
+                            .widthIn(max = SpeakReadySpacing.maxContentWidth)
+                            .fillMaxSize(),
+                        enterTransition = {
+                            if (navDuration == 0) fadeIn(tween(0))
+                            else fadeIn(tween(navDuration)) + slideInHorizontally(tween(navDuration)) { it / 16 }
+                        },
+                        exitTransition = {
+                            if (navDuration == 0) fadeOut(tween(0))
+                            else fadeOut(tween(navDuration))
+                        },
+                        popEnterTransition = {
+                            if (navDuration == 0) fadeIn(tween(0))
+                            else fadeIn(tween(navDuration)) + slideInHorizontally(tween(navDuration)) { -it / 16 }
+                        },
+                        popExitTransition = {
+                            if (navDuration == 0) fadeOut(tween(0))
+                            else fadeOut(tween(navDuration)) + slideOutHorizontally(tween(navDuration)) { it / 16 }
+                        }
                     ) {
                         composable<SpeakReadyRoute.Home> {
                             HomeScreen(
@@ -298,7 +327,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenInterview = { navController.navigate(SpeakReadyRoute.Interview) },
                                 onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
                                 onOpenAiCompanion = { navController.navigate(SpeakReadyRoute.AiCompanion) },
-                                onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) }
+                                onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) },
+                                onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) }
                             )
                         }
 
@@ -335,7 +365,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onStopListening = { viewModel.stopSpeechRecognition() },
                                 onSaveSentence = { en, src, hi, gu -> viewModel.saveCustomSentence(en, src, hi, gu) },
                                 onRecordQuizResult = { title, total, correct -> viewModel.recordQuizResult(title, total, correct) },
-                                onMarkCompleted = { completed -> viewModel.completeLesson(completed) }
+                                onMarkCompleted = { completed -> viewModel.completeLesson(completed) },
+                                onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) }
                             )
                         }
 
@@ -345,7 +376,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onBack = { navController.popBackStack() },
                                 onSpeakWord = { text -> viewModel.speakText(text) },
                                 onToggleFavorite = { word -> viewModel.toggleWordFavorite(word) },
-                                onRecordRevision = { word, knewIt -> viewModel.recordVocabReview(word, knewIt) }
+                                onRecordRevision = { word, knewIt -> viewModel.recordVocabReview(word, knewIt) },
+                                onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) }
                             )
                         }
 
@@ -454,10 +486,12 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onBack = { navController.popBackStack() },
                                 onSetUserName = { viewModel.setUserName(it) },
                                 onSetLanguage = { viewModel.setLanguage(it) },
+                                onSetEnglishVariant = { viewModel.setEnglishVariant(it) },
                                 onSetProficiency = { viewModel.setProficiency(it) },
                                 onSetDailyGoal = { viewModel.setDailyGoal(it) },
                                 onSetThemeMode = { viewModel.setThemeMode(it) },
                                 onSetAccentTheme = { viewModel.setAccentTheme(it) },
+                                onSetUseDynamicColor = { viewModel.setUseDynamicColor(it) },
                                 onSetUiExperienceMode = { viewModel.setUiExperienceMode(it) },
                                 onSetReducedMotion = { viewModel.setReducedMotion(it) },
                                 onSetRestDayRecovery = { viewModel.setRestDayRecovery(it) },

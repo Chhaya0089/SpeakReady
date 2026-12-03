@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#191B3A"/>
+      <stop offset="55%" stop-color="#222156"/>
+      <stop offset="100%" stop-color="#2F2678"/>
+    </linearGradient>
+    <linearGradient id="mintViolet" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7568F5"/>
+      <stop offset="100%" stop-color="#55D6B0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#heroBg)"/>
+  <circle cx="880" cy="90" r="210" fill="#7568F5" fill-opacity="0.22"/>
+  <circle cx="140" cy="430" r="180" fill="#55D6B0" fill-opacity="0.14"/>
+  <circle cx="770" cy="390" r="140" fill="#55D6B0" fill-opacity="0.12"/>
+  <!-- Left Brand Mark -->
+  <rect x="76" y="130" width="180" height="180" rx="44" fill="#FFFFFF" fill-opacity="0.08" stroke="#7568F5" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M 140,164 L 194,164 C 214,164 230,180 230,200 L 230,232 C 230,252 214,268 194,268 L 146,268 L 118,286 L 125,262 C 111,256 104,244 104,232 L 104,200 C 104,180 120,164 140,164 Z" fill="#FFFFFF"/>
+  <line x1="128" y1="208" x2="128" y2="228" stroke="#55D6B0" stroke-width="10" stroke-linecap="round"/>
+  <path d="M 184,195 C 178,186 156,186 151,197 C 146,207 158,212 167,216 C 178,220 187,225 182,237 C 177,248 154,248 149,237" fill="none" stroke="#7568F5" stroke-width="12" stroke-linecap="round"/>
+  <line x1="206" y1="190" x2="206" y2="232" stroke="#55D6B0" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="206" cy="176" r="5" fill="#55D6B0"/>
+  <!-- Right Typography & Feature Badges -->
+  <text x="292" y="205" font-family="Outfit, sans-serif" font-size="64" font-weight="800" fill="#FFFFFF">Speak<tspan fill="#55D6B0">Ready</tspan></text>
+  <text x="294" y="252" font-family="Plus Jakarta Sans, sans-serif" font-size="24" font-weight="500" fill="#E2E8F0">English Speaking, Vocabulary &amp; Career Interview Practice</text>
+  <text x="294" y="294" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="600" fill="#55D6B0">Speak Confidently. Learn Continuously. Grow Worldwide.</text>
+  <rect x="294" y="330" width="172" height="44" rx="22" fill="#7568F5"/>
+  <text x="380" y="358" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">60+ Lessons</text>
+  <rect x="482" y="330" width="184" height="44" rx="22" fill="#55D6B0"/>
+  <text x="574" y="358" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="700" fill="#191B3A">52 Interview Q&amp;As</text>
+  <rect x="682" y="330" width="184" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.14"/>
+  <text x="774" y="358" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="600" fill="#FFFFFF">Offline • Multilingual</text>
+</svg>

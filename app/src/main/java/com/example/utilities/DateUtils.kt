@@ -18,9 +18,6 @@ object DateUtils {
     private val keyFormatter = ThreadLocal.withInitial {
         SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
     }
-    private val dayLabelFormatter = ThreadLocal.withInitial {
-        SimpleDateFormat("EEE", Locale.US)
-    }
 
     private fun formatKey(timeMillis: Long): String =
         requireNotNull(keyFormatter.get()).format(Date(timeMillis))
@@ -47,12 +44,16 @@ object DateUtils {
         return formatKey(cal.timeInMillis)
     }
 
-    fun shortDayLabel(daysAgo: Int, nowMillis: Long = System.currentTimeMillis()): String {
+    fun shortDayLabel(
+        daysAgo: Int,
+        nowMillis: Long = System.currentTimeMillis(),
+        locale: Locale = Locale.getDefault()
+    ): String {
         val cal = Calendar.getInstance().apply {
             timeInMillis = nowMillis
             add(Calendar.DAY_OF_YEAR, -daysAgo)
         }
-        return requireNotNull(dayLabelFormatter.get()).format(cal.time)
+        return SimpleDateFormat("EEE", locale).format(cal.time)
     }
 
     fun currentWeekKey(nowMillis: Long = System.currentTimeMillis()): String {
@@ -65,16 +66,20 @@ object DateUtils {
         return "%04d-W%02d".format(Locale.US, year, week)
     }
 
-    fun currentWeekDayKeys(nowMillis: Long = System.currentTimeMillis()): List<Pair<String, String>> {
+    fun currentWeekDayKeys(
+        nowMillis: Long = System.currentTimeMillis(),
+        locale: Locale = Locale.US
+    ): List<Pair<String, String>> {
         val cal = Calendar.getInstance().apply {
             timeInMillis = nowMillis
             firstDayOfWeek = Calendar.MONDAY
             set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
         }
-        val labels = listOf("M", "T", "W", "T", "F", "S", "S")
-        return labels.mapIndexed { idx, shortLabel ->
+        val fmt = SimpleDateFormat("EEEEE", locale)
+        return (0 until 7).map { idx ->
             if (idx > 0) cal.add(Calendar.DAY_OF_YEAR, 1)
-            shortLabel to formatKey(cal.timeInMillis)
+            val label = fmt.format(cal.time).ifBlank { listOf("M", "T", "W", "T", "F", "S", "S")[idx] }
+            label to formatKey(cal.timeInMillis)
         }
     }
 
@@ -89,9 +94,10 @@ object DateUtils {
     fun computeFlexibleStreak(
         activeDateKeys: Set<String>,
         restDayRecoveryEnabled: Boolean = true,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        locale: Locale = Locale.US
     ): StreakStatus {
-        val weekDays = currentWeekDayKeys(nowMillis)
+        val weekDays = currentWeekDayKeys(nowMillis, locale)
         val weekCompletion = weekDays.map { (label, key) -> label to activeDateKeys.contains(key) }
         val activeThisWeek = weekCompletion.count { it.second }
 
@@ -123,7 +129,6 @@ object DateUtils {
             }
         }
 
-        // Gentle streak with optional 1 rest-day recovery shield per 7-day window
         var current = 0
         var shieldUsed = false
         var gapsRemaining = if (restDayRecoveryEnabled) 1 else 0
