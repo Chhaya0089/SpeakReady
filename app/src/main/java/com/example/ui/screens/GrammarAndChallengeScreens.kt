@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -76,6 +79,10 @@ fun GrammarScreen(
 
     val dailyQuizzes = remember(state.grammarQuizzes) { state.grammarQuizzes.take(10) }
 
+    BackHandler(enabled = quizMode) {
+        quizMode = false
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -113,12 +120,13 @@ fun GrammarScreen(
             if (quizFinished) {
                 val pct = (correctCount * 100) / dailyQuizzes.size
                 Column(
-                    modifier = Modifier.padding(padding).fillMaxSize().padding(20.dp),
+                    modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = SuccessGreenContainer.copy(alpha = 0.5f))
+                        colors = CardDefaults.cardColors(containerColor = SuccessGreen.copy(alpha = 0.14f)),
+                        border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
                     ) {
                         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Quiz Completed!", style = MaterialTheme.typography.headlineSmall)
@@ -142,7 +150,11 @@ fun GrammarScreen(
                 val q = dailyQuizzes[quizIndex]
                 val options = listOf(q.optionA, q.optionB, q.optionC, q.optionD)
                 Column(
-                    modifier = Modifier.padding(padding).fillMaxSize().padding(16.dp),
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
@@ -186,8 +198,9 @@ fun GrammarScreen(
                         Card(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (right) SuccessGreenContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                            )
+                                containerColor = if (right) SuccessGreen.copy(alpha = 0.14f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                            ),
+                            border = BorderStroke(1.dp, if (right) SuccessGreen.copy(alpha = 0.45f) else MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
@@ -288,6 +301,12 @@ fun Challenge30DayScreen(
     var selectedQuiz by remember { mutableIntStateOf(-1) }
     var quizChecked by remember { mutableStateOf(false) }
 
+    BackHandler(enabled = activeDay != null) {
+        activeDay = null
+        selectedQuiz = -1
+        quizChecked = false
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -360,7 +379,7 @@ fun Challenge30DayScreen(
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = when {
-                                    item.isCompleted -> SuccessGreenContainer
+                                    item.isCompleted -> SuccessGreen.copy(alpha = 0.16f)
                                     unlocked -> AmberContainer
                                     else -> MaterialTheme.colorScheme.surfaceVariant
                                 },
@@ -369,7 +388,11 @@ fun Challenge30DayScreen(
                                 Text(
                                     text = "Day ${item.dayNumber}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (item.isCompleted) SuccessGreen else OnAmberContainer,
+                                    color = when {
+                                        item.isCompleted -> SuccessGreen
+                                        unlocked -> OnAmberContainer
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }

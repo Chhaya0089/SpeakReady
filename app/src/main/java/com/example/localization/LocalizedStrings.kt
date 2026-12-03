@@ -24,7 +24,12 @@ data class UiStrings(
     val tapToSpeak: String,
     val typeInstead: String,
     val listenPronunciation: String
-)
+) {
+    fun dailyGoalFor(minutes: Int): String = when {
+        dailyGoalTitle.contains("{mins}") -> dailyGoalTitle.replace("{mins}", minutes.toString())
+        else -> dailyGoalTitle
+    }
+}
 
 object AppLocalizations {
     fun forLanguage(language: AppLanguage): UiStrings = when (language) {
@@ -37,7 +42,7 @@ object AppLocalizations {
             greetingMorning = "Good morning",
             greetingAfternoon = "Good afternoon",
             greetingEvening = "Good evening",
-            dailyGoalTitle = "Today's 10-Min Goal",
+            dailyGoalTitle = "Today's {mins}-Min Goal",
             continueLearning = "Continue Learning",
             dailyWordTitle = "Word of the Day",
             dailyChallengeTitle = "Daily Speaking Challenge",
@@ -61,7 +66,7 @@ object AppLocalizations {
             greetingMorning = "सुप्रभात",
             greetingAfternoon = "नमस्कार",
             greetingEvening = "शुभ संध्या",
-            dailyGoalTitle = "आज का अभ्यास लक्ष्य",
+            dailyGoalTitle = "आज का {mins} मिनट लक्ष्य",
             continueLearning = "सीखना जारी रखें",
             dailyWordTitle = "आज का शब्द",
             dailyChallengeTitle = "दैनिक बोलने की चुनौती",
@@ -85,7 +90,7 @@ object AppLocalizations {
             greetingMorning = "શુભ સવાર",
             greetingAfternoon = "નમસ્તે",
             greetingEvening = "શુભ સાંજ",
-            dailyGoalTitle = "આજનો અભ્યાસ લક્ષ્ય",
+            dailyGoalTitle = "આજનો {mins} મિનિટ લક્ષ્ય",
             continueLearning = "શીખવાનું ચાલુ રાખો",
             dailyWordTitle = "આજનો શબ્દ",
             dailyChallengeTitle = "દૈનિક બોલવાનો પડકાર",

@@ -3,16 +3,19 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,15 +45,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SuccessGreenContainer
 
+private data class SpeakingPromptItem(
+    val title: String,
+    val english: String,
+    val hindi: String,
+    val gujarati: String
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpeakingPracticeScreen(
     state: MainDashboardState,
@@ -69,13 +81,28 @@ fun SpeakingPracticeScreen(
     onOpenInterview: () -> Unit,
     onOpenRoleplay: () -> Unit
 ) {
-    val prompts = remember(state.lessons) {
-        state.lessons.take(18).map {
-            Triple(it.title, it.englishSentence, it.hindiTranslation to it.gujaratiTranslation)
+    var selectedFilter by remember { mutableStateOf("all") }
+
+    val prompts = remember(state.lessons, state.savedSentences, selectedFilter) {
+        when (selectedFilter) {
+            "saved" -> state.savedSentences.map {
+                SpeakingPromptItem(
+                    title = it.sourceLabel.ifBlank { "Saved" },
+                    english = it.englishText,
+                    hindi = it.hindiNote.ifBlank { "सहेजा गया वाक्य" },
+                    gujarati = it.gujaratiNote.ifBlank { "સાચવેલું વાક્ય" }
+                )
+            }
+            "all" -> state.lessons.map {
+                SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+            }
+            else -> state.lessons.filter { it.trackId == selectedFilter }.map {
+                SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+            }
         }
     }
 
-    var selectedIndex by remember { mutableIntStateOf(0) }
+    var selectedIndex by remember(selectedFilter) { mutableIntStateOf(0) }
     var typedInput by remember { mutableStateOf("") }
     var savedNote by remember { mutableStateOf(false) }
 
@@ -83,10 +110,14 @@ fun SpeakingPracticeScreen(
         typedInput = speechState.transcript
     }
 
-    val currentPrompt = prompts.getOrNull(selectedIndex)
+    val safeIndex = selectedIndex.coerceIn(0, (prompts.size - 1).coerceAtLeast(0))
+    val currentPrompt = prompts.getOrNull(safeIndex)
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .testTag("speaking_lazy_column"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -97,7 +128,7 @@ fun SpeakingPracticeScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Listen, speak aloud, compare your wording, and build natural rhythm.",
+                text = "Listen, speak aloud, see word-by-word matches, and build natural rhythm.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -130,13 +161,60 @@ fun SpeakingPracticeScreen(
             }
         }
 
+        // Track filter chips
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = selectedFilter == "all",
+                        onClick = {
+                            selectedFilter = "all"
+                            typedInput = ""
+                            savedNote = false
+                            onResetSpeech()
+                            onClearEvaluation()
+                        },
+                        label = { Text("All (${state.lessons.size})") }
+                    )
+                }
+                if (state.savedSentences.isNotEmpty()) {
+                    item {
+                        FilterChip(
+                            selected = selectedFilter == "saved",
+                            onClick = {
+                                selectedFilter = "saved"
+                                typedInput = ""
+                                savedNote = false
+                                onResetSpeech()
+                                onClearEvaluation()
+                            },
+                            label = { Text("Saved (${state.savedSentences.size})") }
+                        )
+                    }
+                }
+                items(LearningTrack.entries, key = { it.id }) { track ->
+                    FilterChip(
+                        selected = selectedFilter == track.id,
+                        onClick = {
+                            selectedFilter = track.id
+                            typedInput = ""
+                            savedNote = false
+                            onResetSpeech()
+                            onClearEvaluation()
+                        },
+                        label = { Text(track.title) }
+                    )
+                }
+            }
+        }
+
         // Sentence selector chips
         if (prompts.isNotEmpty()) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     itemsIndexed(prompts) { idx, item ->
                         FilterChip(
-                            selected = selectedIndex == idx,
+                            selected = safeIndex == idx,
                             onClick = {
                                 selectedIndex = idx
                                 typedInput = ""
@@ -144,7 +222,7 @@ fun SpeakingPracticeScreen(
                                 onResetSpeech()
                                 onClearEvaluation()
                             },
-                            label = { Text("${idx + 1}. ${item.first.take(18)}") }
+                            label = { Text("${idx + 1}. ${item.title.take(18)}") }
                         )
                     }
                 }
@@ -165,16 +243,16 @@ fun SpeakingPracticeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = currentPrompt.first,
+                                text = currentPrompt.title,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.secondary
                             )
                             IconButton(onClick = {
                                 onSaveSentence(
-                                    currentPrompt.second,
+                                    currentPrompt.english,
                                     "Speaking Studio",
-                                    currentPrompt.third.first,
-                                    currentPrompt.third.second
+                                    currentPrompt.hindi,
+                                    currentPrompt.gujarati
                                 )
                                 savedNote = true
                             }) {
@@ -183,7 +261,7 @@ fun SpeakingPracticeScreen(
                         }
 
                         Text(
-                            text = "\"${currentPrompt.second}\"",
+                            text = "\"${currentPrompt.english}\"",
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -197,7 +275,7 @@ fun SpeakingPracticeScreen(
                         }
 
                         AudioPlaybackBar(
-                            textToSpeak = currentPrompt.second,
+                            textToSpeak = currentPrompt.english,
                             defaultRate = state.settings.speechSpeed,
                             isSpeaking = isTtsSpeaking,
                             onSpeak = onSpeakText,
@@ -206,8 +284,8 @@ fun SpeakingPracticeScreen(
 
                         BilingualMeaningCard(
                             language = state.settings.nativeLanguage,
-                            hindiText = currentPrompt.third.first,
-                            gujaratiText = currentPrompt.third.second
+                            hindiText = currentPrompt.hindi,
+                            gujaratiText = currentPrompt.gujarati
                         )
                     }
                 }
@@ -222,7 +300,7 @@ fun SpeakingPracticeScreen(
                     onStartListening = onStartListening,
                     onStopListening = onStopListening,
                     onSubmitAnswer = { spoken ->
-                        onEvaluateSpeaking(currentPrompt.second, spoken)
+                        onEvaluateSpeaking(currentPrompt.english, spoken)
                     },
                     submitLabel = "Compare & Save Practice"
                 )
@@ -232,11 +310,12 @@ fun SpeakingPracticeScreen(
         if (lastComparison != null) {
             item {
                 Card(
+                    modifier = Modifier.testTag("speaking_comparison_card"),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = SuccessGreenContainer.copy(alpha = 0.45f)),
-                    border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.4f))
+                    colors = CardDefaults.cardColors(containerColor = SuccessGreen.copy(alpha = 0.14f)),
+                    border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -247,7 +326,8 @@ fun SpeakingPracticeScreen(
                                 Text(
                                     text = "Word Match: ${lastComparison.wordOverlapPercent}%",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             OutlinedButton(onClick = {
@@ -262,10 +342,60 @@ fun SpeakingPracticeScreen(
                         }
                         Text(
                             text = "Matched ${lastComparison.matchedWordsCount} of ${lastComparison.totalExpectedWords} words from the target sentence.",
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (lastComparison != null) {
+                            val expectedTokens = remember(lastComparison) {
+                                lastComparison.expected
+                                    .lowercase()
+                                    .replace(Regex("[^a-z0-9'\\s]"), " ")
+                                    .split(Regex("\\s+"))
+                                    .filter { it.isNotBlank() }
+                                    .distinct()
+                            }
+                            val missingSet = remember(lastComparison) {
+                                lastComparison.missingWords.map { it.lowercase() }.toSet()
+                            }
+                            val matchedWords = remember(expectedTokens, missingSet) {
+                                expectedTokens.filter { it !in missingSet }
+                            }
+                            if (matchedWords.isNotEmpty() || lastComparison.missingWords.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    matchedWords.forEach { w ->
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = SuccessGreen.copy(alpha = 0.2f)
+                                        ) {
+                                            Text(
+                                                text = "✓ $w",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                    lastComparison.missingWords.forEach { w ->
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = AmberTertiary.copy(alpha = 0.22f)
+                                        ) {
+                                            Text(
+                                                text = "○ $w",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         lastComparison.suggestions.forEach { tip ->
-                            Text("• $tip", style = MaterialTheme.typography.bodyMedium)
+                            Text("• $tip", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Text(
                             text = "Note: Comparison checks recognized words only and does not grade regional accent.",

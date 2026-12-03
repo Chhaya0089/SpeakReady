@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -28,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -88,7 +90,9 @@ fun ProfileScreen(
     onDeleteSavedSentence: (Long) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -104,7 +108,11 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column {
                             Text(state.settings.userName, style = MaterialTheme.typography.headlineSmall)
@@ -119,6 +127,14 @@ fun ProfileScreen(
                         Icon(Icons.Filled.Settings, contentDescription = "Open Settings")
                     }
                 }
+            }
+        }
+
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ProfileStatBox("${state.progress.currentStreakDays}d", "Streak", Modifier.weight(1f))
+                ProfileStatBox("${state.progress.totalLessonsCompleted}/${state.lessons.size}", "Lessons", Modifier.weight(1f))
+                ProfileStatBox("${state.progress.totalVocabularyLearned}/${state.vocabulary.size}", "Words", Modifier.weight(1f))
             }
         }
 
@@ -174,12 +190,33 @@ fun ProfileScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfileLinkRow("How SpeakReady Works (Guide)", Icons.AutoMirrored.Filled.MenuBook, { onOpenInfo("guide") }, "link_guide")
                 ProfileLinkRow("Settings & Notifications", Icons.Filled.Settings, onOpenSettings, "link_settings")
                 ProfileLinkRow("Privacy Policy", Icons.Filled.PrivacyTip, { onOpenInfo("privacy") }, "link_privacy")
                 ProfileLinkRow("Terms & Conditions", Icons.Filled.Description, { onOpenInfo("terms") }, "link_terms")
                 ProfileLinkRow("About SpeakReady", Icons.Filled.Info, { onOpenInfo("about") }, "link_about")
                 ProfileLinkRow("Contact Support", Icons.Filled.HelpOutline, { onOpenInfo("support") }, "link_support")
             }
+        }
+    }
+}
+
+@Composable
+private fun ProfileStatBox(value: String, label: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -541,6 +578,25 @@ Need help with SpeakReady?
 
 Support Contact Placeholder:
 Email: support@speakready-app.example (Update with your official support email before Google Play release)
+        """.trimIndent()
+
+        "guide" -> "SpeakReady Learning Guide" to """
+SpeakReady – Daily English & Career Practice Guide
+
+1. Your 10-Minute Daily Routine
+• Home Dashboard: Follow the 3-step habit strip (1 Lesson, Speak Aloud, Vocab Boost) to protect your daily streak.
+• Works Offline: All 60 lessons across 6 tracks, 300+ vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 workplace roleplays, and the 30-day challenge run offline.
+
+2. Bilingual Support (English • Hindi • Gujarati)
+• Switch your explanation language anytime in Settings. Every lesson, vocabulary card, interview prompt, and roleplay turn includes Hindi and Gujarati translations.
+
+3. Voice Practice & Interview Simulator
+• Tap Listen (0.75x / 1.0x / 1.2x) to hear natural pronunciation via Android TextToSpeech.
+• Tap the Microphone button to speak via Android SpeechRecognizer, or type directly if you are in a quiet place.
+• Speaking Studio highlights matched vs. missed words; Interview Simulator scores Relevance, Completeness, Grammar, Vocabulary, Clarity, and Professional Tone with an optional 60-second mock timer and STAR guide.
+
+4. Privacy & Data Controls
+• No login required. All progress stays on your device via Room & DataStore. Raw audio is never saved.
         """.trimIndent()
 
         else -> "About SpeakReady" to """

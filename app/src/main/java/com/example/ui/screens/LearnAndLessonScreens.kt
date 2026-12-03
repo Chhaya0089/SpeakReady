@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,11 +26,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Spellcheck
@@ -57,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -68,13 +71,14 @@ import com.example.ads.SpeakReadyNativeAdCard
 import com.example.database.LessonEntity
 import com.example.domain.EvaluationEngine
 import com.example.models.LearningTrack
+import com.example.models.SpeakingComparisonResult
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.SuccessGreenContainer
 
 @Composable
 fun LearnScreen(
@@ -101,8 +105,13 @@ fun LearnScreen(
         }
     }
 
+    val grammarDone = state.grammarLessons.count { it.isCompleted }
+    val challengeDone = state.challengeDays.count { it.isCompleted }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -113,7 +122,7 @@ fun LearnScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "${state.lessons.size} structured lessons • ${state.vocabulary.size} words • 9 grammar modules",
+                text = "${state.progress.totalLessonsCompleted}/${state.lessons.size} lessons • ${state.progress.totalVocabularyLearned}/${state.vocabulary.size} words • $grammarDone/${state.grammarLessons.size} grammar",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -123,19 +132,49 @@ fun LearnScreen(
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    ModulePillCard("Vocabulary", "${state.vocabulary.size} words", Icons.Filled.MenuBook, onOpenVocabulary, "learn_vocab_hub")
+                    ModulePillCard(
+                        title = "Vocabulary",
+                        subtitle = "${state.progress.totalVocabularyLearned}/${state.vocabulary.size} learned",
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        onClick = onOpenVocabulary,
+                        tag = "learn_vocab_hub"
+                    )
                 }
                 item {
-                    ModulePillCard("Grammar & Quiz", "${state.grammarLessons.size} topics", Icons.Filled.Spellcheck, onOpenGrammar, "learn_grammar_hub")
+                    ModulePillCard(
+                        title = "Grammar & Quiz",
+                        subtitle = "$grammarDone/${state.grammarLessons.size} topics",
+                        icon = Icons.Filled.Spellcheck,
+                        onClick = onOpenGrammar,
+                        tag = "learn_grammar_hub"
+                    )
                 }
                 item {
-                    ModulePillCard("Interview Prep", "${state.interviewQuestions.size} questions", Icons.Filled.WorkOutline, onOpenInterview, "learn_interview_hub")
+                    ModulePillCard(
+                        title = "Interview Prep",
+                        subtitle = "${state.interviewQuestions.size} questions",
+                        icon = Icons.Filled.WorkOutline,
+                        onClick = onOpenInterview,
+                        tag = "learn_interview_hub"
+                    )
                 }
                 item {
-                    ModulePillCard("Roleplay", "${state.roleplayScenarios.size} scenarios", Icons.Filled.AutoAwesome, onOpenRoleplay, "learn_roleplay_hub")
+                    ModulePillCard(
+                        title = "Roleplay",
+                        subtitle = "${state.roleplayScenarios.size} scenarios",
+                        icon = Icons.Filled.AutoAwesome,
+                        onClick = onOpenRoleplay,
+                        tag = "learn_roleplay_hub"
+                    )
                 }
                 item {
-                    ModulePillCard("30-Day Plan", "Daily rewards", Icons.Filled.CalendarToday, onOpenChallenge, "learn_challenge_hub")
+                    ModulePillCard(
+                        title = "30-Day Plan",
+                        subtitle = "$challengeDone/30 days",
+                        icon = Icons.Filled.CalendarToday,
+                        onClick = onOpenChallenge,
+                        tag = "learn_challenge_hub"
+                    )
                 }
             }
         }
@@ -145,8 +184,15 @@ fun LearnScreen(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search 60+ lessons...") },
+                placeholder = { Text("Search ${state.lessons.size} lessons by topic or phrase...") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Filled.Clear, contentDescription = "Clear search")
+                        }
+                    }
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp)
             )
@@ -203,17 +249,44 @@ fun LearnScreen(
             }
         }
 
-        items(filteredLessons.take(4), key = { it.id }) { lesson ->
-            LessonListCard(lesson = lesson, onClick = { onOpenLesson(lesson.id) })
-        }
+        if (filteredLessons.isEmpty()) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("No matching lessons found", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Try searching another topic like greetings, interview, salary, or email.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(onClick = { searchQuery = "" }) {
+                            Text("Show All Track Lessons")
+                        }
+                    }
+                }
+            }
+        } else {
+            items(filteredLessons.take(4), key = { it.id }) { lesson ->
+                LessonListCard(lesson = lesson, onClick = { onOpenLesson(lesson.id) })
+            }
 
-        // Clearly labeled Native Ad card placed naturally between learning cards
-        item {
-            SpeakReadyNativeAdCard()
-        }
+            // Clearly labeled Native Ad card placed naturally between learning cards
+            item {
+                SpeakReadyNativeAdCard()
+            }
 
-        items(filteredLessons.drop(4), key = { it.id }) { lesson ->
-            LessonListCard(lesson = lesson, onClick = { onOpenLesson(lesson.id) })
+            items(filteredLessons.drop(4), key = { it.id }) { lesson ->
+                LessonListCard(lesson = lesson, onClick = { onOpenLesson(lesson.id) })
+            }
         }
 
         item {
@@ -232,7 +305,7 @@ private fun ModulePillCard(
 ) {
     Card(
         modifier = Modifier
-            .width(148.dp)
+            .width(152.dp)
             .clickable(onClick = onClick)
             .testTag(tag),
         shape = RoundedCornerShape(16.dp),
@@ -267,7 +340,7 @@ private fun LessonListCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = if (lesson.isCompleted) SuccessGreenContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                color = if (lesson.isCompleted) SuccessGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                 modifier = Modifier.size(40.dp)
             ) {
                 Row(
@@ -291,7 +364,7 @@ private fun LessonListCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(lesson.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = lesson.objective,
+                    text = "${lesson.objective} • ${lesson.estimatedMinutes}m",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -301,7 +374,7 @@ private fun LessonListCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LessonDetailScreen(
     lesson: LessonEntity?,
@@ -315,6 +388,7 @@ fun LessonDetailScreen(
     onStartListening: () -> Unit,
     onStopListening: () -> Unit,
     onSaveSentence: (String, String, String, String) -> Unit,
+    onRecordQuizResult: (String, Int, Int) -> Unit = { _, _, _ -> },
     onMarkCompleted: (LessonEntity) -> Unit
 ) {
     val context = LocalContext.current
@@ -343,7 +417,7 @@ fun LessonDetailScreen(
     var selectedQuizOption by remember(lesson.id) { mutableIntStateOf(-1) }
     var quizSubmitted by remember(lesson.id) { mutableStateOf(false) }
     var typedPractice by remember(lesson.id) { mutableStateOf("") }
-    var practiceComparisonText by remember(lesson.id) { mutableStateOf<String?>(null) }
+    var practiceResult by remember(lesson.id) { mutableStateOf<SpeakingComparisonResult?>(null) }
     var savedBanner by remember(lesson.id) { mutableStateOf(false) }
 
     if (speechState is SpeechRecognitionState.Result && typedPractice != speechState.transcript) {
@@ -379,11 +453,15 @@ fun LessonDetailScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (savedBanner) {
-                Surface(shape = RoundedCornerShape(10.dp), color = SuccessGreenContainer) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = SuccessGreen.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
+                ) {
                     Text(
                         text = "Sentence saved to your Profile -> Saved Sentences!",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF14532D),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(10.dp)
                     )
                 }
@@ -465,13 +543,73 @@ fun LessonDetailScreen(
                         onStartListening = onStartListening,
                         onStopListening = onStopListening,
                         onSubmitAnswer = { answer ->
-                            val res = EvaluationEngine.compareSpokenSentence(lesson.practicePrompt, answer)
-                            practiceComparisonText = "Matched ${res.matchedWordsCount}/${res.totalExpectedWords} key words (${res.wordOverlapPercent}%). ${res.suggestions.firstOrNull().orEmpty()}"
+                            practiceResult = EvaluationEngine.compareSpokenSentence(lesson.practicePrompt, answer)
                         },
                         submitLabel = "Check Practice Sentence"
                     )
-                    practiceComparisonText?.let { summary ->
-                        Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                    practiceResult?.let { res ->
+                        val expectedTokens = remember(res) {
+                            res.expected
+                                .lowercase()
+                                .replace(Regex("[^a-z0-9'\\s]"), " ")
+                                .split(Regex("\\s+"))
+                                .filter { it.isNotBlank() }
+                                .distinct()
+                        }
+                        val missingSet = remember(res) { res.missingWords.map { it.lowercase() }.toSet() }
+                        val matchedWords = remember(expectedTokens, missingSet) {
+                            expectedTokens.filter { it !in missingSet }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SuccessGreen.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.4f))
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Matched ${res.matchedWordsCount}/${res.totalExpectedWords} key words (${res.wordOverlapPercent}%)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (matchedWords.isNotEmpty() || res.missingWords.isNotEmpty()) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        matchedWords.forEach { w ->
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = SuccessGreen.copy(alpha = 0.18f)
+                                            ) {
+                                                Text(
+                                                    text = "✓ $w",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                        res.missingWords.forEach { w ->
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = AmberTertiary.copy(alpha = 0.2f)
+                                            ) {
+                                                Text(
+                                                    text = "○ $w",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                res.suggestions.firstOrNull()?.let { tip ->
+                                    Text(tip, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -517,7 +655,11 @@ fun LessonDetailScreen(
 
                     if (!quizSubmitted) {
                         Button(
-                            onClick = { quizSubmitted = true },
+                            onClick = {
+                                quizSubmitted = true
+                                val gotCorrect = selectedQuizOption == lesson.quizCorrectIndex
+                                onRecordQuizResult("${lesson.title} Check", 1, if (gotCorrect) 1 else 0)
+                            },
                             enabled = selectedQuizOption >= 0,
                             modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
                         ) {

@@ -1,29 +1,36 @@
 package com.example
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -31,11 +38,14 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,7 +80,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        AdManager.requestConsentAndInitialize(this)
 
         setContent {
             val viewModel: SpeakReadyViewModel = viewModel()
@@ -102,6 +111,34 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     val lastSpeakingResult by viewModel.lastSpeakingResult.collectAsStateWithLifecycle()
     val lastInterviewEval by viewModel.lastInterviewEvaluation.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
+    LaunchedEffect(state.isSettingsLoaded, state.settings.onboardingCompleted) {
+        if (state.isSettingsLoaded && state.settings.onboardingCompleted) {
+            (context as? Activity)?.let { AdManager.requestConsentAndInitialize(it) }
+        }
+    }
+
+    if (!state.isSettingsLoaded) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "SpeakReady",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+        return
+    }
+
     if (!state.settings.onboardingCompleted) {
         OnboardingScreen(
             onFinishOnboarding = { name, lang, level, obj, mins, reminder ->
@@ -118,7 +155,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
 
     val tabs = listOf(
         BottomTabItem(SpeakReadyRoute.Home, strings.tabHome, Icons.Filled.Home, Icons.Outlined.Home, "tab_home"),
-        BottomTabItem(SpeakReadyRoute.Learn, strings.tabLearn, Icons.Filled.MenuBook, Icons.Outlined.MenuBook, "tab_learn"),
+        BottomTabItem(SpeakReadyRoute.Learn, strings.tabLearn, Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook, "tab_learn"),
         BottomTabItem(SpeakReadyRoute.Speak, strings.tabSpeak, Icons.Filled.Mic, Icons.Outlined.Mic, "tab_speak"),
         BottomTabItem(SpeakReadyRoute.Progress, strings.tabProgress, Icons.Filled.Insights, Icons.Outlined.Insights, "tab_progress"),
         BottomTabItem(SpeakReadyRoute.Profile, strings.tabProfile, Icons.Filled.Person, Icons.Outlined.Person, "tab_profile")
@@ -208,6 +245,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
                                 onOpenChallenge = { navController.navigate(SpeakReadyRoute.Challenge30Day) },
                                 onOpenVocabulary = { navController.navigate(SpeakReadyRoute.Vocabulary) },
+                                onOpenGrammar = { navController.navigate(SpeakReadyRoute.Grammar) },
                                 onSpeakText = { text -> viewModel.speakText(text) },
                                 onToggleFavoriteWord = { word -> viewModel.toggleWordFavorite(word) }
                             )
@@ -274,6 +312,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onStartListening = { viewModel.startSpeechRecognition() },
                                 onStopListening = { viewModel.stopSpeechRecognition() },
                                 onSaveSentence = { en, src, hi, gu -> viewModel.saveCustomSentence(en, src, hi, gu) },
+                                onRecordQuizResult = { title, total, correct -> viewModel.recordQuizResult(title, total, correct) },
                                 onMarkCompleted = { completed -> viewModel.completeLesson(completed) }
                             )
                         }

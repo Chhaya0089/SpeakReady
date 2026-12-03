@@ -11,32 +11,42 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.WorkOutline
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.MainDashboardState
+import com.example.ui.theme.SuccessGreen
+
+private data class MilestoneBadge(
+    val title: String,
+    val detail: String,
+    val unlocked: Boolean
+)
 
 @Composable
 fun ProgressScreen(
@@ -46,8 +56,23 @@ fun ProgressScreen(
     val weekly = p.weeklyMinutes
     val maxBarMinutes = (weekly.maxOfOrNull { it.second } ?: 10).coerceAtLeast(p.dailyGoalMinutes.coerceAtLeast(10))
 
+    val milestones = remember(p, state.grammarLessons, state.challengeDays) {
+        val grammarDone = state.grammarLessons.count { it.isCompleted }
+        val challengeDone = state.challengeDays.count { it.isCompleted }
+        listOf(
+            MilestoneBadge("First Step", "Complete 1 lesson", p.totalLessonsCompleted >= 1),
+            MilestoneBadge("3-Day Streak", "Practise 3 days in a row", p.longestStreakDays >= 3),
+            MilestoneBadge("Word Collector", "Learn 10+ vocab words", p.totalVocabularyLearned >= 10),
+            MilestoneBadge("Interview Ready", "Complete 3+ mock answers", p.interviewSessionsCount >= 3),
+            MilestoneBadge("Grammar Explorer", "Finish 3+ grammar topics", grammarDone >= 3),
+            MilestoneBadge("30-Day Starter", "Complete 5+ challenge days", challengeDone >= 5)
+        )
+    }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -78,7 +103,7 @@ fun ProgressScreen(
                     title = "Lessons Done",
                     value = "${p.totalLessonsCompleted}/${state.lessons.size}",
                     sub = "Practice runs: ${p.totalPracticeSessions}",
-                    icon = Icons.Filled.MenuBook,
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -170,6 +195,24 @@ fun ProgressScreen(
             }
         }
 
+        // Milestones & Achievements
+        item {
+            Text(
+                text = "Milestones (${milestones.count { it.unlocked }}/${milestones.size})",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        items(milestones.chunked(2)) { pair ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { badge ->
+                    MilestoneCard(badge = badge, modifier = Modifier.weight(1f))
+                }
+                if (pair.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+
         // Quiz History
         item {
             Text("Quiz Performance History", style = MaterialTheme.typography.titleMedium)
@@ -191,7 +234,7 @@ fun ProgressScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(qr.quizTitle, style = MaterialTheme.typography.titleSmall)
                             Text("${qr.correctCount}/${qr.totalQuestions} correct • ${qr.dateKey}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -246,6 +289,37 @@ fun ProgressScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MilestoneCard(
+    badge: MilestoneBadge,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (badge.unlocked) SuccessGreen.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.dp,
+            if (badge.unlocked) SuccessGreen.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(
+                    imageVector = if (badge.unlocked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                    contentDescription = if (badge.unlocked) "Unlocked" else "Locked",
+                    tint = if (badge.unlocked) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(badge.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            }
+            Text(badge.detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,8 +20,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +62,8 @@ import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.SuccessGreen
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +88,20 @@ fun InterviewSimulatorScreen(
     var currentIndex by remember { mutableIntStateOf(0) }
     var typedAnswer by remember { mutableStateOf("") }
     var showSampleAnswer by remember { mutableStateOf(false) }
+    var showStarGuide by remember { mutableStateOf(false) }
+    var timerRunning by remember { mutableStateOf(false) }
+    var secondsLeft by remember { mutableIntStateOf(60) }
     var adMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(timerRunning) {
+        while (timerRunning && secondsLeft > 0) {
+            delay(1_000L)
+            secondsLeft -= 1
+        }
+        if (secondsLeft == 0) {
+            timerRunning = false
+        }
+    }
 
     if (speechState is SpeechRecognitionState.Result && typedAnswer != speechState.transcript) {
         typedAnswer = speechState.transcript
@@ -119,11 +141,84 @@ fun InterviewSimulatorScreen(
                                 currentIndex = 0
                                 typedAnswer = ""
                                 showSampleAnswer = false
+                                timerRunning = false
+                                secondsLeft = 60
                                 onResetSpeech()
                                 onClearEvaluation()
                             },
                             label = { Text(cat.label) }
                         )
+                    }
+                }
+            }
+
+            // Expandable STAR Method + 60s Mock Timer Bar
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Filled.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                                Text(
+                                    text = if (state.bonusMockUnlocked) "Timed Mock (Bonus Unlocked): ${secondsLeft}s" else "Mock Answer Timer: ${secondsLeft}s",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = {
+                                    if (secondsLeft == 0) secondsLeft = 60
+                                    timerRunning = !timerRunning
+                                }) {
+                                    Text(if (timerRunning) "Pause" else "Start")
+                                }
+                                OutlinedButton(onClick = {
+                                    timerRunning = false
+                                    secondsLeft = 60
+                                }) {
+                                    Text("Reset")
+                                }
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { secondsLeft / 60f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showStarGuide = !showStarGuide },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "STAR Answer Framework Guide",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Icon(
+                                imageVector = if (showStarGuide) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                contentDescription = "Toggle STAR guide"
+                            )
+                        }
+                        AnimatedVisibility(visible = showStarGuide) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("• S (Situation): Briefly set the context or project.", style = MaterialTheme.typography.bodySmall)
+                                Text("• T (Task): Explain your responsibility or challenge.", style = MaterialTheme.typography.bodySmall)
+                                Text("• A (Action): Describe the concrete steps you took.", style = MaterialTheme.typography.bodySmall)
+                                Text("• R (Result): Share the measurable outcome or lesson.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
             }
@@ -224,6 +319,7 @@ fun InterviewSimulatorScreen(
                         onStartListening = onStartListening,
                         onStopListening = onStopListening,
                         onSubmitAnswer = { answer ->
+                            timerRunning = false
                             onEvaluateAnswer(currentQuestion, answer)
                         },
                         submitLabel = "Evaluate Interview Answer"
@@ -241,6 +337,8 @@ fun InterviewSimulatorScreen(
                                     currentIndex -= 1
                                     typedAnswer = ""
                                     showSampleAnswer = false
+                                    timerRunning = false
+                                    secondsLeft = 60
                                     onResetSpeech()
                                     onClearEvaluation()
                                 }
@@ -256,6 +354,8 @@ fun InterviewSimulatorScreen(
                                     currentIndex += 1
                                     typedAnswer = ""
                                     showSampleAnswer = false
+                                    timerRunning = false
+                                    secondsLeft = 60
                                     onResetSpeech()
                                     onClearEvaluation()
                                 }
@@ -306,22 +406,46 @@ fun InterviewSimulatorScreen(
             }
 
             item {
-                OutlinedButton(
-                    onClick = {
-                        AdManager.showOptionalRewardedAd(
-                            activity = activity,
-                            onRewardEarned = {
-                                onUnlockBonusRound()
-                                adMessage = "Bonus timed mock round unlocked!"
-                            },
-                            onUnavailable = { msg -> adMessage = msg }
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.PlayCircle, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Optional: Watch Ad for Extra Mock Round")
+                if (state.bonusMockUnlocked) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SuccessGreen.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = SuccessGreen)
+                            Text(
+                                text = "Bonus Timed Mock Mode unlocked! Use the 60s timer above to simulate real interview pacing.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = {
+                            AdManager.showOptionalRewardedAd(
+                                activity = activity,
+                                onRewardEarned = {
+                                    onUnlockBonusRound()
+                                    timerRunning = true
+                                    adMessage = "Bonus timed mock round unlocked!"
+                                },
+                                onUnavailable = { msg -> adMessage = msg }
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.PlayCircle, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Optional: Watch Ad for Bonus Timed Mock Badge")
+                    }
                 }
                 adMessage?.let {
                     Spacer(modifier = Modifier.height(6.dp))
@@ -340,7 +464,7 @@ private fun RubricBar(label: String, score: Int) {
             Text("$score%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         LinearProgressIndicator(
-            progress = { score / 100f },
+            progress = { (score / 100f).coerceIn(0f, 1f) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)

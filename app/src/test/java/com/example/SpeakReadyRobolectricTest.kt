@@ -11,8 +11,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.database.SpeakReadyDatabase
+import com.example.domain.EvaluationEngine
 import com.example.repositories.OfflineSpeakReadyRepository
+import com.example.speech.SpeechRecognitionState
+import com.example.ui.screens.InterviewSimulatorScreen
 import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.SpeakingPracticeScreen
 import com.example.ui.theme.SpeakReadyTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -148,5 +152,83 @@ class SpeakReadyRobolectricTest {
         composeRule.onNodeWithTag("home_tool_roleplay").assertIsDisplayed()
         composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_challenge"))
         composeRule.onNodeWithTag("home_tool_challenge").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_vocab"))
+        composeRule.onNodeWithTag("home_tool_vocab").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_grammar"))
+        composeRule.onNodeWithTag("home_tool_grammar").assertIsDisplayed()
+    }
+
+    @Test
+    fun `speaking screen renders word comparison chips cleanly`() {
+        val lessons = com.example.data.LessonSeedData.getAllLessons()
+        val sampleState = com.example.ui.MainDashboardState(
+            lessons = lessons,
+            isSettingsLoaded = true
+        )
+        val comparison = EvaluationEngine.compareSpokenSentence(
+            expected = lessons.first().englishSentence,
+            spoken = lessons.first().englishSentence
+        )
+
+        composeRule.setContent {
+            SpeakReadyTheme {
+                SpeakingPracticeScreen(
+                    state = sampleState,
+                    isTtsSpeaking = false,
+                    speechState = SpeechRecognitionState.Idle,
+                    speechAvailable = false,
+                    lastComparison = comparison,
+                    onSpeakText = { _, _ -> },
+                    onStopAudio = {},
+                    onStartListening = {},
+                    onStopListening = {},
+                    onResetSpeech = {},
+                    onEvaluateSpeaking = { _, _ -> },
+                    onClearEvaluation = {},
+                    onSaveSentence = { _, _, _, _ -> },
+                    onOpenInterview = {},
+                    onOpenRoleplay = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Speaking Studio").assertIsDisplayed()
+        composeRule.onNodeWithTag("speaking_lazy_column").performScrollToNode(hasTestTag("speaking_comparison_card"))
+        composeRule.onNodeWithText("Word Match: ${comparison.wordOverlapPercent}%").assertIsDisplayed()
+    }
+
+    @Test
+    fun `interview screen renders STAR guide and mock timer cleanly`() {
+        val questions = com.example.data.InterviewSeedData.getAllQuestions()
+        val sampleState = com.example.ui.MainDashboardState(
+            interviewQuestions = questions,
+            bonusMockUnlocked = true,
+            isSettingsLoaded = true
+        )
+
+        composeRule.setContent {
+            SpeakReadyTheme {
+                InterviewSimulatorScreen(
+                    state = sampleState,
+                    isTtsSpeaking = false,
+                    speechState = SpeechRecognitionState.Idle,
+                    speechAvailable = false,
+                    lastEvaluation = null,
+                    onBack = {},
+                    onSpeakText = { _, _ -> },
+                    onStopAudio = {},
+                    onStartListening = {},
+                    onStopListening = {},
+                    onResetSpeech = {},
+                    onEvaluateAnswer = { _, _ -> },
+                    onClearEvaluation = {},
+                    onUnlockBonusRound = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("STAR Answer Framework Guide").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Timed Mock (Bonus Unlocked): 60s").assertIsDisplayed()
     }
 }

@@ -57,7 +57,8 @@ data class MainDashboardState(
     val quizResults: List<QuizResultEntity> = emptyList(),
     val roleplayScenarios: List<RoleplayScenario> = emptyList(),
     val progress: ProgressSummary = ProgressSummary(),
-    val bonusMockUnlocked: Boolean = false
+    val bonusMockUnlocked: Boolean = false,
+    val isSettingsLoaded: Boolean = false
 )
 
 class SpeakReadyViewModel(application: Application) : AndroidViewModel(application) {
@@ -175,12 +176,13 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
             quizResults = quizResults,
             roleplayScenarios = repository.getRoleplayScenarios(),
             progress = progress,
-            bonusMockUnlocked = bonus
+            bonusMockUnlocked = bonus,
+            isSettingsLoaded = true
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = MainDashboardState()
+        initialValue = MainDashboardState(isSettingsLoaded = false)
     )
 
     fun speakText(text: String, customRate: Float? = null) {

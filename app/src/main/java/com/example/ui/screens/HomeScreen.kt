@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -21,17 +23,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,9 +66,12 @@ import com.example.database.VocabularyEntity
 import com.example.localization.AppLocalizations
 import com.example.models.AppLanguage
 import com.example.models.LearningObjective
+import com.example.models.PracticeActivityType
 import com.example.ui.MainDashboardState
 import com.example.ui.components.GoalRingIndicator
 import com.example.ui.components.StreakBadgePill
+import com.example.ui.theme.SuccessGreen
+import com.example.utilities.DateUtils
 import java.util.Calendar
 
 @Composable
@@ -75,6 +83,7 @@ fun HomeScreen(
     onOpenRoleplay: () -> Unit,
     onOpenChallenge: () -> Unit,
     onOpenVocabulary: () -> Unit,
+    onOpenGrammar: () -> Unit = {},
     onSpeakText: (String) -> Unit,
     onToggleFavoriteWord: (VocabularyEntity) -> Unit
 ) {
@@ -111,7 +120,7 @@ fun HomeScreen(
         if (state.interviewQuestions.isEmpty()) null else state.interviewQuestions[dayOfYear % state.interviewQuestions.size]
     }
     val recommendedLessons = remember(state.lessons) {
-        state.lessons.filter { !it.isCompleted }.take(5)
+        state.lessons.filter { !it.isCompleted }.take(6)
     }
     val recentCompleted = remember(state.lessons) {
         state.lessons.filter { it.isCompleted }.sortedByDescending { it.completedAt ?: 0L }.take(4)
@@ -121,8 +130,23 @@ fun HomeScreen(
     val todayMinutes = state.progress.todayMinutes
     val goalProgress = (todayMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0f, 1f)
 
+    val todayKey = remember { DateUtils.todayKey() }
+    val todayLogs = remember(state.practiceLogs, todayKey) {
+        state.practiceLogs.filter { it.dateKey == todayKey }
+    }
+    val didLessonToday = todayLogs.any { it.activityType == PracticeActivityType.LESSON.name }
+    val didSpeakingToday = todayLogs.any {
+        it.activityType == PracticeActivityType.SPEAKING.name ||
+            it.activityType == PracticeActivityType.INTERVIEW.name ||
+            it.activityType == PracticeActivityType.ROLEPLAY.name
+    }
+    val learnedWords = state.progress.totalVocabularyLearned > 0
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("home_lazy_column"),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .testTag("home_lazy_column"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -162,7 +186,7 @@ fun HomeScreen(
             }
         }
 
-        // Today's 10-Min Goal Hero Card
+        // Daily Goal Hero Card with subtle luminous radial accent
         item {
             Box(
                 modifier = Modifier
@@ -173,9 +197,18 @@ fun HomeScreen(
                             colors = listOf(Color(0xFF0F2942), Color(0xFF144260), Color(0xFF0D6B68))
                         )
                     )
-                    .padding(20.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    drawCircle(
+                        color = Color(0xFF2DD4BF).copy(alpha = 0.14f),
+                        radius = size.minDimension * 0.55f,
+                        center = Offset(size.width * 0.88f, size.height * 0.22f)
+                    )
+                }
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -183,7 +216,7 @@ fun HomeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = strings.dailyGoalTitle,
+                                text = strings.dailyGoalFor(goalMinutes),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -192,7 +225,7 @@ fun HomeScreen(
                             Text(
                                 text = "$todayMinutes / $goalMinutes mins today • ${state.progress.totalLessonsCompleted}/${state.lessons.size} lessons",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.85f)
+                                color = Color.White.copy(alpha = 0.86f)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             if (nextLesson != null) {
@@ -235,7 +268,34 @@ fun HomeScreen(
             }
         }
 
-        // Quick Tools Grid (2x2)
+        // Daily Micro-Routine Checklist
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HabitStepChip(
+                    label = "1 Lesson",
+                    done = didLessonToday,
+                    modifier = Modifier.weight(1f),
+                    onClick = { nextLesson?.let { onContinueLesson(it.id) } }
+                )
+                HabitStepChip(
+                    label = "Speak Aloud",
+                    done = didSpeakingToday,
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenSpeakTab
+                )
+                HabitStepChip(
+                    label = "Vocab Boost",
+                    done = learnedWords,
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenVocabulary
+                )
+            }
+        }
+
+        // Quick Tools Grid (2x2 + Vocab & Grammar shortcuts)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -256,7 +316,7 @@ fun HomeScreen(
                     )
                     QuickToolTile(
                         title = "Job Interview",
-                        subtitle = "52 Q&A simulator",
+                        subtitle = "${state.interviewQuestions.size} Q&A simulator",
                         icon = Icons.Filled.WorkOutline,
                         onClick = onOpenInterview,
                         modifier = Modifier.weight(1f).testTag("home_tool_interview")
@@ -279,6 +339,25 @@ fun HomeScreen(
                         icon = Icons.Filled.CalendarMonth,
                         onClick = onOpenChallenge,
                         modifier = Modifier.weight(1f).testTag("home_tool_challenge")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickToolTile(
+                        title = "Vocabulary",
+                        subtitle = "${state.vocabulary.size} daily words",
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        onClick = onOpenVocabulary,
+                        modifier = Modifier.weight(1f).testTag("home_tool_vocab")
+                    )
+                    QuickToolTile(
+                        title = "Grammar & Quiz",
+                        subtitle = "${state.grammarLessons.size} core topics",
+                        icon = Icons.Filled.Spellcheck,
+                        onClick = onOpenGrammar,
+                        modifier = Modifier.weight(1f).testTag("home_tool_grammar")
                     )
                 }
             }
@@ -353,7 +432,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.End
                         ) {
                             Text(
-                                text = "Browse 300+ words ->",
+                                text = "Browse ${state.vocabulary.size} words →",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier
@@ -469,13 +548,25 @@ fun HomeScreen(
         }
 
         // Recently Completed Lessons
-        if (recentCompleted.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = strings.recentlyCompletedTitle,
-                        style = MaterialTheme.typography.titleMedium
-                    )
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = strings.recentlyCompletedTitle,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (recentCompleted.isEmpty()) {
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = "Tap Continue Learning above to complete your first micro-lesson and start your daily streak!",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                } else {
                     recentCompleted.forEach { lesson ->
                         Card(
                             modifier = Modifier
@@ -491,7 +582,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = "Completed",
-                                    tint = Color(0xFF16A34A)
+                                    tint = SuccessGreen
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -508,6 +599,43 @@ fun HomeScreen(
         // Banner Ad cleanly placed at bottom of scroll feed
         item {
             SpeakReadyBannerAd()
+        }
+    }
+}
+
+@Composable
+private fun HabitStepChip(
+    label: String,
+    done: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = if (done) SuccessGreen.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (done) SuccessGreen.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = if (done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                contentDescription = if (done) "$label completed" else "$label pending",
+                tint = if (done) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
@@ -571,7 +699,7 @@ private fun RecommendedLessonCard(
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
                 Text(
                     text = "${lesson.estimatedMinutes} min",
                     style = MaterialTheme.typography.labelSmall,
