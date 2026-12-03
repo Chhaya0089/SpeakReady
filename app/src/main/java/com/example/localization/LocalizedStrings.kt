@@ -1,0 +1,103 @@
+package com.example.localization
+
+import com.example.models.AppLanguage
+
+data class UiStrings(
+    val tabHome: String,
+    val tabLearn: String,
+    val tabSpeak: String,
+    val tabProgress: String,
+    val tabProfile: String,
+    val greetingMorning: String,
+    val greetingAfternoon: String,
+    val greetingEvening: String,
+    val dailyGoalTitle: String,
+    val continueLearning: String,
+    val dailyWordTitle: String,
+    val dailyChallengeTitle: String,
+    val interviewOfDayTitle: String,
+    val recommendedTitle: String,
+    val recentlyCompletedTitle: String,
+    val streakLabel: String,
+    val offlineReadyBadge: String,
+    val translationLabel: String,
+    val tapToSpeak: String,
+    val typeInstead: String,
+    val listenPronunciation: String
+)
+
+object AppLocalizations {
+    fun forLanguage(language: AppLanguage): UiStrings = when (language) {
+        AppLanguage.ENGLISH -> UiStrings(
+            tabHome = "Home",
+            tabLearn = "Learn",
+            tabSpeak = "Speak",
+            tabProgress = "Progress",
+            tabProfile = "Profile",
+            greetingMorning = "Good morning",
+            greetingAfternoon = "Good afternoon",
+            greetingEvening = "Good evening",
+            dailyGoalTitle = "Today's 10-Min Goal",
+            continueLearning = "Continue Learning",
+            dailyWordTitle = "Word of the Day",
+            dailyChallengeTitle = "Daily Speaking Challenge",
+            interviewOfDayTitle = "Interview Question of the Day",
+            recommendedTitle = "Recommended for You",
+            recentlyCompletedTitle = "Recently Completed",
+            streakLabel = "Day Streak",
+            offlineReadyBadge = "Works Offline",
+            translationLabel = "Explanation & Meaning",
+            tapToSpeak = "Tap Microphone to Speak",
+            typeInstead = "Type your answer instead",
+            listenPronunciation = "Listen"
+        )
+
+        AppLanguage.HINDI -> UiStrings(
+            tabHome = "होम",
+            tabLearn = "सीखें",
+            tabSpeak = "बोलें",
+            tabProgress = "प्रगति",
+            tabProfile = "प्रोफ़ाइल",
+            greetingMorning = "सुप्रभात",
+            greetingAfternoon = "नमस्कार",
+            greetingEvening = "शुभ संध्या",
+            dailyGoalTitle = "आज का अभ्यास लक्ष्य",
+            continueLearning = "सीखना जारी रखें",
+            dailyWordTitle = "आज का शब्द",
+            dailyChallengeTitle = "दैनिक बोलने की चुनौती",
+            interviewOfDayTitle = "आज का इंटरव्यू प्रश्न",
+            recommendedTitle = "आपके लिए अनुशंसित",
+            recentlyCompletedTitle = "हाल ही में पूर्ण",
+            streakLabel = "दिन की स्ट्रीक",
+            offlineReadyBadge = "ऑफलाइन उपलब्ध",
+            translationLabel = "हिन्दी अनुवाद और व्याख्या",
+            tapToSpeak = "बोलने के लिए माइक दबाएँ",
+            typeInstead = "या यहाँ टाइप करें",
+            listenPronunciation = "सुनें"
+        )
+
+        AppLanguage.GUJARATI -> UiStrings(
+            tabHome = "હોમ",
+            tabLearn = "શીખો",
+            tabSpeak = "બોલો",
+            tabProgress = "પ્રગતિ",
+            tabProfile = "પ્રોફાઇલ",
+            greetingMorning = "શુભ સવાર",
+            greetingAfternoon = "નમસ્તે",
+            greetingEvening = "શુભ સાંજ",
+            dailyGoalTitle = "આજનો અભ્યાસ લક્ષ્ય",
+            continueLearning = "શીખવાનું ચાલુ રાખો",
+            dailyWordTitle = "આજનો શબ્દ",
+            dailyChallengeTitle = "દૈનિક બોલવાનો પડકાર",
+            interviewOfDayTitle = "આજનો ઈન્ટરવ્યુ પ્રશ્ન",
+            recommendedTitle = "તમારા માટે ભલામણ",
+            recentlyCompletedTitle = "તાજેતરમાં પૂર્ણ",
+            streakLabel = "દિવસની સ્ટ્રીક",
+            offlineReadyBadge = "ઓફલાઇન ઉપલબ્ધ",
+            translationLabel = "ગુજરાતી અર્થ અને સમજૂતી",
+            tapToSpeak = "બોલવા માટે માઇક દબાવો",
+            typeInstead = "અથવા અહીં ટાઇપ કરો",
+            listenPronunciation = "સાંભળો"
+        )
+    }
+}

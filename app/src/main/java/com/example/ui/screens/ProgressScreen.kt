@@ -1,0 +1,293 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.WorkOutline
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.ui.MainDashboardState
+
+@Composable
+fun ProgressScreen(
+    state: MainDashboardState
+) {
+    val p = state.progress
+    val weekly = p.weeklyMinutes
+    val maxBarMinutes = (weekly.maxOfOrNull { it.second } ?: 10).coerceAtLeast(p.dailyGoalMinutes.coerceAtLeast(10))
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text(
+                text = "Your Learning Progress",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = "Live statistics saved locally from your actual lessons, quizzes, and speaking sessions.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Top 2x2 Metrics
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricStatCard(
+                    title = "Current Streak",
+                    value = "${p.currentStreakDays} days",
+                    sub = "Longest: ${p.longestStreakDays} days",
+                    icon = Icons.Filled.LocalFireDepartment,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricStatCard(
+                    title = "Lessons Done",
+                    value = "${p.totalLessonsCompleted}/${state.lessons.size}",
+                    sub = "Practice runs: ${p.totalPracticeSessions}",
+                    icon = Icons.Filled.MenuBook,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricStatCard(
+                    title = "Words Learned",
+                    value = "${p.totalVocabularyLearned}/${state.vocabulary.size}",
+                    sub = "Favourites: ${p.favoriteVocabularyCount}",
+                    icon = Icons.Filled.EmojiEvents,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricStatCard(
+                    title = "Quiz Average",
+                    value = if (state.quizResults.isEmpty()) "—" else "${p.averageQuizScore}%",
+                    sub = "Interviews: ${p.interviewSessionsCount}",
+                    icon = Icons.Filled.Quiz,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Weekly Activity Chart
+        item {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Weekly Activity (Minutes)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "${p.monthlyActiveDays}/30 active days",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+
+                    val barColor = MaterialTheme.colorScheme.secondary
+                    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .padding(top = 8.dp)
+                    ) {
+                        if (weekly.isEmpty()) return@Canvas
+                        val slotWidth = size.width / weekly.size
+                        val barWidth = (slotWidth * 0.48f).coerceAtMost(44f)
+                        weekly.forEachIndexed { idx, (_, mins) ->
+                            val x = idx * slotWidth + (slotWidth - barWidth) / 2f
+                            drawRoundRect(
+                                color = trackColor,
+                                topLeft = Offset(x, 0f),
+                                size = Size(barWidth, size.height),
+                                cornerRadius = CornerRadius(12f, 12f)
+                            )
+                            val ratio = (mins.toFloat() / maxBarMinutes.toFloat()).coerceIn(0f, 1f)
+                            val fillH = size.height * ratio
+                            if (fillH > 0f) {
+                                drawRoundRect(
+                                    color = barColor,
+                                    topLeft = Offset(x, size.height - fillH),
+                                    size = Size(barWidth, fillH),
+                                    cornerRadius = CornerRadius(12f, 12f)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        weekly.forEach { (day, mins) ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${mins}m", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                Text(day, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Quiz History
+        item {
+            Text("Quiz Performance History", style = MaterialTheme.typography.titleMedium)
+        }
+        if (state.quizResults.isEmpty()) {
+            item {
+                EmptyProgressCard("Complete a lesson check or grammar quiz to see your real quiz scores here.")
+            }
+        } else {
+            items(state.quizResults.take(8), key = { it.id }) { qr ->
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(qr.quizTitle, style = MaterialTheme.typography.titleSmall)
+                            Text("${qr.correctCount}/${qr.totalQuestions} correct • ${qr.dateKey}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${qr.scorePercent}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // Interview & Practice History
+        item {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("Recent Practice & Interview History", style = MaterialTheme.typography.titleMedium)
+        }
+        if (state.practiceLogs.isEmpty()) {
+            item {
+                EmptyProgressCard("Your completed lessons, speaking sessions, and mock interviews will appear here automatically.")
+            }
+        } else {
+            items(state.practiceLogs.take(15), key = { it.id }) { log ->
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(log.title, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = "${log.activityType.replace("_", " ")} • ${log.durationMinutes} min • ${log.dateKey}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (log.feedbackSummary.isNotBlank()) {
+                                Text(log.feedbackSummary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                            }
+                        }
+                        log.scorePercent?.let { score ->
+                            Text(
+                                text = "$score%",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricStatCard(
+    title: String,
+    value: String,
+    sub: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun EmptyProgressCard(message: String) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(Icons.Filled.Insights, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

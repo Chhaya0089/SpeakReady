@@ -1,0 +1,338 @@
+package com.example.ui.screens
+
+import android.app.Activity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.ads.AdManager
+import com.example.ads.SpeakReadyBannerAd
+import com.example.database.VocabularyEntity
+import com.example.models.VocabCategory
+import com.example.ui.MainDashboardState
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VocabularyScreen(
+    state: MainDashboardState,
+    onBack: () -> Unit,
+    onSpeakWord: (String) -> Unit,
+    onToggleFavorite: (VocabularyEntity) -> Unit,
+    onRecordRevision: (VocabularyEntity, Boolean) -> Unit
+) {
+    val activity = LocalContext.current as? Activity
+    var selectedFilter by remember { mutableStateOf("all") }
+    var searchQuery by remember { mutableStateOf("") }
+    var revisionMode by remember { mutableStateOf(false) }
+    var revisionIdx by remember { mutableIntStateOf(0) }
+    var showAnswer by remember { mutableStateOf(false) }
+    var adFeedback by remember { mutableStateOf<String?>(null) }
+
+    val words = remember(state.vocabulary, selectedFilter, searchQuery) {
+        val base = when (selectedFilter) {
+            "favorites" -> state.vocabulary.filter { it.isFavorite }
+            "difficult" -> state.vocabulary.sortedByDescending { it.difficultyScore }
+            "all" -> state.vocabulary
+            else -> state.vocabulary.filter { it.categoryId == selectedFilter }
+        }
+        if (searchQuery.isBlank()) base
+        else base.filter {
+            it.word.contains(searchQuery, ignoreCase = true) ||
+                it.meaning.contains(searchQuery, ignoreCase = true) ||
+                it.hindiTranslation.contains(searchQuery, ignoreCase = true) ||
+                it.gujaratiTranslation.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Vocabulary Builder (${state.vocabulary.size})") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    FilterChip(
+                        selected = revisionMode,
+                        onClick = {
+                            revisionMode = !revisionMode
+                            revisionIdx = 0
+                            showAnswer = false
+                        },
+                        label = { Text(if (revisionMode) "Browse" else "Revise") },
+                        leadingIcon = { Icon(Icons.Filled.Replay, contentDescription = null) },
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                }
+            )
+        }
+    ) { padding ->
+        if (revisionMode) {
+            val queue = state.revisionVocabulary.ifEmpty { state.vocabulary.take(15) }
+            val currentWord = queue.getOrNull(revisionIdx % queue.size.coerceAtLeast(1))
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Smart Revision (Prioritizes challenging words)",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                if (currentWord != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${currentWord.word} (${currentWord.partOfSpeech})",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                IconButton(onClick = { onSpeakWord(currentWord.word) }) {
+                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Listen")
+                                }
+                            }
+                            Text(currentWord.phonetic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                            if (!showAnswer) {
+                                OutlinedButton(
+                                    onClick = { showAnswer = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Reveal Meaning & Translations")
+                                }
+                            } else {
+                                Text(currentWord.meaning, style = MaterialTheme.typography.bodyLarge)
+                                Text("HI: ${currentWord.hindiTranslation}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                                Text("GU: ${currentWord.gujaratiTranslation}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                                Text("\"${currentWord.exampleSentence}\"", style = MaterialTheme.typography.bodySmall)
+                                Text("Synonyms: ${currentWord.synonyms}", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                onRecordRevision(currentWord, false)
+                                revisionIdx += 1
+                                showAnswer = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Practise Again")
+                        }
+                        Button(
+                            onClick = {
+                                onRecordRevision(currentWord, true)
+                                revisionIdx += 1
+                                showAnswer = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("I Know This")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        AdManager.showOptionalRewardedAd(
+                            activity = activity,
+                            onRewardEarned = {
+                                adFeedback = "Bonus revision round unlocked! Keep revising."
+                            },
+                            onUnavailable = { msg -> adFeedback = msg }
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.PlayCircle, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Optional: Watch Ad for Bonus Revision Boost")
+                }
+                adFeedback?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Search English, Hindi, or Gujarati...") },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
+
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = selectedFilter == "all",
+                                onClick = { selectedFilter = "all" },
+                                label = { Text("All (${state.vocabulary.size})") }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = selectedFilter == "favorites",
+                                onClick = { selectedFilter = "favorites" },
+                                label = { Text("Favourites (${state.favoriteVocabulary.size})") }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = selectedFilter == "difficult",
+                                onClick = { selectedFilter = "difficult" },
+                                label = { Text("Needs Revision") }
+                            )
+                        }
+                        items(VocabCategory.entries, key = { it.id }) { cat ->
+                            FilterChip(
+                                selected = selectedFilter == cat.id,
+                                onClick = { selectedFilter = cat.id },
+                                label = { Text(cat.label) }
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    SpeakReadyBannerAd()
+                }
+
+                items(words, key = { it.id }) { word ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("vocab_card_${word.id}"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${word.word}  ${word.phonetic}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "${word.partOfSpeech} • ${word.categoryId.replaceFirstChar { it.uppercase() }}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Row {
+                                    IconButton(onClick = { onSpeakWord("${word.word}. ${word.exampleSentence}") }) {
+                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Listen")
+                                    }
+                                    IconButton(
+                                        onClick = { onToggleFavorite(word) },
+                                        modifier = Modifier.testTag("fav_btn_${word.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (word.isFavorite) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                                            contentDescription = "Toggle favourite",
+                                            tint = if (word.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            Text(word.meaning, style = MaterialTheme.typography.bodyMedium)
+                            Text("HI: ${word.hindiTranslation}  •  GU: ${word.gujaratiTranslation}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                            Text("\"${word.exampleSentence}\"", style = MaterialTheme.typography.bodySmall)
+                            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
+                                Text(
+                                    text = "Synonyms: ${word.synonyms}  |  Related: ${word.relatedWords}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

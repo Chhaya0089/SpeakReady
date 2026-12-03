@@ -1,0 +1,6 @@
+{
+  "name": "SpeakReady",
+  "description": "English speaking, vocabulary, grammar, and job interview practice app for confident everyday and workplace communication.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
