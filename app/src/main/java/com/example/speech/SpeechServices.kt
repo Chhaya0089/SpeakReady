@@ -107,6 +107,9 @@ class SpeechRecognitionController(private val context: Context) {
     private val _state = MutableStateFlow<SpeechRecognitionState>(SpeechRecognitionState.Idle)
     val state: StateFlow<SpeechRecognitionState> = _state.asStateFlow()
 
+    private val _rmsLevel = MutableStateFlow(0f)
+    val rmsLevel: StateFlow<Float> = _rmsLevel.asStateFlow()
+
     val isAvailable: Boolean
         get() = try {
             SpeechRecognizer.isRecognitionAvailable(context)
@@ -116,6 +119,7 @@ class SpeechRecognitionController(private val context: Context) {
 
     fun startListening() {
         if (!isAvailable) {
+            _rmsLevel.value = 0f
             _state.value = SpeechRecognitionState.Error(
                 message = "On-device speech recognition is unavailable on this device. Please type your sentence below.",
                 serviceUnavailable = true
@@ -136,11 +140,18 @@ class SpeechRecognitionController(private val context: Context) {
                     _state.value = SpeechRecognitionState.Listening
                 }
 
-                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onRmsChanged(rmsdB: Float) {
+                    // Normalize typical SpeechRecognizer rmsdB (-2..10+) into 0f..1f for live waveform visualization
+                    _rmsLevel.value = ((rmsdB + 2f) / 12f).coerceIn(0.05f, 1f)
+                }
+
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
+                override fun onEndOfSpeech() {
+                    _rmsLevel.value = 0f
+                }
 
                 override fun onError(error: Int) {
+                    _rmsLevel.value = 0f
                     val msg = when (error) {
                         SpeechRecognizer.ERROR_AUDIO -> "Audio capture failed. Check microphone or type below."
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required to listen."
@@ -158,6 +169,7 @@ class SpeechRecognitionController(private val context: Context) {
                 }
 
                 override fun onResults(results: Bundle?) {
+                    _rmsLevel.value = 0f
                     val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val text = matches?.firstOrNull().orEmpty().trim()
                     if (text.isNotEmpty()) {
@@ -186,6 +198,7 @@ class SpeechRecognitionController(private val context: Context) {
             _state.value = SpeechRecognitionState.Listening
             sr.startListening(intent)
         } catch (_: Exception) {
+            _rmsLevel.value = 0f
             _state.value = SpeechRecognitionState.Error(
                 message = "Could not start speech recognizer on this device. Please use typing input.",
                 serviceUnavailable = true
@@ -194,6 +207,7 @@ class SpeechRecognitionController(private val context: Context) {
     }
 
     fun stopListening() {
+        _rmsLevel.value = 0f
         try {
             recognizer?.stopListening()
         } catch (_: Exception) {
@@ -204,10 +218,12 @@ class SpeechRecognitionController(private val context: Context) {
     }
 
     fun resetState() {
+        _rmsLevel.value = 0f
         _state.value = SpeechRecognitionState.Idle
     }
 
     fun release() {
+        _rmsLevel.value = 0f
         try {
             recognizer?.destroy()
         } catch (_: Exception) {

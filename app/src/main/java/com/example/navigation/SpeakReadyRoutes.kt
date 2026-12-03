@@ -17,6 +17,9 @@ sealed interface SpeakReadyRoute {
     @Serializable data object Interview : SpeakReadyRoute
     @Serializable data object Roleplay : SpeakReadyRoute
     @Serializable data object Challenge30Day : SpeakReadyRoute
+    @Serializable data object AiCompanion : SpeakReadyRoute
+    @Serializable data class BossChallenge(val bossId: String = "") : SpeakReadyRoute
+    @Serializable data object AvatarStudio : SpeakReadyRoute
     @Serializable data object Settings : SpeakReadyRoute
     @Serializable data class InfoPage(val section: String) : SpeakReadyRoute
 }

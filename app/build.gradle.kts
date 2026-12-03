@@ -34,7 +34,7 @@ android {
     buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
     buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
     buildConfigField("String", "ADMOB_NATIVE_ID", "\"$admobNativeId\"")
-    buildConfigField("boolean", "ENABLE_AI_COACH", "false")
+    buildConfigField("boolean", "ENABLE_AI_COACH", "true")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

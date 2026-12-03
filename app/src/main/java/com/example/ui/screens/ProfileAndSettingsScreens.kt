@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -31,11 +32,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -52,6 +54,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,17 +77,28 @@ import androidx.core.content.ContextCompat
 import com.example.BuildConfig
 import com.example.R
 import com.example.ads.AdManager
+import com.example.ai.AiCompanionService
+import com.example.domain.GamificationEngine
+import com.example.models.AccentTheme
 import com.example.models.AppLanguage
+import com.example.models.AvatarAccessory
+import com.example.models.AvatarBackground
+import com.example.models.AvatarConfig
+import com.example.models.AvatarStyle
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
 import com.example.models.TextSizePreference
 import com.example.models.ThemeMode
+import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
+import com.example.ui.components.AvatarBadgeView
 
 @Composable
 fun ProfileScreen(
     state: MainDashboardState,
     onOpenSettings: () -> Unit,
+    onOpenAvatarStudio: () -> Unit = {},
+    onSetUiExperienceMode: (UiExperienceMode) -> Unit = {},
     onOpenInfo: (String) -> Unit,
     onSpeakText: (String) -> Unit,
     onDeleteSavedSentence: (Long) -> Unit
@@ -98,33 +112,70 @@ fun ProfileScreen(
     ) {
         item {
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Column {
-                            Text(state.settings.userName, style = MaterialTheme.typography.headlineSmall)
-                            Text(
-                                text = "${state.settings.proficiencyLevel.label} • ${state.settings.nativeLanguage.displayName} • ${state.settings.dailyGoalMinutes} min/day",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            AvatarBadgeView(
+                                avatarConfig = state.settings.avatarConfig,
+                                size = 56.dp,
+                                onClick = onOpenAvatarStudio
                             )
+                            Column {
+                                Text(state.settings.userName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "Lvl ${state.xpLevel.levelIndex} ${state.xpLevel.levelTitle}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "${state.settings.proficiencyLevel.label} • ${state.settings.nativeLanguage.displayName} • ${state.settings.dailyGoalMinutes} min/day",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("profile_settings_button")) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Open Settings")
                         }
                     }
-                    IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("profile_settings_button")) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Open Settings")
+
+                    OutlinedButton(
+                        onClick = onOpenAvatarStudio,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_avatar_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.Brush, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Customize Avatar (${state.xpLevel.totalXp} XP)")
+                    }
+                }
+            }
+        }
+
+        // Quick UI Mode Switcher
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Experience Style", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(UiExperienceMode.entries, key = { it.name }) { mode ->
+                        FilterChip(
+                            selected = state.settings.uiExperienceMode == mode,
+                            onClick = { onSetUiExperienceMode(mode) },
+                            label = { Text(mode.label) }
+                        )
                     }
                 }
             }
@@ -132,14 +183,15 @@ fun ProfileScreen(
 
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ProfileStatBox("${state.xpLevel.totalXp}", "Total XP", Modifier.weight(1f))
                 ProfileStatBox("${state.progress.currentStreakDays}d", "Streak", Modifier.weight(1f))
                 ProfileStatBox("${state.progress.totalLessonsCompleted}/${state.lessons.size}", "Lessons", Modifier.weight(1f))
-                ProfileStatBox("${state.progress.totalVocabularyLearned}/${state.vocabulary.size}", "Words", Modifier.weight(1f))
+                ProfileStatBox("${state.progress.totalVocabularyLearned}", "Words", Modifier.weight(1f))
             }
         }
 
         item {
-            Text("Saved Sentences (${state.savedSentences.size})", style = MaterialTheme.typography.titleMedium)
+            Text("Saved Sentences (${state.savedSentences.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         if (state.savedSentences.isEmpty()) {
             item {
@@ -185,7 +237,7 @@ fun ProfileScreen(
 
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            Text("App Preferences & Legal", style = MaterialTheme.typography.titleMedium)
+            Text("App Preferences & Legal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
 
         item {
@@ -196,6 +248,131 @@ fun ProfileScreen(
                 ProfileLinkRow("Terms & Conditions", Icons.Filled.Description, { onOpenInfo("terms") }, "link_terms")
                 ProfileLinkRow("About SpeakReady", Icons.Filled.Info, { onOpenInfo("about") }, "link_about")
                 ProfileLinkRow("Contact Support", Icons.Filled.HelpOutline, { onOpenInfo("support") }, "link_support")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AvatarStudioScreen(
+    state: MainDashboardState,
+    onBack: () -> Unit,
+    onSaveAvatar: (AvatarConfig) -> Unit
+) {
+    BackHandler(onBack = onBack)
+
+    var draft by remember(state.settings.avatarConfig) { mutableStateOf(state.settings.avatarConfig) }
+    val unlockedAchievements = state.achievements.count { it.isUnlocked }
+    val longestStreak = state.progress.longestStreakDays
+    val totalXp = state.xpLevel.totalXp
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Avatar Studio") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AvatarBadgeView(avatarConfig = draft, size = 96.dp)
+                    Text("${draft.style.label} • ${draft.background.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "$totalXp XP • $unlockedAchievements achievements • ${longestStreak}d best streak",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Text("Character Style (Unlocks by XP)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(AvatarStyle.entries, key = { it.id }) { style ->
+                    val unlocked = GamificationEngine.isStyleUnlocked(style, totalXp)
+                    FilterChip(
+                        selected = draft.style == style,
+                        onClick = { if (unlocked) draft = draft.copy(style = style) },
+                        enabled = unlocked,
+                        label = {
+                            Text(if (unlocked) style.label else "${style.label} (${style.requiredXp} XP)")
+                        },
+                        leadingIcon = if (!unlocked) {
+                            { Icon(Icons.Filled.Lock, contentDescription = "Locked") }
+                        } else null
+                    )
+                }
+            }
+
+            Text("Accessory Badge (Unlocks by Achievements)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(AvatarAccessory.entries, key = { it.id }) { acc ->
+                    val unlocked = GamificationEngine.isAccessoryUnlocked(acc, unlockedAchievements)
+                    FilterChip(
+                        selected = draft.accessory == acc,
+                        onClick = { if (unlocked) draft = draft.copy(accessory = acc) },
+                        enabled = unlocked,
+                        label = {
+                            Text(if (unlocked) acc.label else "${acc.label} (${acc.requiredAchievements} badges)")
+                        },
+                        leadingIcon = if (!unlocked) {
+                            { Icon(Icons.Filled.Lock, contentDescription = "Locked") }
+                        } else null
+                    )
+                }
+            }
+
+            Text("Backdrop Gradient (Unlocks by Streak)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(AvatarBackground.entries, key = { it.id }) { bg ->
+                    val unlocked = GamificationEngine.isBackgroundUnlocked(bg, longestStreak)
+                    FilterChip(
+                        selected = draft.background == bg,
+                        onClick = { if (unlocked) draft = draft.copy(background = bg) },
+                        enabled = unlocked,
+                        label = {
+                            Text(if (unlocked) bg.label else "${bg.label} (${bg.requiredStreakDays}d)")
+                        },
+                        leadingIcon = if (!unlocked) {
+                            { Icon(Icons.Filled.Lock, contentDescription = "Locked") }
+                        } else null
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    onSaveAvatar(draft)
+                    onBack()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("save_avatar_button"),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("Save Avatar")
             }
         }
     }
@@ -212,7 +389,7 @@ private fun ProfileStatBox(value: String, label: String, modifier: Modifier = Mo
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 8.dp),
+                .padding(vertical = 12.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -263,6 +440,10 @@ fun SettingsScreen(
     onSetProficiency: (ProficiencyLevel) -> Unit,
     onSetDailyGoal: (Int) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetAccentTheme: (AccentTheme) -> Unit = {},
+    onSetUiExperienceMode: (UiExperienceMode) -> Unit = {},
+    onSetReducedMotion: (Boolean) -> Unit = {},
+    onSetRestDayRecovery: (Boolean) -> Unit = {},
     onSetTextSize: (TextSizePreference) -> Unit,
     onSetSpeechSpeed: (Float) -> Unit,
     onSetSoundEffects: (Boolean) -> Unit,
@@ -271,6 +452,8 @@ fun SettingsScreen(
     onClearLearningData: () -> Unit,
     onOpenInfo: (String) -> Unit
 ) {
+    BackHandler(onBack = onBack)
+
     val context = LocalContext.current
     val activity = context as? Activity
     val s = state.settings
@@ -287,7 +470,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Clear all learning progress?") },
-            text = { Text("This deletes your locally stored lesson completions, saved sentences, favourites, quiz scores, and streaks. Curriculum content remains offline.") },
+            text = { Text("This deletes your locally stored lesson completions, XP, achievements, boss history, AI turns, saved sentences, favourites, quiz scores, and streaks. Curriculum content remains offline.") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -337,6 +520,19 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // Experience Mode (Play / Focus / Minimal)
+            Text("UI Experience Mode", style = MaterialTheme.typography.titleSmall)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(UiExperienceMode.entries, key = { it.name }) { mode ->
+                    FilterChip(
+                        selected = s.uiExperienceMode == mode,
+                        onClick = { onSetUiExperienceMode(mode) },
+                        label = { Text(mode.label) },
+                        modifier = Modifier.testTag("settings_uimode_${mode.name}")
+                    )
+                }
+            }
+
             // Interface Language
             Text("Interface & Explanation Language", style = MaterialTheme.typography.titleSmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -374,8 +570,8 @@ fun SettingsScreen(
                 }
             }
 
-            // Theme
-            Text("Appearance (Theme)", style = MaterialTheme.typography.titleSmall)
+            // Theme Mode & Accent Theme
+            Text("Appearance (Theme & Accent)", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.entries.forEach { mode ->
                     FilterChip(
@@ -386,9 +582,18 @@ fun SettingsScreen(
                     )
                 }
             }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(AccentTheme.entries, key = { it.name }) { accent ->
+                    FilterChip(
+                        selected = s.accentTheme == accent,
+                        onClick = { onSetAccentTheme(accent) },
+                        label = { Text(accent.label) }
+                    )
+                }
+            }
 
-            // Text Size
-            Text("Text Size", style = MaterialTheme.typography.titleSmall)
+            // Text Size & Accessibility
+            Text("Text Size & Accessibility", style = MaterialTheme.typography.titleSmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(TextSizePreference.entries) { sz ->
                     FilterChip(
@@ -396,6 +601,32 @@ fun SettingsScreen(
                         onClick = { onSetTextSize(sz) },
                         label = { Text(sz.label) }
                     )
+                }
+            }
+            Card(shape = RoundedCornerShape(14.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Reduced Motion", style = MaterialTheme.typography.bodyMedium)
+                            Text("Disables animated transitions & waveform motion", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = s.reducedMotion, onCheckedChange = onSetReducedMotion)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Rest-Day Streak Shield (1/week)", style = MaterialTheme.typography.bodyMedium)
+                            Text("Protects your streak if you miss 1 busy day", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = s.restDayRecoveryEnabled, onCheckedChange = onSetRestDayRecovery)
+                    }
                 }
             }
 
@@ -414,7 +645,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("UI Sound Feedback", style = MaterialTheme.typography.bodyMedium)
+                        Text("Haptic & UI Feedback", style = MaterialTheme.typography.bodyMedium)
                         Switch(checked = s.soundEffectsEnabled, onCheckedChange = onSetSoundEffects)
                     }
                 }
@@ -475,7 +706,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Future Optional AI Consent & Ad Privacy
+            // Optional AI Consent & Ad Privacy
             Card(shape = RoundedCornerShape(14.dp)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Optional AI Coach & Ad Privacy", style = MaterialTheme.typography.titleSmall)
@@ -487,11 +718,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Consent for Optional Text AI Feedback", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = if (BuildConfig.ENABLE_AI_COACH) {
-                                    "Sends text transcripts only when you ask for coaching."
-                                } else {
-                                    "Currently inactive in this offline-first release."
-                                },
+                                text = "Sends text transcripts to Gemini via Firebase AI Logic + App Check only when you tap Send (${s.aiCoachDailyQuotaUsed}/${AiCompanionService.MAX_DAILY_TURNS} turns used today).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -537,21 +764,23 @@ fun InfoPageScreen(
     section: String,
     onBack: () -> Unit
 ) {
+    BackHandler(onBack = onBack)
+
     val (title, body) = when (section) {
         "privacy" -> "Privacy Policy" to """
 SpeakReady – English Speaking & Interview Practice
 
 1. Local-First Storage
-Your lessons, vocabulary favourites, quiz scores, streaks, and settings are stored locally on your device using Android Room and DataStore. No user account is required.
+Your lessons, SM-2 vocabulary mastery, XP, achievements, boss results, saved sentences, quiz scores, streaks, and settings are stored locally on your device using Android Room and DataStore. No user account is required.
 
 2. Microphone & Speech Recognition
-Microphone access (RECORD_AUDIO) is requested only when you tap the microphone button in Speaking Practice, Interview Simulator, or Roleplay. SpeakReady does not permanently store raw voice recordings. When using Android SpeechRecognizer, audio processing is handled by the device's speech service, and you can use manual typing at any time.
+Microphone access (RECORD_AUDIO) is requested only when you tap the microphone button in Speaking Arena, Lesson Practice, Interview Simulator, Roleplay, Boss Checkpoints, or AI Companion. SpeakReady does not permanently store raw voice recordings, and you can use manual typing at any time.
 
-3. Advertising (Google Mobile Ads)
-This free app uses the Google Mobile Ads Next-Gen SDK (in test mode during development). When live ad units are configured, Google Mobile Ads may collect device identifiers and ad interaction metrics as disclosed in Google Play's Data Safety section and subject to User Messaging Platform consent where applicable.
+3. Optional Firebase AI Logic Coach
+If you explicitly enable AI Coach consent in the AI Companion screen or Settings, only the text transcript of your sentence and chosen scenario are sent to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. All offline lessons and speech drills remain unlimited without AI.
 
-4. Optional Future AI Features
-Any future Gemini AI coaching features remain disabled behind a build flag and require explicit user consent before sending text transcripts.
+4. Advertising (Google Mobile Ads)
+This free app uses the Google Mobile Ads Next-Gen SDK (in test mode during development) with User Messaging Platform (UMP) consent. Banners are hidden in Focus Mode and Minimal Mode, and ads are never shown on onboarding, active speaking, Boss, or AI screens.
 
 5. Your Data Controls
 You can clear all locally stored learning history anytime from Settings -> Clear Local Learning Data.
@@ -561,10 +790,10 @@ You can clear all locally stored learning history anytime from Settings -> Clear
 SpeakReady Terms of Use
 
 1. Educational Purpose
-SpeakReady provides structured English lessons, vocabulary, grammar exercises, speaking prompts, and mock interview practice for adults aged 18 and above.
+SpeakReady provides structured English lessons, vocabulary, grammar exercises, speaking prompts, Boss checkpoints, optional AI coaching, and mock interview practice for adults aged 18 and above.
 
 2. No Placement or Fluency Guarantees
-Automated speaking comparisons and interview practice rubrics are self-study guidance tools. SpeakReady does not guarantee job placement, interview selection, or certified exam scores.
+Automated speaking comparisons, skill mastery radar charts, and interview practice rubrics are self-study guidance tools. SpeakReady does not guarantee job placement, interview selection, or certified exam scores.
 
 3. Acceptable Use
 All built-in learning modules are provided for personal educational use.
@@ -573,8 +802,8 @@ All built-in learning modules are provided for personal educational use.
         "support" -> "Contact Support" to """
 Need help with SpeakReady?
 
-• Speech recognition unavailable? Ensure Google Speech Services is enabled or use the built-in typing input in Speaking & Interview screens.
-• Offline mode: All 60+ lessons, 300+ vocabulary words, 52 interview questions, grammar quizzes, and 30-day challenge work without internet.
+• Speech recognition unavailable? Ensure Google Speech Services is enabled or use the built-in typing input in Speaking, Interview, Boss, and AI screens.
+• Offline mode: All 60+ lessons, 300+ vocabulary words, 52 interview questions, grammar quizzes, Boss challenges, and 30-day challenge work without internet.
 
 Support Contact Placeholder:
 Email: support@speakready-app.example (Update with your official support email before Google Play release)
@@ -584,19 +813,17 @@ Email: support@speakready-app.example (Update with your official support email b
 SpeakReady – Daily English & Career Practice Guide
 
 1. Your 10-Minute Daily Routine
-• Home Dashboard: Follow the 3-step habit strip (1 Lesson, Speak Aloud, Vocab Boost) to protect your daily streak.
-• Works Offline: All 60 lessons across 6 tracks, 300+ vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 workplace roleplays, and the 30-day challenge run offline.
+• Home Dashboard: Follow "Your Next Best Activity" and your Daily Quests, or switch between Play Mode, Focus Mode, and Minimal Mode anytime.
+• Rest-Day Shield: Practise consistently with 1 optional Rest-Day Shield per week so one busy day never erases your streak.
+• Works Offline: All 60+ lessons across 6 tracks, 300+ SM-2 vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 roleplays, 5 Boss Challenges, and the 30-day challenge run offline.
 
 2. Bilingual Support (English • Hindi • Gujarati)
-• Switch your explanation language anytime in Settings. Every lesson, vocabulary card, interview prompt, and roleplay turn includes Hindi and Gujarati translations.
+• Switch your explanation language anytime in Settings. Every lesson, vocabulary card, interview prompt, and roleplay turn includes Hindi and Gujarati explanations.
 
-3. Voice Practice & Interview Simulator
+3. Speaking Arena & Career Interview Rounds
 • Tap Listen (0.75x / 1.0x / 1.2x) to hear natural pronunciation via Android TextToSpeech.
-• Tap the Microphone button to speak via Android SpeechRecognizer, or type directly if you are in a quiet place.
-• Speaking Studio highlights matched vs. missed words; Interview Simulator scores Relevance, Completeness, Grammar, Vocabulary, Clarity, and Professional Tone with an optional 60-second mock timer and STAR guide.
-
-4. Privacy & Data Controls
-• No login required. All progress stays on your device via Room & DataStore. Raw audio is never saved.
+• Practise across 8 Speaking Modes with a live audio waveform and transparent word-level matching (never grading regional accent).
+• Complete progressive Career Interview Rounds and optional Boss Checkpoints to unlock Avatar styles and achievements.
         """.trimIndent()
 
         else -> "About SpeakReady" to """

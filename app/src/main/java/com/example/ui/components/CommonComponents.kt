@@ -30,13 +30,12 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -55,7 +54,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +68,7 @@ import com.example.models.AppLanguage
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
+import com.example.ui.theme.FreshMint
 import com.example.ui.theme.OnAmberContainer
 
 @Composable
@@ -107,14 +109,15 @@ fun GoalRingIndicator(
     progress: Float,
     centerText: String,
     subText: String,
-    size: Dp = 76.dp,
+    size: Dp = 78.dp,
     trackColor: Color = Color.White.copy(alpha = 0.22f),
-    progressColor: Color = Color(0xFF2DD4BF),
-    textColor: Color = Color.White
+    progressColor: Color = FreshMint,
+    textColor: Color = Color.White,
+    reducedMotion: Boolean = false
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 600),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 650),
         label = "goal_ring"
     )
     Box(
@@ -150,7 +153,7 @@ fun GoalRingIndicator(
             Text(
                 text = subText,
                 style = MaterialTheme.typography.labelSmall,
-                color = textColor.copy(alpha = 0.8f)
+                color = textColor.copy(alpha = 0.85f)
             )
         }
     }
@@ -211,7 +214,7 @@ fun BilingualMeaningCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
@@ -234,7 +237,7 @@ fun BilingualMeaningCard(
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier
                         .clickable { showBoth = !showBoth }
-                        .padding(4.dp)
+                        .padding(6.dp)
                 )
             }
 
@@ -266,9 +269,13 @@ fun SpeechInputPanel(
     onStopListening: () -> Unit,
     onSubmitAnswer: (String) -> Unit,
     submitLabel: String = "Check Answer",
+    rmsLevel: Float = 0f,
+    reducedMotion: Boolean = false,
+    soundFeedbackEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var showPermissionDeniedBanner by remember { mutableStateOf(false) }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
@@ -289,9 +296,12 @@ fun SpeechInputPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(
+                width = if (isListening) 1.5.dp else 1.dp,
+                color = if (isListening) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+            )
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
@@ -310,7 +320,7 @@ fun SpeechInputPanel(
                         )
                         Text(
                             text = if (speechAvailable) {
-                                "Speech is processed only when you tap Mic. Raw audio is never saved."
+                                "Speech starts only when you tap Mic. Audio is never saved."
                             } else {
                                 "Speech service unavailable on this device—typing mode is ready below."
                             },
@@ -330,6 +340,9 @@ fun SpeechInputPanel(
                                 else MaterialTheme.colorScheme.secondary
                             )
                             .clickable {
+                                if (soundFeedbackEnabled) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
                                 if (isListening) {
                                     onStopListening()
                                 } else {
@@ -355,6 +368,17 @@ fun SpeechInputPanel(
                             modifier = Modifier.size(28.dp)
                         )
                     }
+                }
+
+                AnimatedVisibility(visible = isListening) {
+                    LiveAudioWaveform(
+                        isListening = isListening,
+                        rmsLevel = rmsLevel,
+                        reducedMotion = reducedMotion,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                    )
                 }
 
                 AnimatedVisibility(visible = showPermissionDeniedBanner) {
@@ -395,17 +419,22 @@ fun SpeechInputPanel(
                     leadingIcon = { Icon(Icons.Filled.Keyboard, contentDescription = null) },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
 
                 Button(
-                    onClick = { onSubmitAnswer(typedInput) },
+                    onClick = {
+                        if (soundFeedbackEnabled) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        onSubmitAnswer(typedInput)
+                    },
                     enabled = typedInput.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .testTag("submit_speaking_button"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(submitLabel)

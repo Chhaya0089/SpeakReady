@@ -26,25 +26,26 @@ fun buildSpeakReadyTypography(scale: Float = 1.0f): Typography = Typography(
         fontFamily = OutfitDisplayFamily,
         fontWeight = FontWeight.Bold,
         fontSize = (30f * scale).sp,
-        lineHeight = (36f * scale).sp
+        lineHeight = (36f * scale).sp,
+        letterSpacing = (-0.25).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = OutfitDisplayFamily,
         fontWeight = FontWeight.Bold,
         fontSize = (24f * scale).sp,
-        lineHeight = (30f * scale).sp
+        lineHeight = (31f * scale).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = OutfitDisplayFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = (20f * scale).sp,
-        lineHeight = (26f * scale).sp
+        lineHeight = (27f * scale).sp
     ),
     titleLarge = TextStyle(
         fontFamily = OutfitDisplayFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = (18f * scale).sp,
-        lineHeight = (24f * scale).sp
+        lineHeight = (25f * scale).sp
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaBodyFamily,
@@ -68,12 +69,12 @@ fun buildSpeakReadyTypography(scale: Float = 1.0f): Typography = Typography(
         fontFamily = PlusJakartaBodyFamily,
         fontWeight = FontWeight.Normal,
         fontSize = (14f * scale).sp,
-        lineHeight = (20f * scale).sp
+        lineHeight = (21f * scale).sp
     ),
     bodySmall = TextStyle(
         fontFamily = PlusJakartaBodyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = (12f * scale).sp,
+        fontSize = (12.5f * scale).sp,
         lineHeight = (18f * scale).sp
     ),
     labelLarge = TextStyle(

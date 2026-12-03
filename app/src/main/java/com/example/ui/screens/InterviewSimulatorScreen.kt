@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayCircle
@@ -57,11 +59,13 @@ import com.example.ads.AdManager
 import com.example.database.InterviewQuestionEntity
 import com.example.models.InterviewCategory
 import com.example.models.InterviewEvaluation
+import com.example.models.InterviewRound
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.SuccessGreen
 import kotlinx.coroutines.delay
 
@@ -73,6 +77,7 @@ fun InterviewSimulatorScreen(
     speechState: SpeechRecognitionState,
     speechAvailable: Boolean,
     lastEvaluation: InterviewEvaluation?,
+    rmsLevel: Float = 0f,
     onBack: () -> Unit,
     onSpeakText: (String, Float) -> Unit,
     onStopAudio: () -> Unit,
@@ -81,9 +86,13 @@ fun InterviewSimulatorScreen(
     onResetSpeech: () -> Unit,
     onEvaluateAnswer: (InterviewQuestionEntity, String) -> Unit,
     onClearEvaluation: () -> Unit,
-    onUnlockBonusRound: () -> Unit
+    onUnlockBonusRound: () -> Unit,
+    onOpenAiCompanion: () -> Unit = {}
 ) {
+    BackHandler(onBack = onBack)
+
     val activity = LocalContext.current as? Activity
+    var selectedRound by remember { mutableStateOf<InterviewRound?>(null) }
     var selectedCategory by remember { mutableStateOf(InterviewCategory.HR.id) }
     var currentIndex by remember { mutableIntStateOf(0) }
     var typedAnswer by remember { mutableStateOf("") }
@@ -107,8 +116,16 @@ fun InterviewSimulatorScreen(
         typedAnswer = speechState.transcript
     }
 
-    val categoryQuestions = remember(state.interviewQuestions, selectedCategory) {
-        state.interviewQuestions.filter { it.categoryId == selectedCategory }
+    val categoryQuestions = remember(state.interviewQuestions, selectedCategory, selectedRound) {
+        val byCat = state.interviewQuestions.filter { it.categoryId == selectedCategory }
+        when (selectedRound) {
+            InterviewRound.INTRODUCTION -> byCat.take(3).ifEmpty { state.interviewQuestions.take(4) }
+            InterviewRound.BASIC_HR -> state.interviewQuestions.filter { it.categoryId == InterviewCategory.HR.id || it.categoryId == InterviewCategory.FRESHER.id }
+            InterviewRound.COMMUNICATION -> state.interviewQuestions.filter { it.categoryId == InterviewCategory.GENERAL.id || it.categoryId == InterviewCategory.TECHNICAL.id }
+            InterviewRound.SITUATIONAL -> state.interviewQuestions.filter { it.categoryId == InterviewCategory.CUSTOMER_SERVICE.id || it.categoryId == InterviewCategory.SALES.id }
+            InterviewRound.PROFESSIONAL -> state.interviewQuestions.filter { it.categoryId == InterviewCategory.MANAGEMENT.id || it.categoryId == InterviewCategory.HR.id }
+            null -> byCat
+        }
     }
     val currentQuestion = categoryQuestions.getOrNull(currentIndex.coerceIn(0, (categoryQuestions.size - 1).coerceAtLeast(0)))
 
@@ -127,27 +144,78 @@ fun InterviewSimulatorScreen(
         LazyColumn(
             modifier = Modifier
                 .padding(padding)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .testTag("interview_lazy_column"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // 5 Interview Round Progression Chips
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(InterviewCategory.entries, key = { it.id }) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat.id,
-                            onClick = {
-                                selectedCategory = cat.id
-                                currentIndex = 0
-                                typedAnswer = ""
-                                showSampleAnswer = false
-                                timerRunning = false
-                                secondsLeft = 60
-                                onResetSpeech()
-                                onClearEvaluation()
-                            },
-                            label = { Text(cat.label) }
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Career Interview Rounds",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = selectedRound == null,
+                                onClick = {
+                                    selectedRound = null
+                                    currentIndex = 0
+                                    typedAnswer = ""
+                                    showSampleAnswer = false
+                                    onResetSpeech()
+                                    onClearEvaluation()
+                                },
+                                label = { Text("By Track") }
+                            )
+                        }
+                        items(InterviewRound.entries, key = { it.roundNumber }) { round ->
+                            FilterChip(
+                                selected = selectedRound == round,
+                                onClick = {
+                                    selectedRound = round
+                                    currentIndex = 0
+                                    typedAnswer = ""
+                                    showSampleAnswer = false
+                                    timerRunning = false
+                                    secondsLeft = 60
+                                    onResetSpeech()
+                                    onClearEvaluation()
+                                },
+                                label = { Text(round.title) }
+                            )
+                        }
+                    }
+                    selectedRound?.let { r ->
+                        Text(r.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            // Track category filter chips
+            if (selectedRound == null) {
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(InterviewCategory.entries, key = { it.id }) { cat ->
+                            FilterChip(
+                                selected = selectedCategory == cat.id,
+                                onClick = {
+                                    selectedCategory = cat.id
+                                    currentIndex = 0
+                                    typedAnswer = ""
+                                    showSampleAnswer = false
+                                    timerRunning = false
+                                    secondsLeft = 60
+                                    onResetSpeech()
+                                    onClearEvaluation()
+                                },
+                                label = { Text(cat.label) }
+                            )
+                        }
                     }
                 }
             }
@@ -322,7 +390,10 @@ fun InterviewSimulatorScreen(
                             timerRunning = false
                             onEvaluateAnswer(currentQuestion, answer)
                         },
-                        submitLabel = "Evaluate Interview Answer"
+                        submitLabel = "Evaluate Interview Answer (+35 XP)",
+                        rmsLevel = rmsLevel,
+                        reducedMotion = state.settings.reducedMotion,
+                        soundFeedbackEnabled = state.settings.soundEffectsEnabled
                     )
                 }
 
@@ -394,6 +465,14 @@ fun InterviewSimulatorScreen(
                             }
                             lastEvaluation.improvements.forEach {
                                 Text("• $it", style = MaterialTheme.typography.bodySmall)
+                            }
+                            OutlinedButton(
+                                onClick = onOpenAiCompanion,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ElectricViolet)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Optional: Practise Live Follow-Up with AI Coach")
                             }
                             Text(
                                 text = "Scoring Criteria: Evaluates word relevance, answer depth (25+ words), basic sentence structure, key terms, and formal tone. Practice scores are guidance only and never guarantee real interview outcomes.",

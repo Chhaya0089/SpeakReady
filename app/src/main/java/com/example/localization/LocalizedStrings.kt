@@ -23,7 +23,10 @@ data class UiStrings(
     val translationLabel: String,
     val tapToSpeak: String,
     val typeInstead: String,
-    val listenPronunciation: String
+    val listenPronunciation: String,
+    val nextBestActivityTitle: String,
+    val dailyQuestsTitle: String,
+    val aiCoachBadge: String
 ) {
     fun dailyGoalFor(minutes: Int): String = when {
         dailyGoalTitle.contains("{mins}") -> dailyGoalTitle.replace("{mins}", minutes.toString())
@@ -35,32 +38,35 @@ object AppLocalizations {
     fun forLanguage(language: AppLanguage): UiStrings = when (language) {
         AppLanguage.ENGLISH -> UiStrings(
             tabHome = "Home",
-            tabLearn = "Learn",
-            tabSpeak = "Speak",
+            tabLearn = "Journey",
+            tabSpeak = "Practice",
             tabProgress = "Progress",
             tabProfile = "Profile",
             greetingMorning = "Good morning",
             greetingAfternoon = "Good afternoon",
             greetingEvening = "Good evening",
             dailyGoalTitle = "Today's {mins}-Min Goal",
-            continueLearning = "Continue Learning",
+            continueLearning = "Continue Journey",
             dailyWordTitle = "Word of the Day",
             dailyChallengeTitle = "Daily Speaking Challenge",
             interviewOfDayTitle = "Interview Question of the Day",
             recommendedTitle = "Recommended for You",
             recentlyCompletedTitle = "Recently Completed",
             streakLabel = "Day Streak",
-            offlineReadyBadge = "Works Offline",
+            offlineReadyBadge = "Offline Ready",
             translationLabel = "Explanation & Meaning",
             tapToSpeak = "Tap Microphone to Speak",
             typeInstead = "Type your answer instead",
-            listenPronunciation = "Listen"
+            listenPronunciation = "Listen",
+            nextBestActivityTitle = "Your Next Best Activity",
+            dailyQuestsTitle = "Daily Quests",
+            aiCoachBadge = "Optional AI Coach"
         )
 
         AppLanguage.HINDI -> UiStrings(
             tabHome = "होम",
-            tabLearn = "सीखें",
-            tabSpeak = "बोलें",
+            tabLearn = "यात्रा",
+            tabSpeak = "अभ्यास",
             tabProgress = "प्रगति",
             tabProfile = "प्रोफ़ाइल",
             greetingMorning = "सुप्रभात",
@@ -78,13 +84,16 @@ object AppLocalizations {
             translationLabel = "हिन्दी अनुवाद और व्याख्या",
             tapToSpeak = "बोलने के लिए माइक दबाएँ",
             typeInstead = "या यहाँ टाइप करें",
-            listenPronunciation = "सुनें"
+            listenPronunciation = "सुनें",
+            nextBestActivityTitle = "आपका अगला सर्वश्रेष्ठ अभ्यास",
+            dailyQuestsTitle = "दैनिक लक्ष्य (Quests)",
+            aiCoachBadge = "वैकल्पिक AI कोच"
         )
 
         AppLanguage.GUJARATI -> UiStrings(
             tabHome = "હોમ",
-            tabLearn = "શીખો",
-            tabSpeak = "બોલો",
+            tabLearn = "પ્રવાસ",
+            tabSpeak = "અભ્યાસ",
             tabProgress = "પ્રગતિ",
             tabProfile = "પ્રોફાઇલ",
             greetingMorning = "શુભ સવાર",
@@ -102,7 +111,10 @@ object AppLocalizations {
             translationLabel = "ગુજરાતી અર્થ અને સમજૂતી",
             tapToSpeak = "બોલવા માટે માઇક દબાવો",
             typeInstead = "અથવા અહીં ટાઇપ કરો",
-            listenPronunciation = "સાંભળો"
+            listenPronunciation = "સાંભળો",
+            nextBestActivityTitle = "તમારી આગામી શ્રેષ્ઠ પ્રવૃત્તિ",
+            dailyQuestsTitle = "દૈનિક ક્વેસ્ટ્સ",
+            aiCoachBadge = "વૈકલ્પિક AI કોચ"
         )
     }
 }

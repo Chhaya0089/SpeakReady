@@ -1,9 +1,12 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +23,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,6 +37,8 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Spellcheck
@@ -61,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -72,12 +80,17 @@ import com.example.database.LessonEntity
 import com.example.domain.EvaluationEngine
 import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
+import com.example.models.UiExperienceMode
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
+import com.example.ui.theme.ElectricViolet
+import com.example.ui.theme.FreshMint
+import com.example.ui.theme.OnAmberContainer
 import com.example.ui.theme.SuccessGreen
 
 @Composable
@@ -88,10 +101,12 @@ fun LearnScreen(
     onOpenGrammar: () -> Unit,
     onOpenInterview: () -> Unit,
     onOpenRoleplay: () -> Unit,
-    onOpenChallenge: () -> Unit
+    onOpenChallenge: () -> Unit,
+    onOpenBossChallenge: (String) -> Unit = {}
 ) {
     var selectedTrackId by remember { mutableStateOf(LearningTrack.BASICS.id) }
     var searchQuery by remember { mutableStateOf("") }
+    val uiMode = state.settings.uiExperienceMode
 
     val filteredLessons = remember(state.lessons, selectedTrackId, searchQuery) {
         if (searchQuery.isNotBlank()) {
@@ -105,6 +120,12 @@ fun LearnScreen(
         }
     }
 
+    val currentStageId = remember(filteredLessons) {
+        filteredLessons.firstOrNull { !it.isCompleted }?.id
+    }
+    val trackBoss = remember(state.bossChallenges, selectedTrackId) {
+        state.bossChallenges.firstOrNull { it.trackId == selectedTrackId } ?: state.bossChallenges.firstOrNull()
+    }
     val grammarDone = state.grammarLessons.count { it.isCompleted }
     val challengeDone = state.challengeDays.count { it.isCompleted }
 
@@ -117,18 +138,18 @@ fun LearnScreen(
     ) {
         item {
             Text(
-                text = "Learning Library",
+                text = "Learning Journey Map",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "${state.progress.totalLessonsCompleted}/${state.lessons.size} lessons • ${state.progress.totalVocabularyLearned}/${state.vocabulary.size} words • $grammarDone/${state.grammarLessons.size} grammar",
+                text = "${state.progress.totalLessonsCompleted}/${state.lessons.size} stages • ${state.progress.totalVocabularyLearned}/${state.vocabulary.size} words • $grammarDone/${state.grammarLessons.size} grammar",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // Hub Cards for Vocabulary, Grammar, Interview, Roleplay, 30-Day Challenge
+        // Hub Cards for Vocabulary, Grammar, Interview, Roleplay, 30-Day Challenge, Bosses
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -147,6 +168,15 @@ fun LearnScreen(
                         icon = Icons.Filled.Spellcheck,
                         onClick = onOpenGrammar,
                         tag = "learn_grammar_hub"
+                    )
+                }
+                item {
+                    ModulePillCard(
+                        title = "Boss Checkpoints",
+                        subtitle = "${state.bossChallenges.size} mastery tests",
+                        icon = Icons.Filled.EmojiEvents,
+                        onClick = { onOpenBossChallenge(trackBoss?.id.orEmpty()) },
+                        tag = "learn_boss_hub"
                     )
                 }
                 item {
@@ -216,14 +246,14 @@ fun LearnScreen(
             }
         }
 
-        // Track Progress Banner
+        // Track Chapter Progress Banner
         if (searchQuery.isBlank()) {
             val currentTrack = LearningTrack.entries.first { it.id == selectedTrackId }
             val trackLessons = state.lessons.filter { it.trackId == selectedTrackId }
             val completedCount = trackLessons.count { it.isCompleted }
             item {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -231,7 +261,7 @@ fun LearnScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(currentTrack.title, style = MaterialTheme.typography.titleMedium)
+                            Text("Chapter: ${currentTrack.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(currentTrack.level, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                         }
                         Text(currentTrack.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -241,7 +271,7 @@ fun LearnScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(7.dp)
+                                .height(8.dp)
                                 .clip(RoundedCornerShape(4.dp))
                         )
                     }
@@ -275,22 +305,185 @@ fun LearnScreen(
                 }
             }
         } else {
-            items(filteredLessons.take(4), key = { it.id }) { lesson ->
-                LessonListCard(lesson = lesson, onClick = { onOpenLesson(lesson.id) })
+            val firstBatch = filteredLessons.take(4)
+            itemsIndexed(firstBatch, key = { _, item -> item.id }) { idx, lesson ->
+                JourneySteppingNodeCard(
+                    lesson = lesson,
+                    isCurrentStage = lesson.id == currentStageId,
+                    showConnectorBelow = idx < filteredLessons.lastIndex,
+                    isPlayMap = uiMode == UiExperienceMode.PLAY,
+                    onClick = { onOpenLesson(lesson.id) }
+                )
             }
 
-            // Clearly labeled Native Ad card placed naturally between learning cards
-            item {
-                SpeakReadyNativeAdCard()
+            if (uiMode == UiExperienceMode.PLAY) {
+                item {
+                    SpeakReadyNativeAdCard(uiMode = uiMode)
+                }
             }
 
-            items(filteredLessons.drop(4), key = { it.id }) { lesson ->
-                LessonListCard(lesson = lesson, onClick = { onOpenLesson(lesson.id) })
+            val remainingBatch = filteredLessons.drop(4)
+            itemsIndexed(remainingBatch, key = { _, item -> item.id }) { idx, lesson ->
+                JourneySteppingNodeCard(
+                    lesson = lesson,
+                    isCurrentStage = lesson.id == currentStageId,
+                    showConnectorBelow = idx < remainingBatch.lastIndex,
+                    isPlayMap = uiMode == UiExperienceMode.PLAY,
+                    onClick = { onOpenLesson(lesson.id) }
+                )
+            }
+
+            // Chapter Boss Checkpoint Node at end of track
+            if (searchQuery.isBlank() && trackBoss != null) {
+                val bossPassed = state.bossResults.any { it.bossId == trackBoss.id && it.passed }
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenBossChallenge(trackBoss.id) }
+                            .testTag("journey_boss_node"),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (bossPassed) SuccessGreen.copy(alpha = 0.14f) else AmberContainer.copy(alpha = 0.7f)
+                        ),
+                        border = BorderStroke(
+                            1.5.dp,
+                            if (bossPassed) SuccessGreen else AmberTertiary
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (bossPassed) SuccessGreen else AmberTertiary,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.EmojiEvents,
+                                        contentDescription = "Boss Checkpoint",
+                                        tint = Color.White
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (bossPassed) "Boss Defeated!" else "Chapter Boss Checkpoint (+${trackBoss.xpReward} XP)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (bossPassed) SuccessGreen else OnAmberContainer
+                                )
+                                Text(trackBoss.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(trackBoss.subtitle, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Start boss challenge")
+                        }
+                    }
+                }
             }
         }
 
         item {
-            SpeakReadyBannerAd()
+            SpeakReadyBannerAd(uiMode = uiMode)
+        }
+    }
+}
+
+@Composable
+private fun JourneySteppingNodeCard(
+    lesson: LessonEntity,
+    isCurrentStage: Boolean,
+    showConnectorBelow: Boolean,
+    isPlayMap: Boolean,
+    onClick: () -> Unit
+) {
+    Column {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .testTag("lesson_card_${lesson.id}"),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isCurrentStage) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
+            ),
+            border = BorderStroke(
+                width = if (isCurrentStage) 2.dp else 1.dp,
+                color = when {
+                    isCurrentStage -> ElectricViolet
+                    lesson.isCompleted -> SuccessGreen.copy(alpha = 0.5f)
+                    else -> MaterialTheme.colorScheme.outlineVariant
+                }
+            )
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = when {
+                        lesson.isCompleted -> SuccessGreen
+                        isCurrentStage -> ElectricViolet
+                        else -> MaterialTheme.colorScheme.primaryContainer
+                    },
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        when {
+                            lesson.isCompleted -> Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = Color.White)
+                            isCurrentStage -> Icon(Icons.Filled.PlayArrow, contentDescription = "Current Stage", tint = Color.White)
+                            else -> Text(
+                                text = "${lesson.orderInTrack}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(lesson.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                        if (isCurrentStage && isPlayMap) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = ElectricViolet) {
+                                Text(
+                                    text = "CURRENT",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "${lesson.objective} • ${lesson.estimatedMinutes}m • +15 XP",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Open lesson")
+            }
+        }
+        if (showConnectorBelow && isPlayMap) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 35.dp)
+                    .width(3.dp)
+                    .height(10.dp)
+                    .background(if (lesson.isCompleted) SuccessGreen.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant)
+            )
         }
     }
 }
@@ -305,10 +498,10 @@ private fun ModulePillCard(
 ) {
     Card(
         modifier = Modifier
-            .width(152.dp)
+            .width(156.dp)
             .clickable(onClick = onClick)
             .testTag(tag),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -316,60 +509,6 @@ private fun ModulePillCard(
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun LessonListCard(
-    lesson: LessonEntity,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .testTag("lesson_card_${lesson.id}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (lesson.isCompleted) SuccessGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                modifier = Modifier.size(40.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    if (lesson.isCompleted) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = SuccessGreen)
-                    } else {
-                        Text(
-                            text = "${lesson.orderInTrack}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(lesson.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                    text = "${lesson.objective} • ${lesson.estimatedMinutes}m",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Open lesson")
         }
     }
 }
@@ -382,6 +521,7 @@ fun LessonDetailScreen(
     isTtsSpeaking: Boolean,
     speechState: SpeechRecognitionState,
     speechAvailable: Boolean,
+    rmsLevel: Float = 0f,
     onBack: () -> Unit,
     onSpeakText: (String, Float) -> Unit,
     onStopAudio: () -> Unit,
@@ -393,6 +533,8 @@ fun LessonDetailScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+
+    BackHandler(onBack = onBack)
 
     if (lesson == null) {
         Scaffold(
@@ -469,7 +611,7 @@ fun LessonDetailScreen(
 
             // Objective + Key Sentence
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
@@ -545,7 +687,10 @@ fun LessonDetailScreen(
                         onSubmitAnswer = { answer ->
                             practiceResult = EvaluationEngine.compareSpokenSentence(lesson.practicePrompt, answer)
                         },
-                        submitLabel = "Check Practice Sentence"
+                        submitLabel = "Check Practice Sentence",
+                        rmsLevel = rmsLevel,
+                        reducedMotion = state.settings.reducedMotion,
+                        soundFeedbackEnabled = state.settings.soundEffectsEnabled
                     )
                     practiceResult?.let { res ->
                         val expectedTokens = remember(res) {
@@ -679,7 +824,7 @@ fun LessonDetailScreen(
             Button(
                 onClick = {
                     onMarkCompleted(lesson)
-                    AdManager.onLessonCompletedNaturalTransition(activity)
+                    AdManager.onLessonCompletedNaturalTransition(activity, state.settings.uiExperienceMode)
                     onBack()
                 },
                 modifier = Modifier
@@ -690,7 +835,7 @@ fun LessonDetailScreen(
             ) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (lesson.isCompleted) "Completed (Practice Again)" else "Mark Lesson Completed")
+                Text(if (lesson.isCompleted) "Completed (Practice Again)" else "Mark Lesson Completed (+15 XP)")
             }
 
             Spacer(modifier = Modifier.height(16.dp))

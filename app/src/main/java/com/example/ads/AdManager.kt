@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
+import com.example.models.UiExperienceMode
 import com.example.utilities.DateUtils
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
@@ -67,11 +68,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Centralized Google Mobile Ads Next-Gen SDK & UMP Consent manager.
  * Enforces strict non-intrusive ad rules:
- * - No ads on onboarding.
- * - Never interrupts speaking, recording, or TTS playback.
+ * - Never shows ads on onboarding, active speaking/recording/AI chat/boss screens, or during Minimal Mode.
+ * - Focus Mode hides feed banners to keep the screen distraction-free.
  * - Conservative interstitial caps: max 1 after 3 completed lessons, >= 15 min cooldown, <= 3/day.
- * - Defers video ad loading until earned/requested (never eager-loads VAST video ads at app launch).
- * - Dispatches all SDK callbacks onto the Android Main thread before mutating UI state.
+ * - Defers video ad loading until earned/requested.
  */
 object AdManager {
     private const val TAG = "SpeakReadyAdManager"
@@ -103,6 +103,7 @@ object AdManager {
     val isSdkReady: StateFlow<Boolean> = _isSdkReady.asStateFlow()
 
     private val _isSpeechOrAudioActive = MutableStateFlow(false)
+    val isSpeechOrAudioActive: StateFlow<Boolean> = _isSpeechOrAudioActive.asStateFlow()
 
     fun runOnMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -202,7 +203,11 @@ object AdManager {
         }
     }
 
-    fun onLessonCompletedNaturalTransition(activity: Activity?) {
+    fun onLessonCompletedNaturalTransition(
+        activity: Activity?,
+        uiMode: UiExperienceMode = UiExperienceMode.PLAY
+    ) {
+        if (uiMode == UiExperienceMode.MINIMAL) return
         completedLessonsSinceLastAd += 1
         if (activity == null) return
         if (!_canRequestAds.value || !_isSdkReady.value || _isSpeechOrAudioActive.value) return
@@ -318,11 +323,14 @@ object AdManager {
 @Composable
 fun SpeakReadyBannerAd(
     modifier: Modifier = Modifier,
+    uiMode: UiExperienceMode = UiExperienceMode.PLAY,
     adEnabled: Boolean = true
 ) {
+    if (uiMode != UiExperienceMode.PLAY) return
     val canRequestAds by AdManager.canRequestAds.collectAsStateWithLifecycle()
     val isSdkReady by AdManager.isSdkReady.collectAsStateWithLifecycle()
-    if (!adEnabled || !canRequestAds || !isSdkReady) return
+    val speechActive by AdManager.isSpeechOrAudioActive.collectAsStateWithLifecycle()
+    if (!adEnabled || !canRequestAds || !isSdkReady || speechActive) return
 
     val context = LocalContext.current
     var adLoaded by remember { mutableStateOf(false) }
@@ -386,8 +394,10 @@ fun SpeakReadyBannerAd(
 
 @Composable
 fun SpeakReadyNativeAdCard(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    uiMode: UiExperienceMode = UiExperienceMode.PLAY
 ) {
+    if (uiMode != UiExperienceMode.PLAY) return
     val canRequestAds by AdManager.canRequestAds.collectAsStateWithLifecycle()
     val isSdkReady by AdManager.isSdkReady.collectAsStateWithLifecycle()
     if (!canRequestAds || !isSdkReady) return
@@ -436,7 +446,7 @@ fun SpeakReadyNativeAdCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = surfaceColor),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {

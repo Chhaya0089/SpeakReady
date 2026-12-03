@@ -9,13 +9,20 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.models.AccentTheme
 import com.example.models.AppLanguage
+import com.example.models.AvatarAccessory
+import com.example.models.AvatarBackground
+import com.example.models.AvatarConfig
+import com.example.models.AvatarStyle
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
 import com.example.models.TextSizePreference
 import com.example.models.ThemeMode
+import com.example.models.UiExperienceMode
 import com.example.models.UserSettingsState
+import com.example.utilities.DateUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -35,15 +42,26 @@ class SettingsStore(private val context: Context) {
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
         val REMINDER_FREQUENCY = stringPreferencesKey("reminder_frequency")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT_THEME = stringPreferencesKey("accent_theme")
+        val UI_EXPERIENCE_MODE = stringPreferencesKey("ui_experience_mode")
+        val REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
         val TEXT_SIZE = stringPreferencesKey("text_size")
         val SPEECH_SPEED = floatPreferencesKey("speech_speed")
         val SOUND_EFFECTS = booleanPreferencesKey("sound_effects")
+        val REST_DAY_RECOVERY = booleanPreferencesKey("rest_day_recovery")
+        val AVATAR_STYLE = stringPreferencesKey("avatar_style")
+        val AVATAR_ACCESSORY = stringPreferencesKey("avatar_accessory")
+        val AVATAR_BG = stringPreferencesKey("avatar_bg")
         val AI_CONSENT = booleanPreferencesKey("ai_consent")
         val AI_QUOTA_USED = intPreferencesKey("ai_quota_used")
         val AI_QUOTA_DATE = stringPreferencesKey("ai_quota_date")
     }
 
     val settingsFlow: Flow<UserSettingsState> = context.dataStore.data.map { prefs ->
+        val today = DateUtils.todayKey()
+        val storedQuotaDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
+        val dailyQuotaUsed = if (storedQuotaDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
+
         UserSettingsState(
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             userName = prefs[Keys.USER_NAME] ?: "Learner",
@@ -66,14 +84,27 @@ class SettingsStore(private val context: Context) {
             themeMode = prefs[Keys.THEME_MODE]?.let { name ->
                 ThemeMode.entries.firstOrNull { it.name == name }
             } ?: ThemeMode.SYSTEM,
+            accentTheme = prefs[Keys.ACCENT_THEME]?.let { name ->
+                AccentTheme.entries.firstOrNull { it.name == name }
+            } ?: AccentTheme.INDIGO_VIOLET,
+            uiExperienceMode = prefs[Keys.UI_EXPERIENCE_MODE]?.let { name ->
+                UiExperienceMode.entries.firstOrNull { it.name == name }
+            } ?: UiExperienceMode.PLAY,
+            reducedMotion = prefs[Keys.REDUCED_MOTION] ?: false,
             textSize = prefs[Keys.TEXT_SIZE]?.let { name ->
                 TextSizePreference.entries.firstOrNull { it.name == name }
             } ?: TextSizePreference.STANDARD,
             speechSpeed = prefs[Keys.SPEECH_SPEED] ?: 0.95f,
             soundEffectsEnabled = prefs[Keys.SOUND_EFFECTS] ?: true,
+            restDayRecoveryEnabled = prefs[Keys.REST_DAY_RECOVERY] ?: true,
+            avatarConfig = AvatarConfig(
+                style = prefs[Keys.AVATAR_STYLE]?.let { n -> AvatarStyle.entries.firstOrNull { it.name == n } } ?: AvatarStyle.EXPLORER,
+                accessory = prefs[Keys.AVATAR_ACCESSORY]?.let { n -> AvatarAccessory.entries.firstOrNull { it.name == n } } ?: AvatarAccessory.NONE,
+                background = prefs[Keys.AVATAR_BG]?.let { n -> AvatarBackground.entries.firstOrNull { it.name == n } } ?: AvatarBackground.INDIGO
+            ),
             aiCoachConsentGranted = prefs[Keys.AI_CONSENT] ?: false,
-            aiCoachDailyQuotaUsed = prefs[Keys.AI_QUOTA_USED] ?: 0,
-            aiCoachQuotaDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
+            aiCoachDailyQuotaUsed = dailyQuotaUsed,
+            aiCoachQuotaDate = today
         )
     }
 
@@ -83,7 +114,8 @@ class SettingsStore(private val context: Context) {
         proficiency: ProficiencyLevel,
         objective: LearningObjective,
         dailyGoalMinutes: Int,
-        reminderEnabled: Boolean
+        reminderEnabled: Boolean,
+        uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY
     ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = true
@@ -93,6 +125,7 @@ class SettingsStore(private val context: Context) {
             prefs[Keys.OBJECTIVE] = objective.name
             prefs[Keys.DAILY_GOAL_MINUTES] = dailyGoalMinutes
             prefs[Keys.REMINDER_ENABLED] = reminderEnabled
+            prefs[Keys.UI_EXPERIENCE_MODE] = uiExperienceMode.name
         }
     }
 
@@ -110,6 +143,30 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setAccentTheme(accent: AccentTheme) {
+        context.dataStore.edit { it[Keys.ACCENT_THEME] = accent.name }
+    }
+
+    suspend fun setUiExperienceMode(mode: UiExperienceMode) {
+        context.dataStore.edit { it[Keys.UI_EXPERIENCE_MODE] = mode.name }
+    }
+
+    suspend fun setReducedMotion(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.REDUCED_MOTION] = enabled }
+    }
+
+    suspend fun setRestDayRecovery(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.REST_DAY_RECOVERY] = enabled }
+    }
+
+    suspend fun setAvatarConfig(config: AvatarConfig) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AVATAR_STYLE] = config.style.name
+            prefs[Keys.AVATAR_ACCESSORY] = config.accessory.name
+            prefs[Keys.AVATAR_BG] = config.background.name
+        }
     }
 
     suspend fun setTextSize(size: TextSizePreference) {
@@ -139,6 +196,16 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAiConsent(granted: Boolean) {
         context.dataStore.edit { it[Keys.AI_CONSENT] = granted }
+    }
+
+    suspend fun incrementAiDailyQuota() {
+        val today = DateUtils.todayKey()
+        context.dataStore.edit { prefs ->
+            val currentDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
+            val currentCount = if (currentDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
+            prefs[Keys.AI_QUOTA_DATE] = today
+            prefs[Keys.AI_QUOTA_USED] = currentCount + 1
+        }
     }
 
     suspend fun clearAllSettings() {

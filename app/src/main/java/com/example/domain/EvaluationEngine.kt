@@ -1,6 +1,5 @@
 package com.example.domain
 
-import com.example.BuildConfig
 import com.example.models.InterviewEvaluation
 import com.example.models.SpeakingComparisonResult
 import java.util.Locale
@@ -12,6 +11,8 @@ object EvaluationEngine {
         val cleanSpoken = normalizeWords(spoken)
 
         if (cleanExpected.isEmpty()) {
+            val grammarTip = grammarTipForFreeSpeech(spoken)
+            val naturalAlt = naturalAlternativeFor(spoken)
             return SpeakingComparisonResult(
                 expected = expected,
                 spoken = spoken,
@@ -19,31 +20,39 @@ object EvaluationEngine {
                 totalExpectedWords = 0,
                 wordOverlapPercent = if (cleanSpoken.isNotEmpty()) 100 else 0,
                 missingWords = emptyList(),
+                extraWords = emptyList(),
+                grammarTip = grammarTip,
+                naturalAlternative = naturalAlt,
                 suggestions = if (cleanSpoken.isEmpty()) {
                     listOf("Speak or type a sentence to receive word-level comparison.")
                 } else {
-                    listOf("Good effort! Your sentence has ${cleanSpoken.size} clear words.")
+                    listOf("Good effort! Captured ${cleanSpoken.size} clear words.")
                 }
             )
         }
 
+        val expectedSet = cleanExpected.toSet()
         val spokenSet = cleanSpoken.toSet()
         val matched = cleanExpected.count { it in spokenSet }
         val missing = cleanExpected.filter { it !in spokenSet }.distinct()
+        val extra = cleanSpoken.filter { it !in expectedSet }.distinct()
         val percent = ((matched.toFloat() / cleanExpected.size.toFloat()) * 100f).toInt().coerceIn(0, 100)
+
+        val grammarTip = grammarTipForFreeSpeech(spoken)
+        val naturalAlt = naturalAlternativeFor(spoken)
 
         val suggestions = buildList {
             when {
                 cleanSpoken.isEmpty() -> add("No spoken words detected yet. Tap the mic or type your sentence.")
-                percent >= 90 -> add("Strong word match! Notice how your phrasing closely aligns with the target sentence.")
-                percent >= 65 -> add("Good clarity on core words. Try repeating slowly to include every connecting word.")
-                else -> add("Listen to the audio sample once at 0.8x speed and repeat in smaller phrases.")
+                percent >= 90 -> add("Strong word match! Your spoken words closely match the target sentence.")
+                percent >= 65 -> add("Good clarity on core words. Repeat once more slowly for connecting words.")
+                else -> add("Listen to the sample at 0.75x speed, then speak in 2 short phrases.")
             }
             if (missing.isNotEmpty()) {
                 add("Words missed or heard differently: ${missing.take(5).joinToString(", ")}.")
             }
             if (cleanSpoken.size < cleanExpected.size / 2 && cleanSpoken.isNotEmpty()) {
-                add("Your answer was shorter than the prompt—aim to complete the full thought.")
+                add("Your answer was shorter than the prompt—aim to complete the full sentence.")
             }
         }
 
@@ -54,8 +63,36 @@ object EvaluationEngine {
             totalExpectedWords = cleanExpected.size,
             wordOverlapPercent = percent,
             missingWords = missing,
+            extraWords = extra,
+            grammarTip = grammarTip,
+            naturalAlternative = naturalAlt,
             suggestions = suggestions
         )
+    }
+
+    private fun grammarTipForFreeSpeech(spoken: String): String {
+        val lower = spoken.lowercase(Locale.US).trim()
+        if (lower.isBlank()) return ""
+        return when {
+            lower.contains("myself ") -> "Avoid 'Myself [Name]'; say 'I am [Name]' or 'My name is [Name]'."
+            lower.contains("revert back") -> "Use 'reply' or 'get back to you' instead of 'revert back'."
+            lower.contains("didn't knew") || lower.contains("did not knew") -> "After 'didn't', use base verb 'know' ('didn't know')."
+            lower.contains("do one thing") -> "In workplace English, try 'Here is what we can do' or 'Let's try this'."
+            lower.contains("i am having") && (lower.contains("doubt") || lower.contains("question")) ->
+                "Instead of 'I am having a doubt', say 'I have a question'."
+            else -> ""
+        }
+    }
+
+    private fun naturalAlternativeFor(spoken: String): String {
+        val lower = spoken.lowercase(Locale.US).trim()
+        return when {
+            lower.contains("myself ") -> spoken.replace(Regex("(?i)myself\\s+"), "I am ")
+            lower.contains("revert back") -> spoken.replace(Regex("(?i)revert back"), "reply")
+            lower.contains("didn't knew") -> spoken.replace(Regex("(?i)didn't knew"), "didn't know")
+            lower.contains("i am having a doubt") -> spoken.replace(Regex("(?i)i am having a doubt"), "I have a question")
+            else -> ""
+        }
     }
 
     fun evaluateInterviewAnswer(
@@ -68,7 +105,8 @@ object EvaluationEngine {
         val wordCount = words.size
 
         if (wordCount == 0) {
-            return InterviewEvaluation(0, 0, 0, 0, 0, 0, 0,
+            return InterviewEvaluation(
+                0, 0, 0, 0, 0, 0, 0,
                 emptyList(),
                 listOf("Speak or type at least 2-3 clear sentences to evaluate your response.")
             )
@@ -147,27 +185,4 @@ object EvaluationEngine {
             .replace(Regex("[^a-z0-9'\\s]"), " ")
             .split(Regex("\\s+"))
             .filter { it.isNotBlank() }
-}
-
-/**
- * Optional future AI Coach interface kept behind BuildConfig.ENABLE_AI_COACH.
- * Never makes the core app dependent on paid APIs or internet access.
- */
-interface AiCoachGateway {
-    val isEnabled: Boolean
-    suspend fun getOptionalCoachingTip(transcript: String, contextLabel: String): Result<String>
-}
-
-class FutureFirebaseAiCoachGateway : AiCoachGateway {
-    override val isEnabled: Boolean = BuildConfig.ENABLE_AI_COACH
-
-    override suspend fun getOptionalCoachingTip(transcript: String, contextLabel: String): Result<String> {
-        if (!isEnabled) {
-            return Result.failure(IllegalStateException("AI Coach is disabled until Firebase backend & quotas are configured."))
-        }
-        // Safe placeholder guarded behind BuildConfig.ENABLE_AI_COACH flag.
-        // When developer provisions Firebase AI Logic + App Check, wire Firebase.ai.generativeModel here
-        // with strict maxOutputTokens & daily per-user quota checks.
-        return Result.failure(IllegalStateException("AI Coach requires explicit Firebase configuration."))
-    }
 }

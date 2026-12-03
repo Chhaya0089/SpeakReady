@@ -5,19 +5,46 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-object DateUtils {
-    private val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val dayLabelFormat = SimpleDateFormat("EEE", Locale.US)
+data class StreakStatus(
+    val currentStreakDays: Int,
+    val longestStreakDays: Int,
+    val weeklyStreakCount: Int,
+    val restDayShieldUsed: Boolean,
+    val restDayShieldAvailable: Boolean,
+    val weekDayCompletion: List<Pair<String, Boolean>>
+)
 
-    fun todayKey(nowMillis: Long = System.currentTimeMillis()): String =
-        keyFormat.format(Date(nowMillis))
+object DateUtils {
+    private val keyFormatter = ThreadLocal.withInitial {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+    }
+    private val dayLabelFormatter = ThreadLocal.withInitial {
+        SimpleDateFormat("EEE", Locale.US)
+    }
+
+    private fun formatKey(timeMillis: Long): String =
+        requireNotNull(keyFormatter.get()).format(Date(timeMillis))
+
+    private fun parseDayIndex(key: String): Long? {
+        val parsed = runCatching { requireNotNull(keyFormatter.get()).parse(key) }.getOrNull() ?: return null
+        val cal = Calendar.getInstance().apply {
+            time = parsed
+            set(Calendar.HOUR_OF_DAY, 12)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis / (24L * 60L * 60L * 1000L)
+    }
+
+    fun todayKey(nowMillis: Long = System.currentTimeMillis()): String = formatKey(nowMillis)
 
     fun dayKeyDaysAgo(daysAgo: Int, nowMillis: Long = System.currentTimeMillis()): String {
         val cal = Calendar.getInstance().apply {
             timeInMillis = nowMillis
             add(Calendar.DAY_OF_YEAR, -daysAgo)
         }
-        return keyFormat.format(cal.time)
+        return formatKey(cal.timeInMillis)
     }
 
     fun shortDayLabel(daysAgo: Int, nowMillis: Long = System.currentTimeMillis()): String {
@@ -25,40 +52,108 @@ object DateUtils {
             timeInMillis = nowMillis
             add(Calendar.DAY_OF_YEAR, -daysAgo)
         }
-        return dayLabelFormat.format(cal.time)
+        return requireNotNull(dayLabelFormatter.get()).format(cal.time)
     }
 
-    fun computeStreaks(activeDateKeys: Set<String>, nowMillis: Long = System.currentTimeMillis()): Pair<Int, Int> {
-        if (activeDateKeys.isEmpty()) return 0 to 0
+    fun currentWeekKey(nowMillis: Long = System.currentTimeMillis()): String {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            firstDayOfWeek = Calendar.MONDAY
+        }
+        val year = cal.get(Calendar.YEAR)
+        val week = cal.get(Calendar.WEEK_OF_YEAR)
+        return "%04d-W%02d".format(Locale.US, year, week)
+    }
 
-        val sortedDates = activeDateKeys.mapNotNull { key ->
-            runCatching { keyFormat.parse(key)?.time }.getOrNull()
-        }.sorted()
+    fun currentWeekDayKeys(nowMillis: Long = System.currentTimeMillis()): List<Pair<String, String>> {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            firstDayOfWeek = Calendar.MONDAY
+            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+        }
+        val labels = listOf("M", "T", "W", "T", "F", "S", "S")
+        return labels.mapIndexed { idx, shortLabel ->
+            if (idx > 0) cal.add(Calendar.DAY_OF_YEAR, 1)
+            shortLabel to formatKey(cal.timeInMillis)
+        }
+    }
 
-        if (sortedDates.isEmpty()) return 0 to 0
+    fun computeStreaks(
+        activeDateKeys: Set<String>,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Pair<Int, Int> {
+        val status = computeFlexibleStreak(activeDateKeys, restDayRecoveryEnabled = false, nowMillis = nowMillis)
+        return status.currentStreakDays to status.longestStreakDays
+    }
 
-        val oneDayMs = 24L * 60L * 60L * 1000L
+    fun computeFlexibleStreak(
+        activeDateKeys: Set<String>,
+        restDayRecoveryEnabled: Boolean = true,
+        nowMillis: Long = System.currentTimeMillis()
+    ): StreakStatus {
+        val weekDays = currentWeekDayKeys(nowMillis)
+        val weekCompletion = weekDays.map { (label, key) -> label to activeDateKeys.contains(key) }
+        val activeThisWeek = weekCompletion.count { it.second }
+
+        if (activeDateKeys.isEmpty()) {
+            return StreakStatus(
+                currentStreakDays = 0,
+                longestStreakDays = 0,
+                weeklyStreakCount = 0,
+                restDayShieldUsed = false,
+                restDayShieldAvailable = restDayRecoveryEnabled,
+                weekDayCompletion = weekCompletion
+            )
+        }
+
+        val sortedDays = activeDateKeys.mapNotNull(::parseDayIndex).distinct().sorted()
+        if (sortedDays.isEmpty()) {
+            return StreakStatus(0, 0, activeThisWeek, false, restDayRecoveryEnabled, weekCompletion)
+        }
+
         var longest = 1
         var running = 1
-        for (i in 1 until sortedDates.size) {
-            val diffDays = ((sortedDates[i] - sortedDates[i - 1]) / oneDayMs).toInt()
-            if (diffDays == 1) {
+        for (i in 1 until sortedDays.size) {
+            val diff = (sortedDays[i] - sortedDays[i - 1]).toInt()
+            if (diff == 1) {
                 running += 1
                 if (running > longest) longest = running
-            } else if (diffDays > 1) {
+            } else {
                 running = 1
             }
         }
 
-        // Current streak checks consecutive days ending today or yesterday
+        // Gentle streak with optional 1 rest-day recovery shield per 7-day window
         var current = 0
+        var shieldUsed = false
+        var gapsRemaining = if (restDayRecoveryEnabled) 1 else 0
         val startOffset = if (activeDateKeys.contains(todayKey(nowMillis))) 0 else 1
         var offset = startOffset
-        while (activeDateKeys.contains(dayKeyDaysAgo(offset, nowMillis))) {
-            current += 1
-            offset += 1
+        var lookbackSteps = 0
+
+        while (lookbackSteps < 365) {
+            val key = dayKeyDaysAgo(offset, nowMillis)
+            if (activeDateKeys.contains(key)) {
+                current += 1
+                offset += 1
+                lookbackSteps += 1
+            } else if (gapsRemaining > 0 && current > 0 && activeDateKeys.contains(dayKeyDaysAgo(offset + 1, nowMillis))) {
+                gapsRemaining -= 1
+                shieldUsed = true
+                offset += 1
+                lookbackSteps += 1
+            } else {
+                break
+            }
         }
 
-        return current to maxOf(longest, current)
+        return StreakStatus(
+            currentStreakDays = current,
+            longestStreakDays = maxOf(longest, current),
+            weeklyStreakCount = activeThisWeek,
+            restDayShieldUsed = shieldUsed,
+            restDayShieldAvailable = restDayRecoveryEnabled && !shieldUsed,
+            weekDayCompletion = weekCompletion
+        )
     }
 }

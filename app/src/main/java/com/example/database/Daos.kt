@@ -38,8 +38,11 @@ interface VocabularyDao {
     @Query("SELECT * FROM vocabulary WHERE isFavorite = 1 ORDER BY word ASC")
     fun observeFavorites(): Flow<List<VocabularyEntity>>
 
-    @Query("SELECT * FROM vocabulary ORDER BY difficultyScore DESC, isLearned ASC LIMIT :limit")
-    fun observeRevisionQueue(limit: Int = 20): Flow<List<VocabularyEntity>>
+    @Query("SELECT * FROM vocabulary ORDER BY (CASE WHEN nextReviewAt <= :nowMillis AND lastReviewedAt IS NOT NULL THEN 0 ELSE 1 END), difficultyScore DESC, isLearned ASC LIMIT :limit")
+    fun observeRevisionQueue(limit: Int = 30, nowMillis: Long = System.currentTimeMillis()): Flow<List<VocabularyEntity>>
+
+    @Query("SELECT * FROM vocabulary WHERE id = :wordId")
+    suspend fun getWordById(wordId: String): VocabularyEntity?
 
     @Query("SELECT COUNT(*) FROM vocabulary")
     suspend fun getVocabularyCount(): Int
@@ -50,15 +53,19 @@ interface VocabularyDao {
     @Query("UPDATE vocabulary SET isFavorite = :favorite WHERE id = :wordId")
     suspend fun setFavorite(wordId: String, favorite: Boolean)
 
-    @Query("UPDATE vocabulary SET isLearned = :learned, difficultyScore = :difficulty, lastReviewedAt = :timestamp WHERE id = :wordId")
-    suspend fun updateReviewStatus(
+    @Query("UPDATE vocabulary SET isLearned = :learned, difficultyScore = :difficulty, lastReviewedAt = :timestamp, nextReviewAt = :nextReviewAt, repetitionCount = :repetitionCount, intervalDays = :intervalDays, easeFactor = :easeFactor WHERE id = :wordId")
+    suspend fun updateSpacedRepetitionStatus(
         wordId: String,
         learned: Boolean,
         difficulty: Int,
-        timestamp: Long = System.currentTimeMillis()
+        timestamp: Long,
+        nextReviewAt: Long,
+        repetitionCount: Int,
+        intervalDays: Int,
+        easeFactor: Float
     )
 
-    @Query("UPDATE vocabulary SET isFavorite = 0, isLearned = 0, difficultyScore = 0, lastReviewedAt = NULL")
+    @Query("UPDATE vocabulary SET isFavorite = 0, isLearned = 0, difficultyScore = 0, lastReviewedAt = NULL, nextReviewAt = 0, repetitionCount = 0, intervalDays = 1, easeFactor = 2.5")
     suspend fun resetAllProgress()
 }
 
@@ -156,4 +163,55 @@ interface ActivityDao {
 
     @Query("DELETE FROM quiz_results")
     suspend fun clearQuizResults()
+}
+
+@Dao
+interface GamificationDao {
+    @Query("SELECT * FROM xp_events ORDER BY createdAt DESC")
+    fun observeXpEvents(): Flow<List<XpEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertXpEventIfNew(event: XpEventEntity): Long
+
+    @Query("SELECT COUNT(*) FROM xp_events WHERE dateKey = :dateKey AND activityType = :activityType")
+    suspend fun countDailyXpEventsByType(dateKey: String, activityType: String): Int
+
+    @Query("DELETE FROM xp_events")
+    suspend fun clearXpEvents()
+
+    @Query("SELECT * FROM achievements ORDER BY isUnlocked DESC, xpReward ASC")
+    fun observeAchievements(): Flow<List<AchievementEntity>>
+
+    @Query("SELECT COUNT(*) FROM achievements")
+    suspend fun getAchievementCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAchievements(achievements: List<AchievementEntity>)
+
+    @Query("UPDATE achievements SET isUnlocked = 1, unlockedAt = :timestamp WHERE id = :id AND isUnlocked = 0")
+    suspend fun unlockAchievementIfLocked(id: String, timestamp: Long = System.currentTimeMillis()): Int
+
+    @Query("UPDATE achievements SET isUnlocked = 0, unlockedAt = NULL")
+    suspend fun resetAchievements()
+
+    @Query("SELECT * FROM boss_results ORDER BY createdAt DESC")
+    fun observeBossResults(): Flow<List<BossResultEntity>>
+
+    @Insert
+    suspend fun insertBossResult(result: BossResultEntity)
+
+    @Query("DELETE FROM boss_results")
+    suspend fun clearBossResults()
+}
+
+@Dao
+interface AiConversationDao {
+    @Query("SELECT * FROM ai_conversation_turns ORDER BY createdAt DESC LIMIT 50")
+    fun observeRecentTurns(): Flow<List<AiConversationTurnEntity>>
+
+    @Insert
+    suspend fun insertTurn(turn: AiConversationTurnEntity)
+
+    @Query("DELETE FROM ai_conversation_turns")
+    suspend fun clearTurns()
 }

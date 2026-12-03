@@ -27,26 +27,28 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.database.AchievementEntity
+import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
+import com.example.ui.components.SkillRadarChart
+import com.example.ui.components.WeeklyStreakStrip
+import com.example.ui.components.XpLevelBanner
+import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.SuccessGreen
-
-private data class MilestoneBadge(
-    val title: String,
-    val detail: String,
-    val unlocked: Boolean
-)
 
 @Composable
 fun ProgressScreen(
@@ -55,41 +57,49 @@ fun ProgressScreen(
     val p = state.progress
     val weekly = p.weeklyMinutes
     val maxBarMinutes = (weekly.maxOfOrNull { it.second } ?: 10).coerceAtLeast(p.dailyGoalMinutes.coerceAtLeast(10))
-
-    val milestones = remember(p, state.grammarLessons, state.challengeDays) {
-        val grammarDone = state.grammarLessons.count { it.isCompleted }
-        val challengeDone = state.challengeDays.count { it.isCompleted }
-        listOf(
-            MilestoneBadge("First Step", "Complete 1 lesson", p.totalLessonsCompleted >= 1),
-            MilestoneBadge("3-Day Streak", "Practise 3 days in a row", p.longestStreakDays >= 3),
-            MilestoneBadge("Word Collector", "Learn 10+ vocab words", p.totalVocabularyLearned >= 10),
-            MilestoneBadge("Interview Ready", "Complete 3+ mock answers", p.interviewSessionsCount >= 3),
-            MilestoneBadge("Grammar Explorer", "Finish 3+ grammar topics", grammarDone >= 3),
-            MilestoneBadge("30-Day Starter", "Complete 5+ challenge days", challengeDone >= 5)
-        )
-    }
+    val uiMode = state.settings.uiExperienceMode
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
+            .statusBarsPadding()
+            .testTag("progress_lazy_column"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Text(
-                text = "Your Learning Progress",
+                text = "Your Progress & Mastery",
                 style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Live statistics saved locally from your actual lessons, quizzes, and speaking sessions.",
+                text = "Game consistency (XP & streaks) is tracked separately from real skill mastery scores.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // Top 2x2 Metrics
+        // Section 1: Real Skill Mastery Radar + Core Metrics
+        item {
+            Card(
+                modifier = Modifier.testTag("skill_mastery_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Skill Mastery Breakdown",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    SkillRadarChart(breakdown = state.skillMastery)
+                }
+            }
+        }
+
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricStatCard(
@@ -102,7 +112,7 @@ fun ProgressScreen(
                 MetricStatCard(
                     title = "Lessons Done",
                     value = "${p.totalLessonsCompleted}/${state.lessons.size}",
-                    sub = "Practice runs: ${p.totalPracticeSessions}",
+                    sub = "Sessions: ${p.totalPracticeSessions}",
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     modifier = Modifier.weight(1f)
                 )
@@ -111,9 +121,9 @@ fun ProgressScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricStatCard(
-                    title = "Words Learned",
+                    title = "Words Mastered",
                     value = "${p.totalVocabularyLearned}/${state.vocabulary.size}",
-                    sub = "Favourites: ${p.favoriteVocabularyCount}",
+                    sub = "SM-2 due: ${p.dueSpacedRepetitionCount}",
                     icon = Icons.Filled.EmojiEvents,
                     modifier = Modifier.weight(1f)
                 )
@@ -127,7 +137,7 @@ fun ProgressScreen(
             }
         }
 
-        // Weekly Activity Chart
+        // Weekly Minutes Chart
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -140,7 +150,7 @@ fun ProgressScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Weekly Activity (Minutes)", style = MaterialTheme.typography.titleMedium)
+                        Text("Weekly Activity (Minutes)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
                             text = "${p.monthlyActiveDays}/30 active days",
                             style = MaterialTheme.typography.labelMedium,
@@ -153,7 +163,7 @@ fun ProgressScreen(
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(140.dp)
+                            .height(136.dp)
                             .padding(top = 8.dp)
                     ) {
                         if (weekly.isEmpty()) return@Canvas
@@ -195,17 +205,67 @@ fun ProgressScreen(
             }
         }
 
-        // Milestones & Achievements
+        // Section 2: Game Progress (XP Level + Weekly Consistency + Weekly Challenges + 12 Achievements)
+        if (uiMode != UiExperienceMode.MINIMAL) {
+            item {
+                XpLevelBanner(xpLevel = state.xpLevel)
+            }
+            if (p.weekDayCompletion.isNotEmpty()) {
+                item {
+                    WeeklyStreakStrip(
+                        weekDayCompletion = p.weekDayCompletion,
+                        restDayShieldAvailable = p.restDayShieldAvailable,
+                        restDayShieldUsed = p.restDayShieldUsed
+                    )
+                }
+            }
+            if (state.weeklyChallenges.isNotEmpty()) {
+                item {
+                    Text("Weekly Challenges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                items(state.weeklyChallenges, key = { it.id }) { wk ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (wk.isCompleted) SuccessGreen.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(wk.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text("+${wk.xpReward} XP", style = MaterialTheme.typography.labelMedium, color = ElectricViolet, fontWeight = FontWeight.Bold)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (wk.currentCount.toFloat() / wk.targetCount.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                            )
+                            Text("${wk.currentCount}/${wk.targetCount} • ${wk.subtitle}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 12 Room-persisted Achievements
         item {
+            val unlocked = state.achievements.count { it.isUnlocked }
             Text(
-                text = "Milestones (${milestones.count { it.unlocked }}/${milestones.size})",
-                style = MaterialTheme.typography.titleMedium
+                text = "Achievements ($unlocked/${state.achievements.size})",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
             )
         }
-        items(milestones.chunked(2)) { pair ->
+        items(state.achievements.chunked(2)) { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { badge ->
-                    MilestoneCard(badge = badge, modifier = Modifier.weight(1f))
+                    AchievementCard(badge = badge, modifier = Modifier.weight(1f))
                 }
                 if (pair.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
@@ -215,7 +275,7 @@ fun ProgressScreen(
 
         // Quiz History
         item {
-            Text("Quiz Performance History", style = MaterialTheme.typography.titleMedium)
+            Text("Quiz Performance History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         if (state.quizResults.isEmpty()) {
             item {
@@ -244,10 +304,10 @@ fun ProgressScreen(
             }
         }
 
-        // Interview & Practice History
+        // Practice History
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            Text("Recent Practice & Interview History", style = MaterialTheme.typography.titleMedium)
+            Text("Recent Practice & Interview History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         if (state.practiceLogs.isEmpty()) {
             item {
@@ -294,32 +354,33 @@ fun ProgressScreen(
 }
 
 @Composable
-private fun MilestoneCard(
-    badge: MilestoneBadge,
+private fun AchievementCard(
+    badge: AchievementEntity,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (badge.unlocked) SuccessGreen.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface
+            containerColor = if (badge.isUnlocked) SuccessGreen.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(
             1.dp,
-            if (badge.unlocked) SuccessGreen.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+            if (badge.isUnlocked) SuccessGreen.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(
-                    imageVector = if (badge.unlocked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                    contentDescription = if (badge.unlocked) "Unlocked" else "Locked",
-                    tint = if (badge.unlocked) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    imageVector = if (badge.isUnlocked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                    contentDescription = if (badge.isUnlocked) "Unlocked" else "Locked",
+                    tint = if (badge.isUnlocked) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(badge.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
-            Text(badge.detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(badge.description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("+${badge.xpReward} XP", style = MaterialTheme.typography.labelSmall, color = ElectricViolet, fontWeight = FontWeight.Bold)
         }
     }
 }

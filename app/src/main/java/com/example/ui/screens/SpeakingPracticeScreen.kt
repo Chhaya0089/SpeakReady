@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -19,22 +20,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,24 +48,57 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
+import com.example.models.SpeakingMode
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.SpeechInputPanel
+import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
+import com.example.ui.theme.ElectricViolet
+import com.example.ui.theme.OnAmberContainer
 import com.example.ui.theme.SuccessGreen
+import kotlinx.coroutines.delay
 
 private data class SpeakingPromptItem(
     val title: String,
     val english: String,
     val hindi: String,
     val gujarati: String
+)
+
+private val soundClarityDrills = listOf(
+    SpeakingPromptItem(
+        title = "V vs W Clarity",
+        english = "We will visit the vibrant village very soon this Wednesday.",
+        hindi = "हम इस बुधवार को बहुत जल्द जीवंत गाँव की यात्रा करेंगे।",
+        gujarati = "આ બુધવારે અમે ટૂંક સમયમાં જીવંત ગામની મુલાકાત લઈશું."
+    ),
+    SpeakingPromptItem(
+        title = "TH Sound Control",
+        english = "Thank you for thinking through these three thoughtful ideas together.",
+        hindi = "इन तीन विचारशील विचारों पर एक साथ सोचने के लिए धन्यवाद।",
+        gujarati = "આ ત્રણ વિચારશીલ વિચારો પર સાથે વિચારવા બદલ આભાર."
+    ),
+    SpeakingPromptItem(
+        title = "S vs SH Precision",
+        english = "She shared simple steps so everyone stays confident during the session.",
+        hindi = "उन्होंने सरल चरण साझा किए ताकि सत्र के दौरान सभी आत्मविश्वासी रहें।",
+        gujarati = "સત્ર દરમિયાન દરેક જણ આત્મવિશ્વાસપૂર્ણ રહે તે માટે તેણે સરળ પગલાં જણાવ્યા."
+    ),
+    SpeakingPromptItem(
+        title = "Word Endings (-ed / -s)",
+        english = "I checked all updated reports and sent clear notes to our clients.",
+        hindi = "मैंने सभी अपडेट की गई रिपोर्ट जाँची और अपने ग्राहकों को स्पष्ट नोट्स भेजे।",
+        gujarati = "મેં બધા અપડેટેડ રિપોર્ટ્સ તપાસ્યા અને અમારા ગ્રાહકોને સ્પષ્ટ નોંધો મોકલી."
+    )
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -70,6 +109,7 @@ fun SpeakingPracticeScreen(
     speechState: SpeechRecognitionState,
     speechAvailable: Boolean,
     lastComparison: SpeakingComparisonResult?,
+    rmsLevel: Float = 0f,
     onSpeakText: (String, Float) -> Unit,
     onStopAudio: () -> Unit,
     onStartListening: () -> Unit,
@@ -79,30 +119,67 @@ fun SpeakingPracticeScreen(
     onClearEvaluation: () -> Unit,
     onSaveSentence: (String, String, String, String) -> Unit,
     onOpenInterview: () -> Unit,
-    onOpenRoleplay: () -> Unit
+    onOpenRoleplay: () -> Unit,
+    onOpenAiCompanion: () -> Unit = {},
+    onOpenBossChallenge: () -> Unit = {}
 ) {
+    var selectedMode by remember { mutableStateOf(SpeakingMode.REPEAT_AFTER_ME) }
     var selectedFilter by remember { mutableStateOf("all") }
+    var timedRunning by remember { mutableStateOf(false) }
+    var timedSeconds by remember { mutableIntStateOf(30) }
 
-    val prompts = remember(state.lessons, state.savedSentences, selectedFilter) {
-        when (selectedFilter) {
-            "saved" -> state.savedSentences.map {
+    LaunchedEffect(timedRunning, selectedMode) {
+        while (timedRunning && timedSeconds > 0 && selectedMode == SpeakingMode.TIMED_CHALLENGE) {
+            delay(1_000L)
+            timedSeconds -= 1
+        }
+        if (timedSeconds == 0) {
+            timedRunning = false
+        }
+    }
+
+    val prompts = remember(state.lessons, state.interviewQuestions, state.savedSentences, selectedMode, selectedFilter) {
+        when (selectedMode) {
+            SpeakingMode.DAILY_CONVERSATION -> state.lessons
+                .filter { it.trackId == LearningTrack.DAILY_CONVERSATION.id || it.trackId == LearningTrack.BASICS.id }
+                .map { SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation) }
+            SpeakingMode.PRONUNCIATION_DRILL -> soundClarityDrills
+            SpeakingMode.INTERVIEW_ANSWERS -> state.interviewQuestions.take(20).map {
+                SpeakingPromptItem(it.question.take(36), it.exampleAnswer, it.hindiExplanation, it.gujaratiExplanation)
+            }
+            SpeakingMode.WORKPLACE_ENGLISH -> state.lessons
+                .filter { it.trackId == LearningTrack.WORKPLACE.id || it.trackId == LearningTrack.CUSTOMER_SALES.id }
+                .map { SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation) }
+            SpeakingMode.FREE_SPEAKING -> listOf(
                 SpeakingPromptItem(
-                    title = it.sourceLabel.ifBlank { "Saved" },
-                    english = it.englishText,
-                    hindi = it.hindiNote.ifBlank { "सहेजा गया वाक्य" },
-                    gujarati = it.gujaratiNote.ifBlank { "સાચવેલું વાક્ય" }
+                    title = "Free Speaking Topic",
+                    english = "",
+                    hindi = "अपनी पसंद के विषय पर 2-3 स्पष्ट अंग्रेजी वाक्य बोलें या टाइप करें।",
+                    gujarati = "તમારા પસંદગીના વિષય પર 2-3 સ્પષ્ટ અંગ્રેજી વાક્યો બોલો અથવા ટાઈપ કરો."
                 )
-            }
-            "all" -> state.lessons.map {
-                SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
-            }
-            else -> state.lessons.filter { it.trackId == selectedFilter }.map {
-                SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+            )
+            SpeakingMode.REPEAT_AFTER_ME, SpeakingMode.LISTENING_SPEAKING, SpeakingMode.TIMED_CHALLENGE -> {
+                when (selectedFilter) {
+                    "saved" -> state.savedSentences.map {
+                        SpeakingPromptItem(
+                            title = it.sourceLabel.ifBlank { "Saved" },
+                            english = it.englishText,
+                            hindi = it.hindiNote.ifBlank { "सहेजा गया वाक्य" },
+                            gujarati = it.gujaratiNote.ifBlank { "સાચવેલું વાક્ય" }
+                        )
+                    }
+                    "all" -> state.lessons.map {
+                        SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+                    }
+                    else -> state.lessons.filter { it.trackId == selectedFilter }.map {
+                        SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+                    }
+                }
             }
         }
     }
 
-    var selectedIndex by remember(selectedFilter) { mutableIntStateOf(0) }
+    var selectedIndex by remember(selectedMode, selectedFilter) { mutableIntStateOf(0) }
     var typedInput by remember { mutableStateOf("") }
     var savedNote by remember { mutableStateOf(false) }
 
@@ -122,94 +199,204 @@ fun SpeakingPracticeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text(
-                text = "Speaking Studio",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Listen, speak aloud, see word-by-word matches, and build natural rhythm.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Speaking Studio",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "8 speaking practice modes with live voice waveform & word-level clarity feedback.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
-        // Quick navigation into Interview Simulator & Workplace Roleplay
+        // Practice Hub Shortcuts (Interview Sim, Roleplay, AI Coach Chat, Boss Challenges)
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onOpenInterview,
-                    modifier = Modifier.weight(1f).testTag("speak_open_interview"),
-                    shape = RoundedCornerShape(14.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Filled.WorkOutline, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Interview Sim")
+                    OutlinedButton(
+                        onClick = onOpenInterview,
+                        modifier = Modifier.weight(1f).testTag("speak_open_interview"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Filled.WorkOutline, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Interview Sim")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenRoleplay,
+                        modifier = Modifier.weight(1f).testTag("speak_open_roleplay"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Filled.BusinessCenter, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Roleplay")
+                    }
                 }
-                OutlinedButton(
-                    onClick = onOpenRoleplay,
-                    modifier = Modifier.weight(1f).testTag("speak_open_roleplay"),
-                    shape = RoundedCornerShape(14.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Filled.BusinessCenter, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Roleplay")
+                    OutlinedButton(
+                        onClick = onOpenAiCompanion,
+                        modifier = Modifier.weight(1f).testTag("speak_open_ai"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ElectricViolet)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("AI Coach Chat")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenBossChallenge,
+                        modifier = Modifier.weight(1f).testTag("speak_open_boss"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = AmberTertiary)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Boss Rounds")
+                    }
                 }
             }
         }
 
-        // Track filter chips
+        // 8 Speaking Arena Modes
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterChip(
-                        selected = selectedFilter == "all",
-                        onClick = {
-                            selectedFilter = "all"
-                            typedInput = ""
-                            savedNote = false
-                            onResetSpeech()
-                            onClearEvaluation()
-                        },
-                        label = { Text("All (${state.lessons.size})") }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Choose Speaking Mode",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(SpeakingMode.entries, key = { it.id }) { mode ->
+                        FilterChip(
+                            selected = selectedMode == mode,
+                            onClick = {
+                                selectedMode = mode
+                                typedInput = ""
+                                savedNote = false
+                                timedRunning = false
+                                timedSeconds = 30
+                                onResetSpeech()
+                                onClearEvaluation()
+                            },
+                            label = { Text(mode.title) },
+                            modifier = Modifier.testTag("speaking_mode_${mode.id}")
+                        )
+                    }
                 }
-                if (state.savedSentences.isNotEmpty()) {
+                Text(
+                    text = selectedMode.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Timed Speaking Challenge countdown card
+        if (selectedMode == SpeakingMode.TIMED_CHALLENGE) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = AmberContainer.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, AmberTertiary.copy(alpha = 0.4f))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Filled.Timer, contentDescription = null, tint = AmberTertiary)
+                                Text(
+                                    text = "30s Timed Speaking: ${timedSeconds}s left",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = OnAmberContainer
+                                )
+                            }
+                            OutlinedButton(onClick = {
+                                if (timedSeconds == 0) timedSeconds = 30
+                                timedRunning = !timedRunning
+                            }) {
+                                Text(if (timedRunning) "Pause" else "Start 30s")
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { timedSeconds / 30f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                        )
+                    }
+                }
+            }
+        }
+
+        // Track filters for Repeat/Listen/Timed modes
+        if (selectedMode == SpeakingMode.REPEAT_AFTER_ME ||
+            selectedMode == SpeakingMode.LISTENING_SPEAKING ||
+            selectedMode == SpeakingMode.TIMED_CHALLENGE
+        ) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         FilterChip(
-                            selected = selectedFilter == "saved",
+                            selected = selectedFilter == "all",
                             onClick = {
-                                selectedFilter = "saved"
+                                selectedFilter = "all"
                                 typedInput = ""
                                 savedNote = false
                                 onResetSpeech()
                                 onClearEvaluation()
                             },
-                            label = { Text("Saved (${state.savedSentences.size})") }
+                            label = { Text("All (${state.lessons.size})") }
                         )
                     }
-                }
-                items(LearningTrack.entries, key = { it.id }) { track ->
-                    FilterChip(
-                        selected = selectedFilter == track.id,
-                        onClick = {
-                            selectedFilter = track.id
-                            typedInput = ""
-                            savedNote = false
-                            onResetSpeech()
-                            onClearEvaluation()
-                        },
-                        label = { Text(track.title) }
-                    )
+                    if (state.savedSentences.isNotEmpty()) {
+                        item {
+                            FilterChip(
+                                selected = selectedFilter == "saved",
+                                onClick = {
+                                    selectedFilter = "saved"
+                                    typedInput = ""
+                                    savedNote = false
+                                    onResetSpeech()
+                                    onClearEvaluation()
+                                },
+                                label = { Text("Saved (${state.savedSentences.size})") }
+                            )
+                        }
+                    }
+                    items(LearningTrack.entries, key = { it.id }) { track ->
+                        FilterChip(
+                            selected = selectedFilter == track.id,
+                            onClick = {
+                                selectedFilter = track.id
+                                typedInput = ""
+                                savedNote = false
+                                onResetSpeech()
+                                onClearEvaluation()
+                            },
+                            label = { Text(track.title) }
+                        )
+                    }
                 }
             }
         }
 
         // Sentence selector chips
-        if (prompts.isNotEmpty()) {
+        if (prompts.size > 1) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     itemsIndexed(prompts) { idx, item ->
@@ -222,7 +409,7 @@ fun SpeakingPracticeScreen(
                                 onResetSpeech()
                                 onClearEvaluation()
                             },
-                            label = { Text("${idx + 1}. ${item.title.take(18)}") }
+                            label = { Text("${idx + 1}. ${item.title.take(20)}") }
                         )
                     }
                 }
@@ -247,24 +434,41 @@ fun SpeakingPracticeScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.secondary
                             )
-                            IconButton(onClick = {
-                                onSaveSentence(
-                                    currentPrompt.english,
-                                    "Speaking Studio",
-                                    currentPrompt.hindi,
-                                    currentPrompt.gujarati
-                                )
-                                savedNote = true
-                            }) {
-                                Icon(Icons.Filled.BookmarkAdd, contentDescription = "Save sentence")
+                            if (currentPrompt.english.isNotBlank()) {
+                                IconButton(onClick = {
+                                    onSaveSentence(
+                                        currentPrompt.english,
+                                        "Speaking Studio",
+                                        currentPrompt.hindi,
+                                        currentPrompt.gujarati
+                                    )
+                                    savedNote = true
+                                }) {
+                                    Icon(Icons.Filled.BookmarkAdd, contentDescription = "Save sentence")
+                                }
                             }
                         }
 
-                        Text(
-                            text = "\"${currentPrompt.english}\"",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        if (selectedMode == SpeakingMode.FREE_SPEAKING) {
+                            Text(
+                                text = "Introduce yourself, describe your workday, or explain a recent project in 2-3 clear English sentences.",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Text(
+                                text = "\"${currentPrompt.english}\"",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            AudioPlaybackBar(
+                                textToSpeak = currentPrompt.english,
+                                defaultRate = if (selectedMode == SpeakingMode.LISTENING_SPEAKING) 0.75f else state.settings.speechSpeed,
+                                isSpeaking = isTtsSpeaking,
+                                onSpeak = onSpeakText,
+                                onStop = onStopAudio
+                            )
+                        }
 
                         if (savedNote) {
                             Text(
@@ -273,14 +477,6 @@ fun SpeakingPracticeScreen(
                                 color = SuccessGreen
                             )
                         }
-
-                        AudioPlaybackBar(
-                            textToSpeak = currentPrompt.english,
-                            defaultRate = state.settings.speechSpeed,
-                            isSpeaking = isTtsSpeaking,
-                            onSpeak = onSpeakText,
-                            onStop = onStopAudio
-                        )
 
                         BilingualMeaningCard(
                             language = state.settings.nativeLanguage,
@@ -300,9 +496,13 @@ fun SpeakingPracticeScreen(
                     onStartListening = onStartListening,
                     onStopListening = onStopListening,
                     onSubmitAnswer = { spoken ->
+                        timedRunning = false
                         onEvaluateSpeaking(currentPrompt.english, spoken)
                     },
-                    submitLabel = "Compare & Save Practice"
+                    submitLabel = "Compare & Save Practice (+25 XP)",
+                    rmsLevel = rmsLevel,
+                    reducedMotion = state.settings.reducedMotion,
+                    soundFeedbackEnabled = state.settings.soundEffectsEnabled
                 )
             }
         }
@@ -340,65 +540,102 @@ fun SpeakingPracticeScreen(
                                 Text("Repeat")
                             }
                         }
-                        Text(
-                            text = "Matched ${lastComparison.matchedWordsCount} of ${lastComparison.totalExpectedWords} words from the target sentence.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (lastComparison != null) {
-                            val expectedTokens = remember(lastComparison) {
-                                lastComparison.expected
-                                    .lowercase()
-                                    .replace(Regex("[^a-z0-9'\\s]"), " ")
-                                    .split(Regex("\\s+"))
-                                    .filter { it.isNotBlank() }
-                                    .distinct()
-                            }
-                            val missingSet = remember(lastComparison) {
-                                lastComparison.missingWords.map { it.lowercase() }.toSet()
-                            }
-                            val matchedWords = remember(expectedTokens, missingSet) {
-                                expectedTokens.filter { it !in missingSet }
-                            }
-                            if (matchedWords.isNotEmpty() || lastComparison.missingWords.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    matchedWords.forEach { w ->
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = SuccessGreen.copy(alpha = 0.2f)
-                                        ) {
-                                            Text(
-                                                text = "✓ $w",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                            )
-                                        }
+                        if (lastComparison.totalExpectedWords > 0) {
+                            Text(
+                                text = "Matched ${lastComparison.matchedWordsCount} of ${lastComparison.totalExpectedWords} words from the target sentence.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        val expectedTokens = remember(lastComparison) {
+                            lastComparison.expected
+                                .lowercase()
+                                .replace(Regex("[^a-z0-9'\\s]"), " ")
+                                .split(Regex("\\s+"))
+                                .filter { it.isNotBlank() }
+                                .distinct()
+                        }
+                        val missingSet = remember(lastComparison) {
+                            lastComparison.missingWords.map { it.lowercase() }.toSet()
+                        }
+                        val matchedWords = remember(expectedTokens, missingSet) {
+                            expectedTokens.filter { it !in missingSet }
+                        }
+                        if (matchedWords.isNotEmpty() || lastComparison.missingWords.isNotEmpty() || lastComparison.extraWords.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                matchedWords.forEach { w ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = SuccessGreen.copy(alpha = 0.2f)
+                                    ) {
+                                        Text(
+                                            text = "✓ $w",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
                                     }
-                                    lastComparison.missingWords.forEach { w ->
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = AmberTertiary.copy(alpha = 0.22f)
-                                        ) {
-                                            Text(
-                                                text = "○ $w",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                            )
-                                        }
+                                }
+                                lastComparison.missingWords.forEach { w ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = AmberTertiary.copy(alpha = 0.22f)
+                                    ) {
+                                        Text(
+                                            text = "○ $w",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                lastComparison.extraWords.take(4).forEach { w ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = ElectricViolet.copy(alpha = 0.16f)
+                                    ) {
+                                        Text(
+                                            text = "+ $w",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
                                     }
                                 }
                             }
                         }
+
+                        if (lastComparison.grammarTip.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface
+                            ) {
+                                Text(
+                                    text = "Clarity Tip: ${lastComparison.grammarTip}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                        }
+                        if (lastComparison.naturalAlternative.isNotBlank()) {
+                            Text(
+                                text = "Natural alternative: \"${lastComparison.naturalAlternative}\"",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
                         lastComparison.suggestions.forEach { tip ->
                             Text("• $tip", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Text(
-                            text = "Note: Comparison checks recognized words only and does not grade regional accent.",
+                            text = "Note: Comparison checks recognized words only and never grades regional accent.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -424,7 +661,7 @@ fun SpeakingPracticeScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Speech Privacy: Microphone activates only when you tap it. Raw voice recordings are never stored on your device or sent to third-party AI without explicit consent.",
+                        text = "Speech Privacy: Microphone activates only when you tap it. Raw voice recordings are never stored on your device or sent to AI without explicit consent.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

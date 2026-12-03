@@ -1,16 +1,25 @@
 package com.example
 
+import com.example.data.BossChallengeData
 import com.example.data.GrammarAndChallengeSeedData
 import com.example.data.InterviewSeedData
 import com.example.data.LessonSeedData
 import com.example.data.VocabularySeedPart1
 import com.example.data.VocabularySeedPart2
+import com.example.database.VocabularyEntity
 import com.example.domain.EvaluationEngine
+import com.example.domain.GamificationEngine
+import com.example.domain.LearningIntelligence
 import com.example.models.InterviewCategory
+import com.example.models.LearningObjective
 import com.example.models.LearningTrack
+import com.example.models.PracticeActivityType
+import com.example.models.ProficiencyLevel
+import com.example.models.ProgressSummary
 import com.example.models.VocabCategory
 import com.example.utilities.DateUtils
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,10 +60,17 @@ class SpeakReadyDomainTest {
         val challengeDays = GrammarAndChallengeSeedData.getChallengeDays()
         assertEquals(30, challengeDays.size)
         assertTrue(GrammarAndChallengeSeedData.getRoleplayScenarios().size >= 7)
+
+        val bosses = BossChallengeData.getAllBossChallenges()
+        assertEquals(5, bosses.size)
+        bosses.forEach { boss ->
+            assertTrue(boss.questions.any { it.type == "quiz" })
+            assertTrue(boss.questions.any { it.type == "speak" })
+        }
     }
 
     @Test
-    fun `speaking comparison calculates accurate word overlap`() {
+    fun `speaking comparison calculates accurate word overlap and grammar tips`() {
         val perfect = EvaluationEngine.compareSpokenSentence(
             expected = "Good morning, how is your day going?",
             spoken = "good morning how is your day going"
@@ -70,6 +86,13 @@ class SpeakReadyDomainTest {
         assertEquals(6, partial.totalExpectedWords)
         assertEquals(50, partial.wordOverlapPercent)
         assertTrue(partial.missingWords.contains("please"))
+
+        val tipCheck = EvaluationEngine.compareSpokenSentence(
+            expected = "I am Priya from Surat",
+            spoken = "Myself Priya from Surat"
+        )
+        assertTrue(tipCheck.grammarTip.contains("I am"))
+        assertTrue(tipCheck.naturalAlternative.contains("I am Priya"))
     }
 
     @Test
@@ -89,9 +112,9 @@ class SpeakReadyDomainTest {
     }
 
     @Test
-    fun `streak calculation computes current and longest streaks accurately`() {
-        val now = 1_764_700_000_000L // fixed anchor
-        val keys = setOf(
+    fun `streak calculation and Rest-Day Shield work accurately`() {
+        val now = 1_764_700_000_000L
+        val strictKeys = setOf(
             DateUtils.dayKeyDaysAgo(0, now),
             DateUtils.dayKeyDaysAgo(1, now),
             DateUtils.dayKeyDaysAgo(2, now),
@@ -100,8 +123,104 @@ class SpeakReadyDomainTest {
             DateUtils.dayKeyDaysAgo(7, now),
             DateUtils.dayKeyDaysAgo(8, now)
         )
-        val (current, longest) = DateUtils.computeStreaks(keys, now)
+        val (current, longest) = DateUtils.computeStreaks(strictKeys, now)
         assertEquals(3, current)
         assertEquals(4, longest)
+
+        // Single 1-day gap protected by Rest-Day Shield
+        val singleGapKeys = setOf(
+            DateUtils.dayKeyDaysAgo(0, now),
+            DateUtils.dayKeyDaysAgo(2, now),
+            DateUtils.dayKeyDaysAgo(3, now)
+        )
+        val shielded = DateUtils.computeFlexibleStreak(singleGapKeys, restDayRecoveryEnabled = true, nowMillis = now)
+        assertEquals(3, shielded.currentStreakDays)
+        assertTrue(shielded.restDayShieldUsed)
+        assertFalse(shielded.restDayShieldAvailable)
+
+        // Strict mode breaks at the 1-day gap
+        val unshielded = DateUtils.computeFlexibleStreak(singleGapKeys, restDayRecoveryEnabled = false, nowMillis = now)
+        assertEquals(1, unshielded.currentStreakDays)
+        assertFalse(unshielded.restDayShieldUsed)
+    }
+
+    @Test
+    fun `SM-2 spaced repetition expands intervals on recall and resets on miss`() {
+        val now = 1_764_700_000_000L
+        val word = VocabularyEntity(
+            id = "v1",
+            word = "collaborate",
+            phonetic = "/kəˈlæbəreɪt/",
+            partOfSpeech = "Verb",
+            meaning = "Work together",
+            hindiTranslation = "सहयोग करना",
+            gujaratiTranslation = "સહયોગ કરવો",
+            exampleSentence = "We collaborate daily.",
+            synonyms = "cooperate",
+            relatedWords = "teamwork",
+            categoryId = VocabCategory.OFFICE.id
+        )
+
+        val step1 = LearningIntelligence.computeNextSm2(word, knewIt = true, nowMillis = now)
+        assertEquals(1, step1.repetitionCount)
+        assertEquals(1, step1.intervalDays)
+        assertTrue(step1.learned)
+
+        val afterStep1 = word.copy(
+            isLearned = step1.learned,
+            repetitionCount = step1.repetitionCount,
+            intervalDays = step1.intervalDays,
+            easeFactor = step1.easeFactor,
+            nextReviewAt = step1.nextReviewAt
+        )
+        val step2 = LearningIntelligence.computeNextSm2(afterStep1, knewIt = true, nowMillis = now)
+        assertEquals(2, step2.repetitionCount)
+        assertEquals(6, step2.intervalDays)
+
+        val reset = LearningIntelligence.computeNextSm2(afterStep1, knewIt = false, nowMillis = now)
+        assertEquals(0, reset.repetitionCount)
+        assertEquals(1, reset.intervalDays)
+        assertFalse(reset.learned)
+    }
+
+    @Test
+    fun `gamification engine computes levels, caps, and adaptive recommendations`() {
+        val lvl1 = GamificationEngine.computeLevelInfo(0)
+        assertEquals(1, lvl1.levelIndex)
+        assertEquals(100, lvl1.nextLevelXp)
+
+        val lvl3 = GamificationEngine.computeLevelInfo(300)
+        assertEquals(3, lvl3.levelIndex)
+        assertTrue(lvl3.progressFraction in 0f..1f)
+
+        assertTrue(GamificationEngine.dailyCapFor(PracticeActivityType.AI_COMPANION) == 15)
+
+        val rec = LearningIntelligence.recommendNextActivity(
+            objective = LearningObjective.INTERVIEWS,
+            proficiency = ProficiencyLevel.INTERMEDIATE,
+            lessons = LessonSeedData.getAllLessons().take(5),
+            vocab = VocabularySeedPart1.getWords().take(10),
+            grammarLessons = GrammarAndChallengeSeedData.getGrammarLessons(),
+            quizResults = emptyList(),
+            practiceLogs = emptyList(),
+            interviewQuestions = InterviewSeedData.getAllQuestions().take(5),
+            bossResults = emptyList(),
+            todayKey = "2026-12-03"
+        )
+        assertEquals("speak", rec.targetType)
+
+        val unlockable = GamificationEngine.evaluateUnlockableAchievementIds(
+            existingAchievements = GamificationEngine.seedAchievements(),
+            progress = ProgressSummary(totalLessonsCompleted = 1, totalVocabularyLearned = 16),
+            grammarLessons = emptyList(),
+            challengeDays = emptyList(),
+            bossResults = emptyList(),
+            aiTurnCount = 1,
+            totalXp = 520
+        )
+        assertTrue("first_lesson" in unlockable)
+        assertTrue("vocab_15" in unlockable)
+        assertTrue("ai_starter" in unlockable)
+        assertTrue("xp_500" in unlockable)
     }
 }

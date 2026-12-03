@@ -1,0 +1,1379 @@
+# SPEAKREADY 3.0 — NEXT-GENERATION GAMIFIED ENGLISH LEARNING PLATFORM
+
+## COMPLETE EXISTING APPLICATION AUDIT, PREMIUM UI/UX REDESIGN, GAMIFICATION ENGINE, AI SPEAKING COACH AND AUTOMATED PRODUCTION ENHANCEMENT
+
+Act as an elite product engineering team:
+
+- Principal Android Architect
+- Senior Kotlin Engineer
+- Jetpack Compose Expert
+- Senior Product Designer
+- Gen Z UX Specialist
+- Game UX and Gamification Designer
+- AI Learning Systems Engineer
+- Conversational AI Engineer
+- Speech Recognition Specialist
+- Educational Content Designer
+- Android Performance Engineer
+- Accessibility Specialist
+- AdMob Monetization Engineer
+- Security Engineer
+- QA Automation Engineer
+
+Your mission is to transform the existing SpeakReady application into a premium next-generation English learning and career development platform.
+
+The complete existing application source code, resources, configurations, and project files are available in the current working environment.
+
+Work directly with the existing application.
+
+DO NOT create a separate unrelated project.
+
+DO NOT discard existing working implementations.
+
+DO NOT replace actual features with decorative mockups.
+
+DO NOT stop after writing an audit report.
+
+Inspect, understand, modify, improve, test, and validate the existing application.
+
+The ultimate objective is to create an application that feels as polished and interactive as a premium gaming application while providing genuine educational value.
+
+---
+
+# PART 1 — FIRST: AUDIT THE CURRENT APPLICATION
+
+Before implementing anything, inspect the complete current project.
+
+Read and understand:
+
+- All application source files.
+- All Kotlin files.
+- All Compose screens.
+- Navigation.
+- ViewModels.
+- Database entities.
+- DAOs.
+- Repositories.
+- DataStore.
+- Speech recognition.
+- Text-to-speech.
+- Advertisement implementation.
+- Consent configuration.
+- Notifications.
+- Firebase integrations.
+- Gradle dependencies.
+- Manifest permissions.
+- Resource files.
+- Icons.
+- Animations.
+- Themes.
+- Localization.
+- Testing infrastructure.
+- Release configuration.
+
+Do not rely on previous descriptions or assumed functionality.
+
+Verify what is actually implemented.
+
+## Create an internal implementation audit
+
+For every major feature, classify it as:
+
+1. Fully implemented and tested.
+2. Implemented but needs improvement.
+3. Partially implemented.
+4. UI exists but functionality is missing.
+5. Not implemented.
+6. Broken or unsafe.
+
+Inspect the actual code behind every important UI element.
+
+Specifically verify:
+
+- Buttons perform real actions.
+- Navigation works.
+- Progress is persistent.
+- Scores are calculated from real results.
+- Lessons contain meaningful content.
+- Speaking functionality is real.
+- Advertisements use correct configurations.
+- Database migrations are safe.
+- No critical errors are hidden.
+
+Prepare a prioritized fix list.
+
+After this audit, continue directly to implementation.
+
+---
+
+# PART 2 — NEW PRODUCT IDENTITY
+
+Application name:
+
+SpeakReady
+
+New positioning:
+
+THE PERSONAL ENGLISH SPEAKING AND CAREER GROWTH COMPANION.
+
+Tagline:
+
+Learn. Speak. Play. Improve.
+
+The product combines:
+
+- English learning.
+- Gamified education.
+- Speaking practice.
+- Real-life conversations.
+- Interview preparation.
+- Career communication.
+- Personal development.
+- Optional AI-powered learning.
+
+The application should feel welcoming, modern, intelligent, rewarding and easy to understand.
+
+The design must appeal to Gen Z while remaining comfortable for millennials, Gen X, older adults, beginners and future generations.
+
+Do not design exclusively for one generation.
+
+Build an adaptable product experience that works for different ages, experience levels, visual preferences and digital-literacy levels.
+
+---
+
+# PART 3 — PREMIUM DESIGN SYSTEM 3.0
+
+Redesign the entire existing interface.
+
+Use modern Jetpack Compose and Material 3 Expressive design principles where compatible with the current project.
+
+## Visual direction
+
+Create a distinctive visual identity.
+
+Design references:
+
+- Modern premium learning applications.
+- Interactive game dashboards.
+- Modern AI products.
+- High-quality productivity applications.
+- Contemporary mobile interfaces.
+- Duolingo-style playful engagement without copying its brand or UI.
+
+## Suggested visual palette
+
+Primary:
+Deep Indigo / Midnight Navy.
+
+Accent:
+Electric Violet.
+
+Secondary Accent:
+Fresh Mint.
+
+Highlight:
+Soft Coral.
+
+Background:
+Clean Off-White.
+
+Dark Background:
+Rich Midnight.
+
+Use a disciplined colour system.
+
+Do not use excessive neon colours everywhere.
+
+Use accent colours strategically.
+
+## Typography
+
+Implement a complete typography system.
+
+Use:
+- Strong but readable headings.
+- Clean body text.
+- Clear supporting text.
+- Readable educational content.
+- Proper text hierarchy.
+- Dynamic font scaling.
+
+## UI components
+
+Redesign all reusable components:
+
+- Buttons.
+- Cards.
+- Navigation.
+- Progress bars.
+- Learning tiles.
+- Quiz options.
+- Speaking controls.
+- Dialogs.
+- Bottom sheets.
+- Badges.
+- Avatar components.
+- Achievement cards.
+- Statistics cards.
+- Timers.
+- Progress rings.
+- Loading states.
+
+## Modern interaction design
+
+Implement:
+
+- Smooth transitions.
+- Subtle motion.
+- Animated progress changes.
+- Success celebrations.
+- Meaningful haptic feedback.
+- Button feedback.
+- Card interactions.
+- Progress animations.
+- Confetti on meaningful milestones.
+- Friendly character animations.
+
+Keep animation performance high.
+
+Avoid constant animation, unnecessary motion and distracting effects.
+
+Respect system reduced-motion preferences.
+
+## Light and dark experience
+
+Implement:
+
+- Premium light mode.
+- Premium dark mode.
+- System theme.
+- Persistent theme preference.
+- Consistent contrast.
+
+Offer tasteful accent customization without compromising readability.
+
+---
+
+# PART 4 — ADAPTIVE MULTI-GENERATION EXPERIENCE
+
+This is a core design requirement.
+
+The application should not assume that all users understand modern gaming interfaces.
+
+Build an intuitive experience.
+
+## Simple onboarding
+
+Explain features in plain language.
+
+Use:
+- Simple words.
+- Familiar icons.
+- Clear labels.
+- Short instructions.
+- Visible navigation.
+- Consistent actions.
+
+Never hide essential functions behind complicated gestures.
+
+## Optional learning styles
+
+Offer three UI experience preferences:
+
+1. Minimal Mode:
+   Clean, distraction-free learning interface.
+
+2. Focus Mode:
+   Focus on a single learning activity.
+
+3. Play Mode:
+   More visual rewards, missions, animated achievements and gamification.
+
+These modes must not change the quality or accessibility of learning.
+
+## Accessibility
+
+Implement:
+
+- Minimum 48dp touch targets.
+- TalkBack support.
+- Screen-reader descriptions.
+- High-contrast support.
+- Font scaling.
+- Suitable text reflow.
+- Accessible colour combinations.
+- Reduced-motion behaviour.
+- Clear error messages.
+- Accessible audio controls.
+- Proper focus handling.
+
+Use large-screen adaptive navigation and layouts.
+
+Support small phones, large phones, foldables and tablets where practical.
+
+---
+
+# PART 5 — COMPLETE NEW NAVIGATION EXPERIENCE
+
+Evaluate the current navigation and improve it while preserving useful existing destinations.
+
+Recommended main navigation:
+
+1. Home
+2. Journey
+3. Practice
+4. Progress
+5. Profile
+
+Each tab must have a clear purpose.
+
+## Home
+
+Daily learning hub.
+
+## Journey
+
+Structured learning path and courses.
+
+## Practice
+
+Speaking, listening, conversation and interviews.
+
+## Progress
+
+XP, achievements, statistics and skill development.
+
+## Profile
+
+Personalization, avatar and preferences.
+
+Do not overcrowd navigation.
+
+Use clear labels and consistent icons.
+
+---
+
+# PART 6 — NEW GAMIFICATION ENGINE
+
+This is one of the most important new features.
+
+Create a reusable gamification system shared across the entire app.
+
+It should be a real functional system, not just UI decoration.
+
+## 6.1 XP SYSTEM
+
+Create experience points.
+
+Users earn XP through meaningful learning activities:
+
+- Completing lessons.
+- Passing quizzes.
+- Completing speaking exercises.
+- Completing vocabulary revision.
+- Completing daily missions.
+- Practising interviews.
+- Completing learning milestones.
+
+Example initial rewards:
+
+| Activity | Example XP |
+|---|---:|
+| Daily vocabulary | 10 |
+| Short lesson | 15 |
+| Grammar quiz | 20 |
+| Speaking session | 25 |
+| Interview practice | 35 |
+| Daily mission completion | Bonus XP |
+
+Use configurable reward rules.
+
+Do not award unlimited points for repeating the same trivial action.
+
+Prevent duplicate rewards and basic score manipulation.
+
+## 6.2 LEVEL SYSTEM
+
+Create progressive levels.
+
+Example:
+
+- Beginner Explorer.
+- English Starter.
+- Confident Learner.
+- Conversation Builder.
+- Speaking Champion.
+- Professional Communicator.
+- Interview Master.
+- Fluent Communicator.
+
+Each level should have a defined XP threshold.
+
+Display:
+
+- Current level.
+- Total XP.
+- Next level target.
+- Progress bar.
+- Level-up animation.
+
+Never describe a user as fluent merely because they have reached a game level.
+
+Language mastery and game progression must be separate measurements.
+
+## 6.3 ACHIEVEMENT SYSTEM
+
+Build original achievements.
+
+Examples:
+
+- First Lesson Completed.
+- First Conversation.
+- Vocabulary Collector.
+- Seven-Day Practice.
+- Grammar Champion.
+- Speaking Explorer.
+- Interview Ready.
+- Perfect Quiz.
+- 100 Words Learned.
+- 100 Speaking Exercises.
+
+Create attractive badges.
+
+Persist achievement unlocks.
+
+Prevent duplicate unlocking.
+
+## 6.4 STREAK SYSTEM
+
+Build flexible streak tracking.
+
+Features:
+
+- Daily learning streak.
+- Weekly streak.
+- Longest streak.
+- Streak calendar.
+- Milestone celebrations.
+- Optional reminder.
+
+Do not punish users excessively for missing a day.
+
+Add an optional rest-day or streak-recovery mechanism.
+
+Never use guilt-based messages.
+
+## 6.5 DAILY QUEST SYSTEM
+
+Create a dynamic daily quest board.
+
+Example:
+
+QUEST 1:
+Complete one English lesson.
+
+QUEST 2:
+Learn five new words.
+
+QUEST 3:
+Complete one speaking exercise.
+
+QUEST 4:
+Answer an interview question.
+
+Each completed quest generates XP.
+
+Daily quests must adapt to the user's current ability and learning preferences.
+
+Do not generate impossible or repetitive challenges.
+
+## 6.6 WEEKLY CHALLENGES
+
+Introduce weekly missions.
+
+Examples:
+
+- Learn 30 new words.
+- Complete five speaking sessions.
+- Finish three grammar lessons.
+- Complete two interview simulations.
+
+Show progress and clear rewards.
+
+## 6.7 LEARNING MAP
+
+Build a game-inspired learning journey.
+
+Visualize:
+
+- Chapters.
+- Lessons.
+- Skill checkpoints.
+- Completed stages.
+- Upcoming lessons.
+- Optional challenges.
+- Mastery milestones.
+
+Users should understand where they are and what they should learn next.
+
+Avoid confusing visual maps and unnecessary scrolling.
+
+## 6.8 BOSS CHALLENGES
+
+Create special learning assessments.
+
+Examples:
+
+- Everyday English Boss.
+- Grammar Challenge Boss.
+- Speaking Confidence Challenge.
+- Interview Challenge.
+- Workplace Communication Challenge.
+
+Each challenge should test real skills using multiple exercise types.
+
+Provide detailed feedback and skill recommendations.
+
+## 6.9 AVATAR SYSTEM
+
+Create an optional personalized learning avatar.
+
+Allow users to:
+
+- Select avatar appearance.
+- Change accessories.
+- Unlock outfits.
+- Unlock backgrounds.
+- Select visual themes.
+
+Use earned milestones and learning achievements for cosmetic progression.
+
+Do not lock educational content behind cosmetic purchases.
+
+Do not use random paid loot boxes.
+
+---
+
+# PART 7 — SMART PERSONALIZED LEARNING ENGINE
+
+Do not give every user the exact same learning sequence.
+
+Create a personalized recommendation engine.
+
+Inputs:
+
+- Initial English level.
+- Learning objective.
+- Preferred language.
+- Quiz results.
+- Speaking performance.
+- Difficult vocabulary.
+- Completed lessons.
+- Learning consistency.
+
+Use these inputs to recommend the next lesson.
+
+## Adaptive difficulty
+
+If a user repeatedly answers correctly:
+
+- Introduce slightly harder questions.
+- Increase sentence complexity.
+- Add new vocabulary.
+
+If a user struggles:
+
+- Explain the concept again.
+- Offer simpler examples.
+- Provide additional practice.
+- Recommend revision.
+
+Do not change difficulty randomly.
+
+Make progression understandable.
+
+## Personalized daily path
+
+On opening the app, display:
+
+"Your next best learning activity."
+
+Offer one clear primary action.
+
+Example:
+
+- Revise yesterday's words.
+- Practise a difficult sentence.
+- Complete your next lesson.
+- Answer an interview question.
+
+---
+
+# PART 8 — EVIDENCE-INFORMED LEARNING ENGINE
+
+Make learning scientifically informed.
+
+Implement:
+
+### Spaced repetition
+
+Review vocabulary at gradually increasing intervals based on user performance.
+
+### Active recall
+
+Ask users to remember meanings and sentences rather than only reading explanations.
+
+### Retrieval practice
+
+Repeat important questions in meaningful contexts.
+
+### Interleaved practice
+
+Mix vocabulary, grammar, listening and speaking where appropriate.
+
+### Immediate feedback
+
+Explain why an answer is correct or incorrect.
+
+### Mastery tracking
+
+Track repeated successful performance over time.
+
+Do not equate XP with language mastery.
+
+Use actual assessment results.
+
+Build a maintainable learning content system.
+
+Reuse the existing educational content where it is accurate and useful.
+
+Create original additional content only where gaps exist.
+
+Avoid duplicated lessons, placeholder questions and generic filler.
+
+---
+
+# PART 9 — ADVANCED SPEAKING ARENA
+
+Transform speaking practice into a premium learning experience.
+
+## Speaking dashboard
+
+Display:
+
+- Daily speaking goal.
+- Completed exercises.
+- Speaking history.
+- Current recommended activity.
+- Practice difficulty.
+
+## Speaking modes
+
+1. Repeat After Me.
+2. Daily Conversations.
+3. Free Speaking.
+4. Pronunciation Practice.
+5. Interview Answers.
+6. Workplace English.
+7. Listening and Speaking.
+8. Timed Speaking Challenge.
+
+## Interactive practice screen
+
+Create:
+
+- Large microphone control.
+- Listening waveform.
+- Recording state.
+- Recognized text.
+- Reference sentence.
+- Text-to-speech playback.
+- Playback speed.
+- Repeat.
+- Stop.
+- Submit.
+- Retry.
+
+## Feedback
+
+Provide:
+
+- Recognized text.
+- Missing words.
+- Extra words.
+- Sentence differences.
+- Grammar improvements.
+- Alternative natural expressions.
+
+Keep transcription similarity separate from actual pronunciation assessment.
+
+If an authentic pronunciation-analysis engine is not available, do not fabricate pronunciation scores.
+
+Support speech-recognition unavailability and permission denial.
+
+Provide manual typing fallback.
+
+Do not permanently save raw voice recordings by default.
+
+---
+
+# PART 10 — AI CONVERSATION COMPANION
+
+Build an optional AI-powered English practice assistant.
+
+Give it a friendly and encouraging personality.
+
+The AI assistant should feel like a patient English coach.
+
+Users can practise:
+
+- Everyday conversation.
+- Professional English.
+- Interview scenarios.
+- Workplace communication.
+- Travel situations.
+- Customer interactions.
+
+## AI response format
+
+When correcting a user, display:
+
+1. What the user said.
+2. Corrected sentence.
+3. Why the correction is better.
+4. Hindi explanation.
+5. Gujarati explanation.
+6. Alternative natural expressions.
+7. Follow-up conversation question.
+
+## Personalization
+
+Allow users to choose:
+
+- Friendly conversation.
+- Professional coaching.
+- Interview practice.
+- Beginner teaching.
+- Advanced conversation.
+
+Use an optional Gemini backend through a secure supported integration such as Firebase AI Logic.
+
+Requirements:
+
+- No embedded private API secrets.
+- User consent before external processing of transcripts.
+- Minimal data transfer.
+- Request limits.
+- Daily usage limits.
+- Error handling.
+- Offline fallback.
+- Cost monitoring.
+- No unnecessary AI calls.
+
+Do not fake AI responses.
+
+If AI credentials are missing, the core app must remain fully useful.
+
+---
+
+# PART 11 — CAREER AND INTERVIEW GAME MODE
+
+Build a dedicated career preparation journey.
+
+Create:
+
+### Career paths
+
+- Fresher.
+- Customer Support.
+- Sales Executive.
+- IT Professional.
+- Business Communication.
+- Management.
+- General HR.
+
+### Interview rounds
+
+Round 1: Introduction.
+
+Round 2: Basic HR questions.
+
+Round 3: Communication skills.
+
+Round 4: Situational questions.
+
+Round 5: Professional conversation.
+
+### Interview results
+
+Display:
+
+- Relevance.
+- Answer completeness.
+- Grammar feedback.
+- Vocabulary.
+- Structure.
+- Clarity.
+
+Give meaningful improvement suggestions.
+
+Use deterministic scoring for known objective criteria.
+
+Use semantic AI assessment only when properly integrated.
+
+Never guarantee selection or job placement.
+
+---
+
+# PART 12 — SOCIAL AND FRIENDLY COMPETITION
+
+Design a future-ready social learning module.
+
+Potential features:
+
+- Optional friend challenges.
+- Private learning groups.
+- Weekly team missions.
+- Shared achievements.
+- Opt-in leaderboards.
+- Personal learning milestones.
+
+Rules:
+
+- User privacy by default.
+- Anonymous display options.
+- No forced social registration.
+- No pay-to-win rankings.
+- No fake leaderboard entries.
+- No unmoderated public chat.
+- No exposure of personal speech recordings.
+- Proper block/report functionality if public interactions are added.
+
+Keep social functionality optional.
+
+Do not make a social backend mandatory for the first release.
+
+---
+
+# PART 13 — MICRO-ENGAGEMENT AND USER RETENTION
+
+Create a healthy engagement system.
+
+Use:
+
+- Daily learning goals.
+- Meaningful progress.
+- Optional streaks.
+- Small achievements.
+- Weekly missions.
+- Personalized recommendations.
+- Milestone celebrations.
+- New lesson availability.
+- Learning reminders.
+
+Provide optional reminders with configurable times.
+
+Allow users to pause reminders.
+
+Avoid notifications that pressure users.
+
+Do not use deceptive countdowns, guilt, false scarcity, forced interactions, punishment loops or manipulative dark patterns.
+
+Avoid endless scrolling.
+
+Make it easy for users to finish a session and leave.
+
+Prioritize sustainable learning habits and genuine skill development.
+
+---
+
+# PART 14 — CONTENT AND LOCALIZATION
+
+Keep the application multilingual.
+
+Initial languages:
+
+- English.
+- Hindi.
+- Gujarati.
+
+Support:
+- Correct translations.
+- Natural language.
+- Consistent terminology.
+- Appropriate sentence examples.
+- Proper localization resources.
+
+Avoid machine-translated content being displayed without quality checks.
+
+For educational explanations, use simple language.
+
+Provide:
+- English sentence.
+- Hindi transliteration where useful.
+- Hindi meaning.
+- Gujarati meaning.
+- Pronunciation support.
+
+Design localization so additional languages can be added without rewriting screens.
+
+---
+
+# PART 15 — PREMIUM PROGRESS AND ANALYTICS
+
+Create a sophisticated progress experience.
+
+Show:
+
+- XP.
+- Level.
+- Total learning sessions.
+- Lessons completed.
+- Words mastered.
+- Speaking sessions.
+- Interview sessions.
+- Weekly learning activity.
+- Skill mastery.
+- Current streak.
+- Achievements.
+- Learning consistency.
+
+Use clear charts and progress indicators.
+
+Distinguish:
+
+1. Game progress.
+2. Actual English proficiency.
+3. Practice consistency.
+
+Never use fabricated performance results.
+
+Allow users to view previous sessions.
+
+Provide simple explanations for each statistic.
+
+---
+
+# PART 16 — PREMIUM PROFILE AND PERSONALIZATION
+
+Create a personalized profile.
+
+Include:
+
+- Avatar.
+- Learning level.
+- Current XP.
+- Level progress.
+- Achievements.
+- Favourite lessons.
+- Saved vocabulary.
+- Learning preferences.
+- Daily goal.
+- Learning history.
+
+Settings:
+
+- Light/Dark mode.
+- Accent preference.
+- Text size.
+- Interface language.
+- Speaking language.
+- Audio settings.
+- Reminder settings.
+- Notification control.
+- Reduced motion.
+- Simplicity preferences.
+- Privacy controls.
+- Data deletion.
+
+Do not require mandatory account creation for core functionality.
+
+---
+
+# PART 17 — NEXT-GENERATION HOME DASHBOARD
+
+Create an exceptional home experience.
+
+The first screen should communicate:
+
+- What is today's learning goal?
+- What should the user practise next?
+- What has improved?
+- What achievement can be earned?
+
+Recommended layout:
+
+TOP:
+Personal greeting, avatar, level and streak.
+
+HERO:
+One large "Continue Your Journey" card.
+
+DAILY QUESTS:
+Three to four manageable learning missions.
+
+SPEAKING:
+A prominent speaking challenge.
+
+LEARNING PATH:
+Current chapter and next lesson.
+
+DAILY WORD:
+New vocabulary and audio.
+
+PROGRESS:
+XP, mastery and weekly progress.
+
+ACHIEVEMENTS:
+Recent unlocks.
+
+Avoid putting every available feature on the home screen.
+
+Use progressive disclosure to keep it clean.
+
+---
+
+# PART 18 — ADVERTISEMENTS AND BUSINESS MODEL
+
+Preserve and improve the existing Google AdMob integration.
+
+Use the current compatible official Google Mobile Ads SDK.
+
+Implement:
+
+- Banner advertisements in appropriate browsing areas.
+- Clearly labelled native advertisements.
+- Voluntary rewarded advertisements.
+- Carefully placed interstitial advertisements.
+
+Never display advertisements:
+
+- During speaking.
+- During an active exercise.
+- During quizzes.
+- During interview recording.
+- On top of controls.
+- On app startup.
+- On exit.
+- At the beginning of a lesson.
+- In a misleading position.
+
+Respect AdMob and Google Play policies.
+
+Use official test IDs in development.
+
+Use separately configured production IDs in release.
+
+Do not use ads as a requirement for completing core education.
+
+Use User Messaging Platform as required by region.
+
+Check `canRequestAds()` before requesting ads.
+
+Initialize GMA Next-Gen correctly and on a background thread.
+
+If production configuration is incomplete, disable affected placements safely.
+
+Do not claim that advertisements are earning money until real production data confirms it.
+
+---
+
+# PART 19 — TECHNICAL ARCHITECTURE AND RELIABILITY
+
+Preserve and improve the existing native Android implementation.
+
+Preferred technologies where compatible:
+
+- Kotlin.
+- Jetpack Compose.
+- Material 3 Expressive.
+- ViewModel.
+- StateFlow.
+- Coroutines.
+- Room.
+- DataStore.
+- WorkManager.
+- Android SpeechRecognizer.
+- Android TextToSpeech.
+- Firebase AI Logic, optionally.
+- Google Mobile Ads.
+
+## Engineering standards
+
+Implement:
+
+- Clear separation of concerns.
+- Single source of truth.
+- Lifecycle-aware UI state.
+- Proper repository boundaries.
+- Versioned database migrations.
+- Safe background work.
+- Proper dependency management.
+- Error and loading states.
+- Unit-testable business logic.
+- Modular reusable UI components.
+
+Use the domain layer only where it improves maintainability.
+
+Do not add unnecessary libraries.
+
+Do not perform unnecessary API requests.
+
+Keep core learning functionality available offline.
+
+---
+
+# PART 20 — ACCESSIBILITY AND UNIVERSAL DESIGN
+
+The application must work for different abilities, ages and preferences.
+
+Support:
+
+- Larger font sizes.
+- Proper text reflow.
+- Accessible touch targets.
+- TalkBack.
+- Screen-reader labels.
+- Reduced motion.
+- High contrast.
+- Keyboard navigation.
+- Clear navigation.
+- Simple UI mode.
+
+Never rely on colour alone to communicate correctness.
+
+Never require users to understand unfamiliar gaming terminology to complete lessons.
+
+Gamification should be optional and understandable.
+
+---
+
+# PART 21 — PERFORMANCE, SECURITY AND PRIVACY
+
+Optimize:
+
+- App startup.
+- Compose recomposition.
+- Database queries.
+- Images.
+- Animations.
+- Audio playback.
+- Memory.
+- Background processing.
+
+Ensure the app works smoothly on lower-end Android phones.
+
+Security:
+
+- No exposed credentials.
+- No unnecessary permissions.
+- No unnecessary user-data collection.
+- Secure external communication.
+- Proper permission handling.
+- Clear data deletion.
+- Transparent AI processing.
+- Correct third-party SDK disclosures.
+
+Do not store sensitive user speech data without a clearly justified feature and explicit consent.
+
+Do not collect unnecessary personal information.
+
+---
+
+# PART 22 — AUTOMATED QUALITY ASSURANCE
+
+Run complete validation after implementation.
+
+Test:
+
+1. Fresh application installation.
+2. Onboarding.
+3. Navigation.
+4. Theme switching.
+5. Lesson completion.
+6. XP calculations.
+7. Level progression.
+8. Daily quest rewards.
+9. Achievement unlocking.
+10. Streak tracking.
+11. Vocabulary revision.
+12. Grammar quizzes.
+13. Speaking permissions.
+14. Speech recognition.
+15. Speech failure fallback.
+16. Text-to-speech.
+17. Interview practice.
+18. AI fallback.
+19. Local database persistence.
+20. Database migration.
+21. Offline operation.
+22. Advertisement test mode.
+23. Consent handling.
+24. Notifications.
+25. Large font sizes.
+26. Small-screen layouts.
+27. Application restart.
+28. Error handling.
+
+Also test:
+- Low-memory conditions.
+- Background/foreground transitions.
+- Audio interruptions.
+- Network loss.
+- Rapid navigation.
+- Repeated button interactions.
+
+Fix all critical issues.
+
+Do not report unexecuted tests as successful.
+
+---
+
+# PART 23 — IMPLEMENTATION ROADMAP
+
+Work autonomously in the following order.
+
+## PRIORITY 0 — REPAIR
+
+- Audit all current functionality.
+- Fix critical code defects.
+- Improve database safety.
+- Fix broken navigation.
+- Resolve permission problems.
+- Fix advertisement configuration.
+- Resolve runtime issues.
+
+## PRIORITY 1 — VISUAL TRANSFORMATION
+
+- New design system.
+- Premium home screen.
+- New navigation.
+- Learning journey design.
+- Speaking arena.
+- Progress dashboard.
+- Profile redesign.
+- Dark and light themes.
+- Animations and interactions.
+
+## PRIORITY 2 — GAMIFICATION
+
+- XP engine.
+- Level engine.
+- Achievement system.
+- Streak system.
+- Daily quests.
+- Weekly missions.
+- Skill map.
+- Boss challenges.
+- Avatar customization.
+
+## PRIORITY 3 — LEARNING INTELLIGENCE
+
+- Personalized learning path.
+- Spaced repetition.
+- Adaptive difficulty.
+- Advanced speaking practice.
+- Conversation scenarios.
+- Interview simulator.
+- Vocabulary and grammar improvement.
+
+## PRIORITY 4 — ADVANCED PRODUCT FEATURES
+
+- Optional Gemini assistant.
+- Friendly AI coach.
+- Personal recommendations.
+- Optional friend challenges.
+- Notifications.
+- Learning analytics.
+
+## PRIORITY 5 — FINAL QUALITY
+
+- Accessibility.
+- Performance.
+- Security.
+- Advertisement compliance.
+- Unit tests.
+- UI tests.
+- Release build.
+- Play Store readiness.
+
+Do not implement future social or cloud functionality at the expense of a reliable offline learning experience.
+
+---
+
+# PART 24 — FINAL QUALITY GATES
+
+Before declaring the application complete, verify:
+
+- No critical application crash.
+- No broken main navigation.
+- No dead primary buttons.
+- No fake scores.
+- No fabricated progress.
+- No duplicate XP rewards.
+- No destructive database migration.
+- No fake AI responses.
+- No misleading pronunciation scores.
+- No accidental advertisement clicks.
+- No forced advertisements during learning.
+- No exposed credentials.
+- No fake user-generated activity.
+- No unverified production configuration.
+
+The application should be suitable for internal testing and subsequent closed testing.
+
+Production publication must not be declared complete until all required account configurations, legal declarations, signing and review steps are verified.
+
+---
+
+# PART 25 — FINAL DELIVERY REPORT
+
+Produce a detailed report showing:
+
+1. Features already present before this implementation.
+2. Features improved.
+3. New features added.
+4. Features still incomplete.
+5. Files and modules changed.
+6. UI/UX screens redesigned.
+7. Gamification functionality.
+8. Learning-engine improvements.
+9. Database changes.
+10. AI integration status.
+11. Advertisement configuration.
+12. Performance improvements.
+13. Security and privacy improvements.
+14. Build results.
+15. Test results.
+16. Remaining manual setup.
+17. Production release blockers.
+
+For every critical item, state its verified implementation evidence.
+
+Clearly distinguish completed work from planned work.
+
+Do not claim that an external account, API, billing setup or production service is configured unless it is actually configured and tested.
+
+# FINAL EXECUTION COMMAND
+
+Start with a full audit of the existing application currently available in your working environment.
+
+Identify what is already implemented and what is missing.
+
+Then automatically implement the improvements in the priority order described above.
+
+Preserve all useful existing features.
+
+Redesign the interface into a premium, modern and memorable experience.
+
+Build the actual functioning features, not just the screens.
+
+Make every important interaction work.
+
+Run tests, fix defects and validate the final application.
+
+Do not stop after the initial analysis or after changing only the home screen.
+
+Complete as much of the implementation as the available environment supports.
+
+**THE FINAL VISION: SpeakReady must become a premium, next-generation, gamified English-speaking and career growth application that is exciting for Gen Z, comfortable for every generation, genuinely educational, highly engaging, accessible, reliable and ready to grow into a global product.**

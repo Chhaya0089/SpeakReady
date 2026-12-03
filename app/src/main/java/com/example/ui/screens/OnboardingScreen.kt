@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +64,7 @@ import com.example.R
 import com.example.models.AppLanguage
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
+import com.example.models.UiExperienceMode
 
 @Composable
 fun OnboardingScreen(
@@ -73,7 +74,8 @@ fun OnboardingScreen(
         proficiency: ProficiencyLevel,
         objective: LearningObjective,
         dailyGoalMinutes: Int,
-        reminderEnabled: Boolean
+        reminderEnabled: Boolean,
+        uiExperienceMode: UiExperienceMode
     ) -> Unit
 ) {
     val context = LocalContext.current
@@ -84,6 +86,7 @@ fun OnboardingScreen(
     var objective by remember { mutableStateOf(LearningObjective.EVERYDAY) }
     var dailyMinutes by remember { mutableIntStateOf(10) }
     var reminderEnabled by remember { mutableStateOf(false) }
+    var uiMode by remember { mutableStateOf(UiExperienceMode.PLAY) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -148,8 +151,8 @@ fun OnboardingScreen(
                             contentDescription = "SpeakReady English speaking illustration",
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(210.dp)
-                                .clip(RoundedCornerShape(20.dp)),
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(22.dp)),
                             contentScale = ContentScale.Crop
                         )
                         Text(
@@ -158,7 +161,7 @@ fun OnboardingScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Build confident spoken English, everyday workplace clarity, and job interview readiness in just 10 minutes a day.",
+                            text = "Learn, Speak, Play & Improve in 10 practical minutes a day—built for everyday English, workplace confidence, and job interviews.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -171,7 +174,7 @@ fun OnboardingScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("onboarding_name_input"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(16.dp)
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +187,7 @@ fun OnboardingScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "No login or account needed. Works offline on your phone.",
+                                text = "No login needed. Core lessons & speech tools work offline on your device.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -198,7 +201,7 @@ fun OnboardingScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Lesson explanations and translations will highlight your preferred language.",
+                            text = "Explanations and translations will highlight your chosen language.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -220,14 +223,14 @@ fun OnboardingScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "We tailor recommended modules to match your current comfort level.",
+                            text = "We tailor recommendations and difficulty smoothly to your comfort level.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         val descriptions = mapOf(
                             ProficiencyLevel.BEGINNER to "Starting with greetings, daily sentences, and basic grammar.",
                             ProficiencyLevel.INTERMEDIATE to "Comfortable with basics; ready for workplace & interviews.",
-                            ProficiencyLevel.ADVANCED to "Focused on presentations, negotiations, and polish."
+                            ProficiencyLevel.ADVANCED to "Focused on presentations, negotiations, and executive clarity."
                         )
                         ProficiencyLevel.entries.forEach { level ->
                             SelectionOptionCard(
@@ -247,7 +250,7 @@ fun OnboardingScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "You still get full access to every track anytime.",
+                            text = "Every track remains free and unlocked anytime.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -264,12 +267,12 @@ fun OnboardingScreen(
 
                     4 -> {
                         Text(
-                            text = "Choose your daily target",
+                            text = "Choose daily target & style",
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Short, steady daily practice beats long irregular sessions.",
+                            text = "Pick how many minutes per day feels realistic, plus the style you enjoy most.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -288,6 +291,22 @@ fun OnboardingScreen(
                                 testTag = "target_${mins}m"
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Choose your interface style (switchable anytime)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        UiExperienceMode.entries.forEach { mode ->
+                            SelectionOptionCard(
+                                title = mode.label,
+                                subtitle = mode.subtitle,
+                                selected = uiMode == mode,
+                                onClick = { uiMode = mode },
+                                testTag = "uimode_${mode.name}"
+                            )
+                        }
                     }
 
                     5 -> {
@@ -297,7 +316,7 @@ fun OnboardingScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Get one gentle evening nudge at 8:00 PM to protect your daily streak. No spam notifications.",
+                            text = "Get one gentle evening nudge at 8:00 PM. Includes 1 weekly Rest-Day Shield so missing one busy day never breaks your momentum.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -329,7 +348,7 @@ fun OnboardingScreen(
                                             style = MaterialTheme.typography.titleMedium
                                         )
                                         Text(
-                                            text = "You can change or disable this anytime in Settings.",
+                                            text = "You can adjust or disable this anytime in Settings.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -374,7 +393,8 @@ fun OnboardingScreen(
                                 proficiency,
                                 objective,
                                 dailyMinutes,
-                                false
+                                false,
+                                uiMode
                             )
                         },
                         modifier = Modifier
@@ -397,7 +417,8 @@ fun OnboardingScreen(
                                 proficiency,
                                 objective,
                                 dailyMinutes,
-                                reminderEnabled
+                                reminderEnabled,
+                                uiMode
                             )
                         }
                     },

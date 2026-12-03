@@ -1,6 +1,7 @@
 package com.example.database
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "lessons")
@@ -45,7 +46,11 @@ data class VocabularyEntity(
     val isFavorite: Boolean = false,
     val isLearned: Boolean = false,
     val difficultyScore: Int = 0,
-    val lastReviewedAt: Long? = null
+    val lastReviewedAt: Long? = null,
+    val nextReviewAt: Long = 0L,
+    val repetitionCount: Int = 0,
+    val intervalDays: Int = 1,
+    val easeFactor: Float = 2.5f
 )
 
 @Entity(tableName = "saved_sentences")
@@ -141,5 +146,55 @@ data class QuizResultEntity(
     val correctCount: Int,
     val scorePercent: Int,
     val dateKey: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "xp_events",
+    indices = [Index(value = ["sourceKey"], unique = true)]
+)
+data class XpEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sourceKey: String,
+    val activityType: String,
+    val xpAmount: Int,
+    val dateKey: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "achievements")
+data class AchievementEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String,
+    val badgeCategory: String,
+    val xpReward: Int,
+    val isUnlocked: Boolean = false,
+    val unlockedAt: Long? = null
+)
+
+@Entity(tableName = "boss_results")
+data class BossResultEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val bossId: String,
+    val title: String,
+    val scorePercent: Int,
+    val passed: Boolean,
+    val feedback: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "ai_conversation_turns")
+data class AiConversationTurnEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val persona: String,
+    val scenario: String,
+    val userText: String,
+    val correctedSentence: String,
+    val whyBetter: String,
+    val hindiExplanation: String,
+    val gujaratiExplanation: String,
+    val alternatives: String,
+    val followUpQuestion: String,
     val createdAt: Long = System.currentTimeMillis()
 )

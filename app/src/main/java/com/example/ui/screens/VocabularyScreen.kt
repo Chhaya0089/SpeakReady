@@ -54,12 +54,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdManager
 import com.example.ads.SpeakReadyBannerAd
 import com.example.database.VocabularyEntity
+import com.example.domain.LearningIntelligence
 import com.example.models.VocabCategory
 import com.example.ui.MainDashboardState
+import com.example.ui.theme.FreshMint
+import com.example.ui.theme.SuccessGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,8 +83,19 @@ fun VocabularyScreen(
     var revisionBoostUnlocked by remember { mutableStateOf(false) }
     var adFeedback by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = revisionMode) {
-        revisionMode = false
+    BackHandler {
+        if (revisionMode) {
+            revisionMode = false
+        } else {
+            onBack()
+        }
+    }
+
+    val posCounts = remember(state.vocabulary) {
+        LearningIntelligence.partOfSpeechCounts(state.vocabulary)
+    }
+    val cefrBreakdown = remember(state.vocabulary) {
+        LearningIntelligence.cefrTierBreakdown(state.vocabulary)
     }
 
     val words = remember(state.vocabulary, selectedFilter, searchQuery) {
@@ -145,7 +160,7 @@ fun VocabularyScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (revisionBoostUnlocked) "Boosted Revision Deck" else "Smart Revision Deck",
+                        text = if (revisionBoostUnlocked) "Boosted SM-2 Deck" else "SM-2 Smart Revision",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -197,7 +212,11 @@ fun VocabularyScreen(
                                     }
                                 }
                             }
-                            Text(currentWord.phonetic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = "${currentWord.phonetic} • Reps: ${currentWord.repetitionCount} • Interval: ${currentWord.intervalDays}d",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
 
                             if (!showAnswer) {
                                 OutlinedButton(
@@ -238,7 +257,7 @@ fun VocabularyScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("I Know This")
+                            Text("I Know This (+10 XP)")
                         }
                     }
                 }
@@ -275,6 +294,90 @@ fun VocabularyScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // SM-2 Vocabulary Mastery & CEFR Overview Card
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "${state.progress.totalVocabularyLearned} / ${state.vocabulary.size} mastered",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "${state.progress.dueSpacedRepetitionCount} cards due for SM-2 spaced review",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                Button(onClick = {
+                                    revisionMode = true
+                                    revisionIdx = 0
+                                    showAnswer = false
+                                }) {
+                                    Text("Revise")
+                                }
+                            }
+
+                            if (cefrBreakdown.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    cefrBreakdown.forEach { tier ->
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Text(tier.tier, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = FreshMint)
+                                                Text("${tier.learnedCount}/${tier.count}", style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (posCounts.isNotEmpty()) {
+                                val maxPos = posCounts.maxOf { it.second }.coerceAtLeast(1)
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    posCounts.take(4).forEach { (pos, count) ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(pos, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(74.dp))
+                                            LinearProgressIndicator(
+                                                progress = { count.toFloat() / maxPos.toFloat() },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(6.dp)
+                                                    .clip(RoundedCornerShape(3.dp)),
+                                                color = FreshMint
+                                            )
+                                            Text("$count", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     OutlinedTextField(
                         value = searchQuery,
@@ -328,7 +431,7 @@ fun VocabularyScreen(
                 }
 
                 item {
-                    SpeakReadyBannerAd()
+                    SpeakReadyBannerAd(uiMode = state.settings.uiExperienceMode)
                 }
 
                 if (words.isEmpty()) {
@@ -383,8 +486,13 @@ fun VocabularyScreen(
                                             style = MaterialTheme.typography.titleMedium,
                                             color = MaterialTheme.colorScheme.primary
                                         )
+                                        val intervalTag = if (word.lastReviewedAt != null) {
+                                            " • Next in ${word.intervalDays}d"
+                                        } else {
+                                            ""
+                                        }
                                         Text(
-                                            text = "${word.partOfSpeech} • ${word.categoryId.replaceFirstChar { it.uppercase() }}",
+                                            text = "${word.partOfSpeech} • ${word.categoryId.replaceFirstChar { it.uppercase() }}$intervalTag",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

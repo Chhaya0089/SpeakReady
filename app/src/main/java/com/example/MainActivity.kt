@@ -57,9 +57,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.ads.AdManager
+import com.example.ai.configureAppCheck
 import com.example.localization.AppLocalizations
 import com.example.navigation.SpeakReadyRoute
 import com.example.ui.SpeakReadyViewModel
+import com.example.ui.screens.AiCompanionScreen
+import com.example.ui.screens.AvatarStudioScreen
+import com.example.ui.screens.BossChallengeScreen
 import com.example.ui.screens.Challenge30DayScreen
 import com.example.ui.screens.GrammarScreen
 import com.example.ui.screens.HomeScreen
@@ -79,6 +83,7 @@ import com.example.ui.theme.SpeakReadyTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
 
         setContent {
@@ -87,6 +92,7 @@ class MainActivity : ComponentActivity() {
 
             SpeakReadyTheme(
                 themeMode = state.settings.themeMode,
+                accentTheme = state.settings.accentTheme,
                 textSize = state.settings.textSize
             ) {
                 SpeakReadyAppRoot(viewModel = viewModel)
@@ -108,8 +114,11 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isTtsSpeaking by viewModel.ttsController.isSpeaking.collectAsStateWithLifecycle()
     val speechState by viewModel.speechController.state.collectAsStateWithLifecycle()
+    val rmsLevel by viewModel.speechController.rmsLevel.collectAsStateWithLifecycle()
     val lastSpeakingResult by viewModel.lastSpeakingResult.collectAsStateWithLifecycle()
     val lastInterviewEval by viewModel.lastInterviewEvaluation.collectAsStateWithLifecycle()
+    val aiUiState by viewModel.aiUiState.collectAsStateWithLifecycle()
+    val celebrationBanner by viewModel.celebrationBanner.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     LaunchedEffect(state.isSettingsLoaded, state.settings.onboardingCompleted) {
@@ -141,8 +150,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
 
     if (!state.settings.onboardingCompleted) {
         OnboardingScreen(
-            onFinishOnboarding = { name, lang, level, obj, mins, reminder ->
-                viewModel.completeOnboarding(name, lang, level, obj, mins, reminder)
+            onFinishOnboarding = { name, lang, level, obj, mins, reminder, uiMode ->
+                viewModel.completeOnboarding(name, lang, level, obj, mins, reminder, uiMode)
             }
         )
         return
@@ -239,13 +248,19 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                         composable<SpeakReadyRoute.Home> {
                             HomeScreen(
                                 state = state,
+                                celebrationBanner = celebrationBanner,
+                                onDismissCelebration = { viewModel.dismissCelebrationBanner() },
                                 onContinueLesson = { id -> navController.navigate(SpeakReadyRoute.LessonDetail(id)) },
                                 onOpenSpeakTab = { navigateToTab(SpeakReadyRoute.Speak) },
+                                onOpenLearnTab = { navigateToTab(SpeakReadyRoute.Learn) },
                                 onOpenInterview = { navController.navigate(SpeakReadyRoute.Interview) },
                                 onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
                                 onOpenChallenge = { navController.navigate(SpeakReadyRoute.Challenge30Day) },
                                 onOpenVocabulary = { navController.navigate(SpeakReadyRoute.Vocabulary) },
                                 onOpenGrammar = { navController.navigate(SpeakReadyRoute.Grammar) },
+                                onOpenAiCompanion = { navController.navigate(SpeakReadyRoute.AiCompanion) },
+                                onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) },
+                                onOpenAvatarStudio = { navController.navigate(SpeakReadyRoute.AvatarStudio) },
                                 onSpeakText = { text -> viewModel.speakText(text) },
                                 onToggleFavoriteWord = { word -> viewModel.toggleWordFavorite(word) }
                             )
@@ -259,7 +274,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenGrammar = { navController.navigate(SpeakReadyRoute.Grammar) },
                                 onOpenInterview = { navController.navigate(SpeakReadyRoute.Interview) },
                                 onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
-                                onOpenChallenge = { navController.navigate(SpeakReadyRoute.Challenge30Day) }
+                                onOpenChallenge = { navController.navigate(SpeakReadyRoute.Challenge30Day) },
+                                onOpenBossChallenge = { bossId -> navController.navigate(SpeakReadyRoute.BossChallenge(bossId)) }
                             )
                         }
 
@@ -270,6 +286,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 speechState = speechState,
                                 speechAvailable = viewModel.speechController.isAvailable,
                                 lastComparison = lastSpeakingResult,
+                                rmsLevel = rmsLevel,
                                 onSpeakText = { text, rate -> viewModel.speakText(text, rate) },
                                 onStopAudio = { viewModel.stopSpeakingAudio() },
                                 onStartListening = { viewModel.startSpeechRecognition() },
@@ -279,7 +296,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onClearEvaluation = { viewModel.clearSpeakingEvaluation() },
                                 onSaveSentence = { en, src, hi, gu -> viewModel.saveCustomSentence(en, src, hi, gu) },
                                 onOpenInterview = { navController.navigate(SpeakReadyRoute.Interview) },
-                                onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) }
+                                onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
+                                onOpenAiCompanion = { navController.navigate(SpeakReadyRoute.AiCompanion) },
+                                onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) }
                             )
                         }
 
@@ -291,6 +310,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                             ProfileScreen(
                                 state = state,
                                 onOpenSettings = { navController.navigate(SpeakReadyRoute.Settings) },
+                                onOpenAvatarStudio = { navController.navigate(SpeakReadyRoute.AvatarStudio) },
+                                onSetUiExperienceMode = { mode -> viewModel.setUiExperienceMode(mode) },
                                 onOpenInfo = { section -> navController.navigate(SpeakReadyRoute.InfoPage(section)) },
                                 onSpeakText = { text -> viewModel.speakText(text) },
                                 onDeleteSavedSentence = { id -> viewModel.deleteSavedSentence(id) }
@@ -306,6 +327,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 isTtsSpeaking = isTtsSpeaking,
                                 speechState = speechState,
                                 speechAvailable = viewModel.speechController.isAvailable,
+                                rmsLevel = rmsLevel,
                                 onBack = { navController.popBackStack() },
                                 onSpeakText = { text, rate -> viewModel.speakText(text, rate) },
                                 onStopAudio = { viewModel.stopSpeakingAudio() },
@@ -344,6 +366,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 speechState = speechState,
                                 speechAvailable = viewModel.speechController.isAvailable,
                                 lastEvaluation = lastInterviewEval,
+                                rmsLevel = rmsLevel,
                                 onBack = { navController.popBackStack() },
                                 onSpeakText = { text, rate -> viewModel.speakText(text, rate) },
                                 onStopAudio = { viewModel.stopSpeakingAudio() },
@@ -352,7 +375,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onResetSpeech = { viewModel.resetSpeechRecognition() },
                                 onEvaluateAnswer = { q, ans -> viewModel.evaluateInterviewResponse(q, ans) },
                                 onClearEvaluation = { viewModel.clearInterviewEvaluation() },
-                                onUnlockBonusRound = { viewModel.unlockBonusPractice() }
+                                onUnlockBonusRound = { viewModel.unlockBonusPractice() },
+                                onOpenAiCompanion = { navController.navigate(SpeakReadyRoute.AiCompanion) }
                             )
                         }
 
@@ -379,6 +403,51 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                             )
                         }
 
+                        composable<SpeakReadyRoute.AiCompanion> {
+                            AiCompanionScreen(
+                                state = state,
+                                aiUiState = aiUiState,
+                                speechState = speechState,
+                                speechAvailable = viewModel.speechController.isAvailable,
+                                rmsLevel = rmsLevel,
+                                onBack = { navController.popBackStack() },
+                                onSpeakText = { text -> viewModel.speakText(text) },
+                                onStartListening = { viewModel.startSpeechRecognition() },
+                                onStopListening = { viewModel.stopSpeechRecognition() },
+                                onSetAiConsent = { granted -> viewModel.setAiConsent(granted) },
+                                onSendTurn = { msg, persona, scenario ->
+                                    viewModel.askAiCompanion(msg, persona, scenario)
+                                }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.BossChallenge> { entry ->
+                            val args = entry.toRoute<SpeakReadyRoute.BossChallenge>()
+                            BossChallengeScreen(
+                                state = state,
+                                initialBossId = args.bossId,
+                                speechState = speechState,
+                                speechAvailable = viewModel.speechController.isAvailable,
+                                rmsLevel = rmsLevel,
+                                onBack = { navController.popBackStack() },
+                                onSpeakText = { text -> viewModel.speakText(text) },
+                                onStartListening = { viewModel.startSpeechRecognition() },
+                                onStopListening = { viewModel.stopSpeechRecognition() },
+                                onResetSpeech = { viewModel.resetSpeechRecognition() },
+                                onCompleteBoss = { boss, score, passed ->
+                                    viewModel.recordBossChallengeResult(boss, score, passed)
+                                }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.AvatarStudio> {
+                            AvatarStudioScreen(
+                                state = state,
+                                onBack = { navController.popBackStack() },
+                                onSaveAvatar = { cfg -> viewModel.setAvatarConfig(cfg) }
+                            )
+                        }
+
                         composable<SpeakReadyRoute.Settings> {
                             SettingsScreen(
                                 state = state,
@@ -388,6 +457,10 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onSetProficiency = { viewModel.setProficiency(it) },
                                 onSetDailyGoal = { viewModel.setDailyGoal(it) },
                                 onSetThemeMode = { viewModel.setThemeMode(it) },
+                                onSetAccentTheme = { viewModel.setAccentTheme(it) },
+                                onSetUiExperienceMode = { viewModel.setUiExperienceMode(it) },
+                                onSetReducedMotion = { viewModel.setReducedMotion(it) },
+                                onSetRestDayRecovery = { viewModel.setRestDayRecovery(it) },
                                 onSetTextSize = { viewModel.setTextSize(it) },
                                 onSetSpeechSpeed = { viewModel.setSpeechSpeed(it) },
                                 onSetSoundEffects = { viewModel.setSoundEffects(it) },
