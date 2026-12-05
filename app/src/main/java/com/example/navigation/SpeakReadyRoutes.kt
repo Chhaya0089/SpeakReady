@@ -22,4 +22,9 @@ sealed interface SpeakReadyRoute {
     @Serializable data object AvatarStudio : SpeakReadyRoute
     @Serializable data object Settings : SpeakReadyRoute
     @Serializable data class InfoPage(val section: String) : SpeakReadyRoute
+
+    @Serializable data object Reading : SpeakReadyRoute
+    @Serializable data object Writing : SpeakReadyRoute
+    @Serializable data object Listening : SpeakReadyRoute
+    @Serializable data object LanguagePacks : SpeakReadyRoute
 }

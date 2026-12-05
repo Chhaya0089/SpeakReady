@@ -42,17 +42,33 @@ object EvaluationEngine {
         Regex("\\bi\\s+am\\s+having\\s+a\\s+(?:doubt|question)\\b") to "Say 'I have a question' instead of 'I am having a doubt'."
     )
 
+    private fun isCjkOrKana(ch: Char): Boolean {
+        val code = ch.code
+        return code in 0x3040..0x30FF || // Hiragana & Katakana
+            code in 0x4E00..0x9FFF ||    // CJK Unified Ideographs
+            code in 0x3400..0x4DBF ||    // CJK Extension A
+            code in 0xFF66..0xFF9F       // Halfwidth Katakana
+    }
+
     /**
      * Sequence- and multiplicity-aware Longest Common Subsequence (LCS) comparison.
      * Measures recognised-word coverage against the prompt only—never pronunciation, accent, or fluency.
      */
-    fun compareSpokenSentence(expected: String, spoken: String): SpeakingComparisonResult {
-        val cleanExpected = normalizeWords(expected)
-        val cleanSpoken = normalizeWords(spoken)
+    fun compareSpokenSentence(expected: String, spoken: String): SpeakingComparisonResult =
+        compareSpokenSentence(expected = expected, spoken = spoken, bcp47Tag = "en-US")
+
+    fun compareSpokenSentence(
+        expected: String,
+        spoken: String,
+        bcp47Tag: String
+    ): SpeakingComparisonResult {
+        val isEnglish = bcp47Tag.lowercase(Locale.US).startsWith("en")
+        val cleanExpected = normalizeWords(expected, bcp47Tag)
+        val cleanSpoken = normalizeWords(spoken, bcp47Tag)
 
         if (cleanExpected.isEmpty()) {
-            val grammarTip = grammarTipForFreeSpeech(spoken)
-            val naturalAlt = naturalAlternativeFor(spoken)
+            val grammarTip = if (isEnglish) grammarTipForFreeSpeech(spoken) else ""
+            val naturalAlt = if (isEnglish) naturalAlternativeFor(spoken) else ""
             return SpeakingComparisonResult(
                 expected = expected,
                 spoken = spoken,
@@ -67,7 +83,7 @@ object EvaluationEngine {
                 suggestions = if (cleanSpoken.isEmpty()) {
                     listOf("Speak or type a sentence to check recognised words.")
                 } else {
-                    listOf("Captured ${cleanSpoken.size} words in free speaking practice.")
+                    listOf("Captured ${cleanSpoken.size} tokens in free speaking practice.")
                 }
             )
         }
@@ -127,7 +143,6 @@ object EvaluationEngine {
         val missing = missingReversed.asReversed()
         val extra = extraReversed.asReversed()
 
-        // Check multiset overlap to detect if words were spoken out of sequence
         val remainingSpoken = cleanSpoken.groupingBy { it }.eachCount().toMutableMap()
         var unorderedHits = 0
         for (token in cleanExpected) {
@@ -140,8 +155,8 @@ object EvaluationEngine {
         val orderPreserved = unorderedHits <= matchedCount
 
         val percent = ((matchedCount.toFloat() / n.toFloat()) * 100f).toInt().coerceIn(0, 100)
-        val grammarTip = grammarTipForFreeSpeech(spoken)
-        val naturalAlt = naturalAlternativeFor(spoken)
+        val grammarTip = if (isEnglish) grammarTipForFreeSpeech(spoken) else ""
+        val naturalAlt = if (isEnglish) naturalAlternativeFor(spoken) else ""
 
         val suggestions = buildList {
             when {
@@ -211,7 +226,6 @@ object EvaluationEngine {
 
     /**
      * Transparent 5-indicator interview practice feedback rubric.
-     * Shows explicit text evidence from the learner's response rather than opaque punctuation or length formulas.
      */
     fun evaluateInterviewAnswer(
         question: String,
@@ -219,7 +233,7 @@ object EvaluationEngine {
         keyVocabulary: String
     ): InterviewEvaluation {
         val trimmed = answer.trim()
-        val words = normalizeWords(trimmed)
+        val words = normalizeWords(trimmed, "en-US")
         val wordCount = words.size
 
         if (wordCount == 0) {
@@ -241,7 +255,7 @@ object EvaluationEngine {
         val lower = trimmed.lowercase(Locale.US)
         val wordSet = words.toSet()
 
-        val questionTerms = normalizeWords(question)
+        val questionTerms = normalizeWords(question, "en-US")
             .filter { it.length > 3 && it !in questionStopWords }
             .distinct()
         val matchedQuestionTerms = questionTerms.filter { it in wordSet }
@@ -275,7 +289,7 @@ object EvaluationEngine {
             else -> 50
         }
 
-        val vocabTerms = normalizeWords(keyVocabulary).distinct()
+        val vocabTerms = normalizeWords(keyVocabulary, "en-US").distinct()
         val matchedVocab = vocabTerms.filter { it in wordSet }
         val informalHits = words.filter { it in informalWords }.distinct()
         val situationalScore = (
@@ -356,11 +370,45 @@ object EvaluationEngine {
         )
     }
 
-    private fun normalizeWords(text: String): List<String> =
-        text.replace('’', '\'')
-            .lowercase(Locale.US)
-            .replace(Regex("[^a-z0-9'\\s]"), " ")
+    /**
+     * Unicode-aware word/token normalization supporting Latin scripts with accents (es/fr/de),
+     * Devanagari/Gujarati/Arabic combining marks (\p{M}), and Japanese CJK/Kana tokenization.
+     */
+    fun normalizeWords(text: String, bcp47Tag: String = "en-US"): List<String> {
+        val locale = Locale.forLanguageTag(bcp47Tag)
+        val rawTokens = text.replace('’', '\'')
+            .lowercase(locale)
+            .replace(Regex("[^\\p{L}\\p{M}\\p{N}'\\s]"), " ")
             .split(Regex("\\s+"))
             .map { it.trim('\'') }
             .filter { it.isNotBlank() }
+
+        val isJapanese = bcp47Tag.lowercase(Locale.US).startsWith("ja") ||
+            rawTokens.any { token -> token.any(::isCjkOrKana) }
+        if (!isJapanese) return rawTokens
+
+        return buildList {
+            for (token in rawTokens) {
+                if (token.any(::isCjkOrKana)) {
+                    val latinBuffer = StringBuilder()
+                    for (ch in token) {
+                        if (isCjkOrKana(ch)) {
+                            if (latinBuffer.isNotEmpty()) {
+                                add(latinBuffer.toString())
+                                latinBuffer.clear()
+                            }
+                            add(ch.toString())
+                        } else {
+                            latinBuffer.append(ch)
+                        }
+                    }
+                    if (latinBuffer.isNotEmpty()) {
+                        add(latinBuffer.toString())
+                    }
+                } else {
+                    add(token)
+                }
+            }
+        }
+    }
 }

@@ -1,0 +1,1836 @@
+# SPEAKREADY — COMPLETE MULTILINGUAL LANGUAGE LEARNING PLATFORM
+## Full Product Transformation, Android UI/UX Redesign, Google AI Integration, Speech Accuracy, Reading, Writing, Speaking, Gamification and Production-Ready Implementation
+
+You are acting as a Principal Android Engineer, Kotlin Architect, AI/ML Engineer, Speech Technology Engineer, Language Learning Product Designer, QA Engineer and Accessibility Specialist.
+
+Your task is to audit, improve and transform the existing SpeakReady Android application into a high-quality, multilingual language-learning platform.
+
+This is an existing application. Do not rebuild it from scratch, replace its architecture without justification, or remove working features.
+
+Your responsibility is to understand the existing product, identify its actual technical problems, and implement a complete improvement using the current repository as the foundation.
+
+---
+
+# 1. PROJECT INFORMATION AND SOURCE MATERIAL
+
+GitHub repository:
+
+https://github.com/Chhaya0089/SpeakReady.git
+
+Primary branch:
+
+main
+
+Project files supplied by the user:
+
+- speakready-dec-5-2026-1-25-04-pm.zip
+- WhatsApp Video 2026-12-05 at 1.59.35 PM.mp4
+
+The ZIP contains the Android project and existing project documentation. The video shows the current application interface and learning flows.
+
+Before making changes:
+
+1. Inspect the complete ZIP project.
+2. Inspect the GitHub repository and current main branch.
+3. Compare the ZIP snapshot with the latest GitHub source.
+4. Identify differences between both versions.
+5. Use the latest correct repository state as the implementation base.
+6. Preserve any useful work that exists only in the supplied ZIP.
+7. Inspect the screen recording and use it to understand the current user experience.
+8. Read the existing README, project audit, QA report, technical issues, implementation plan, localization documentation and security review.
+9. Inspect every important Kotlin source file and existing test.
+10. Generate a baseline technical report before changing the code.
+
+Do not assume the ZIP and GitHub repository are identical.
+
+Do not overwrite newer repository work with an older ZIP snapshot.
+
+## Existing technical foundation to verify
+
+The supplied project appears to use:
+
+- Native Android development
+- Kotlin
+- Jetpack Compose
+- Material 3
+- Room Database
+- DataStore
+- WorkManager
+- Firebase AI Logic
+- Firebase App Check
+- Android TextToSpeech
+- Android SpeechRecognizer
+- Existing offline-first learning architecture
+
+The application currently includes:
+
+- English lessons
+- Vocabulary
+- Grammar
+- Interview questions
+- Roleplay
+- Speaking exercises
+- Learning plans
+- Progress tracking
+- XP and achievements
+- AI conversation practice
+- Hindi and Gujarati explanations
+- English voice variants
+
+The existing documentation reports approximately:
+
+- 65 English lessons
+- 312 vocabulary entries
+- 52 interview questions
+- 9 grammar topics
+- 7 roleplay scenarios
+- A 30-day learning plan
+- Progress, achievements and speaking features
+
+Verify these numbers against the actual source code and database. Do not blindly trust documentation.
+
+Preserve existing functionality and user data.
+
+---
+
+# 2. PRIMARY PRODUCT VISION
+
+Transform SpeakReady into a global multilingual education application.
+
+A user should be able to select their native language and the language they want to learn.
+
+Examples:
+
+- Hindi → English
+- Gujarati → English
+- English → Japanese
+- Hindi → Spanish
+- Spanish → Japanese
+- English → French
+- English → German
+- Arabic → English
+- Japanese → English
+- Any other language pair supported by the application's verified language capability system
+
+The product should focus on four fundamental learning skills:
+
+1. Reading
+2. Writing
+3. Listening
+4. Speaking
+
+Grammar, vocabulary, pronunciation, translation, sentence construction and conversation should support these four skills.
+
+The application should help absolute beginners and advanced learners.
+
+Use a learning progression similar to:
+
+- Pre-A1
+- A1
+- A2
+- B1
+- B2
+- C1
+- C2
+
+Retain existing English courses and content.
+
+Do not treat changing the app interface language as the same thing as changing the language being learned.
+
+These must be separate concepts:
+
+- Interface language: the language in which the application UI is displayed.
+- Native language: the user's preferred language for explanations.
+- Target language: the language the user wants to learn.
+- Voice locale: the language and regional voice used for speech.
+- Learning proficiency: the user's level in the target language.
+
+A user should be able to change the target language without losing their progress in another language.
+
+Support multiple language-learning profiles and maintain separate progress for each language.
+
+---
+
+# 3. BUILD A PROPER MULTILINGUAL LANGUAGE ARCHITECTURE
+
+This is one of the most important architectural requirements.
+
+The current application must not remain hard-coded around English.
+
+Create a reusable language architecture.
+
+Suggested structure:
+
+LanguageDescriptor
+- languageId
+- displayName
+- nativeName
+- bcp47Tag
+- baseLanguageCode
+- regionCode
+- scriptCode
+- writingDirection
+- availableSpeechRecognition
+- availableOnDeviceSpeechRecognition
+- availableTextToSpeech
+- availableTranslation
+- availableHandwritingRecognition
+- availableAiTutoring
+- availablePronunciationAssessment
+- supportedVoiceVariants
+- supportedLearningLevels
+- downloadableLanguagePack
+- capabilityStatus
+
+Create separate repositories or services for:
+
+- LanguageRepository
+- LanguagePackRepository
+- LearningProfileRepository
+- SpeechProviderRepository
+- TranslationRepository
+- LearningContentRepository
+- ProgressRepository
+
+Use BCP-47 language tags rather than assuming a single English locale.
+
+Examples:
+
+- en-US
+- en-IN
+- en-GB
+- hi-IN
+- gu-IN
+- es-ES
+- es-MX
+- ja-JP
+- fr-FR
+- de-DE
+- ar-SA
+- pt-BR
+- zh-CN
+
+Support language variants where the available provider offers them.
+
+Do not assume every provider supports every locale.
+
+Build a provider capability registry that checks real device and service capabilities.
+
+A feature must only be shown as available when the selected language and device actually support it.
+
+Do not show fake capabilities.
+
+---
+
+# 4. MULTILINGUAL ONBOARDING AND LANGUAGE SELECTION
+
+Improve the onboarding experience.
+
+When a new user opens the application, offer:
+
+1. Choose interface language.
+2. Choose native language.
+3. Choose target language.
+4. Select current proficiency level.
+5. Choose primary learning goal.
+6. Choose daily learning target.
+7. Select preferred speech voice when available.
+
+Learning goals can include:
+
+- Speak confidently
+- Learn reading
+- Improve writing
+- Improve pronunciation
+- Improve listening
+- Prepare for interviews
+- Travel communication
+- Business communication
+- Academic learning
+- Daily conversation
+
+Allow the user to skip optional steps.
+
+Do not force users to create an account.
+
+The application should continue to work offline for downloaded content.
+
+Provide a clear language switcher inside the application.
+
+When a user changes the target language:
+
+- Load the correct language course.
+- Load the appropriate voice options.
+- Update the pronunciation and writing exercises.
+- Update grammar rules.
+- Update vocabulary.
+- Update reading passages.
+- Update translations.
+- Preserve the previous language's progress.
+
+---
+
+# 5. GOOGLE AI AND GOOGLE LANGUAGE TECHNOLOGIES
+
+Research and integrate the most useful Google technologies.
+
+Use official Google documentation.
+
+Do not integrate a service merely because it has a Google name.
+
+Choose the right technology for the exact task.
+
+## A. Firebase AI Logic / Gemini
+
+The project already contains a Firebase AI Logic integration.
+
+Audit and improve the existing implementation rather than unnecessarily creating another AI layer.
+
+The AI tutor should teach the language selected by the user.
+
+For example:
+
+A Hindi-speaking beginner learning Japanese should receive Japanese lessons with Hindi explanations.
+
+A Spanish-speaking user learning English should receive English lessons with Spanish explanations.
+
+The AI tutor should support:
+
+- Multilingual explanations
+- Grammar correction
+- Sentence improvement
+- Vocabulary explanation
+- Conversation practice
+- Roleplay
+- Reading comprehension
+- Writing correction
+- Sentence construction
+- Contextual translation
+- Learning recommendations
+- Personalized difficulty
+- Follow-up questions
+- Mistake analysis
+- Review exercises
+
+Create a reusable AI tutor prompt architecture.
+
+Do not hard-code the AI to English.
+
+The AI response schema should support the selected target language and explanation language.
+
+Suggested structured response:
+
+- originalText
+- correctedText
+- targetLanguage
+- explanationLanguage
+- explanation
+- grammarErrors
+- spellingErrors
+- vocabularySuggestions
+- naturalAlternatives
+- pronunciationGuidance
+- difficultyLevel
+- exerciseSuggestions
+- followUpQuestion
+
+Not every field must be returned for every task.
+
+Use structured output and validate the JSON before displaying it.
+
+Handle:
+
+- Network failures
+- API rate limits
+- Invalid AI output
+- Empty responses
+- Timeouts
+- Unsupported languages
+- Quota exhaustion
+
+Keep AI model names in a central configurable location.
+
+As of the research date, Firebase documentation lists Gemini models that can be used without requiring billing for particular configurations, but availability, limits and model status can change.
+
+Verify the current supported models and exact no-billing eligibility before selecting the production model.
+
+Consider the currently documented no-billing Gemini options, including gemini-4-hydrogen and gemini-3.5-flash-lite, only after verifying their current Android/Firebase availability.
+
+Do not assume that all Gemini models support audio input or audio generation.
+
+Use a model only for capabilities it actually supports.
+
+## B. Google ML Kit Translation
+
+Evaluate Google ML Kit on-device Translation as the preferred translation solution.
+
+Requirements:
+
+- Translate between supported language pairs.
+- Download models only when needed.
+- Cache downloaded translation models.
+- Prefer Wi-Fi for large model downloads.
+- Show model download progress.
+- Show download failure and retry actions.
+- Allow unused models to be removed.
+- Work offline after the required model is downloaded.
+
+Do not use translation as a replacement for professionally reviewed language-learning content.
+
+Show that automated translations may not always capture cultural context or idiomatic meaning.
+
+## C. Google ML Kit Language Identification
+
+Use on-device language identification where appropriate.
+
+Possible uses:
+
+- Detect the language of pasted text.
+- Detect the language of a reading passage.
+- Help select the correct translation direction.
+- Validate user input.
+- Suggest the correct learning language.
+
+Do not confuse text language detection with speech recognition.
+
+The confidence score should be checked before automatically switching languages.
+
+## D. Google ML Kit Digital Ink Recognition
+
+Evaluate Digital Ink Recognition for handwriting practice.
+
+Build a dedicated handwriting mode.
+
+Possible features:
+
+- Draw individual characters.
+- Practice alphabet shapes.
+- Trace characters.
+- Recognize handwritten input.
+- Display the recognized character.
+- Compare against the target character.
+- Repeat a difficult character.
+- Practice writing systems and scripts.
+
+Support the writing systems available through the currently compatible models.
+
+Google documentation describes Digital Ink Recognition for hundreds of languages and multiple writing systems, but verify the current supported model and script list.
+
+This feature must work locally after the required model is available.
+
+Do not claim handwriting recognition for a language until it is tested.
+
+## E. Google Cloud Text-to-Speech
+
+Evaluate Google Cloud Text-to-Speech as an optional high-quality voice provider.
+
+The default should remain a no-mandatory-billing experience.
+
+For Cloud TTS:
+
+- Verify current free usage limits.
+- Verify which voice categories are included.
+- Verify region availability.
+- Verify actual pricing.
+- Do not assume premium, Gemini or Chirp voices are free.
+- Use a secure server-side integration if required.
+- Never embed service-account credentials in the Android app.
+- Never expose private cloud credentials in GitHub.
+- Add a hard usage limit and budget alerts if the user explicitly enables a billable service.
+
+Google Cloud TTS has documented monthly free allowances for certain Standard and WaveNet usage. These are limited allowances, not unlimited free service.
+
+Prefer the local Android TTS engine when a suitable voice is already available.
+
+## F. Google Cloud Speech-to-Text
+
+Evaluate Cloud Speech-to-Text as an optional fallback only.
+
+Google documents a limited monthly free allowance for certain Speech-to-Text usage, followed by charges.
+
+Do not make cloud speech recognition a mandatory requirement.
+
+First try supported on-device recognition.
+
+If cloud recognition is required:
+
+- Make it opt-in.
+- Explain that audio will be sent to a cloud service.
+- Use a secure backend.
+- Verify the current language/model availability.
+- Apply strict rate limits.
+- Add usage monitoring.
+- Set a hard budget limit.
+- Do not expose service credentials inside the Android app.
+
+The core application must still function without paid cloud speech recognition.
+
+## G. Google ML Kit GenAI APIs
+
+Explore relevant ML Kit GenAI capabilities, including:
+
+- Proofreading
+- Rewriting
+- Speech Recognition
+- Speech Translation
+- Text-to-Speech
+
+Treat alpha and beta APIs as optional experimental integrations.
+
+Before implementing any of them:
+
+1. Verify their current release status.
+2. Check supported languages.
+3. Check supported devices.
+4. Check minimum Android API requirements.
+5. Check model availability.
+6. Check whether the user's device supports the feature.
+7. Implement feature-status checks.
+8. Provide a reliable fallback.
+
+Do not increase minSdk blindly just to support an experimental feature.
+
+Do not make experimental GenAI APIs critical to the main learning workflow.
+
+---
+
+# 6. FIX TEXT-TO-SPEECH COMPLETELY
+
+The current implementation uses the default Android TextToSpeech engine.
+
+Audit the existing TtsController.
+
+Implement a proper TTS provider architecture.
+
+Requirements:
+
+- Query available TTS engines.
+- Query available voices using the engine's supported voice APIs.
+- Check exact locale availability.
+- Check voice quality information when available.
+- Allow language-specific voice selection.
+- Allow voice-region selection when supported.
+- Allow speed adjustment.
+- Allow pitch adjustment.
+- Provide replay controls.
+- Stop current playback correctly.
+- Handle engine initialization failures.
+- Handle missing voice data.
+- Handle unavailable languages.
+- Handle engine changes.
+- Release resources correctly.
+
+Give the user a clear voice selector.
+
+Example:
+
+Target language: Japanese
+
+Available voices:
+- Japanese voice 1
+- Japanese voice 2
+
+Only display options actually found on the device or the configured provider.
+
+Offer Google Speech Services as an engine option when it is installed and compatible.
+
+Do not assume Google TTS is installed on every Android device.
+
+Do not silently switch a Japanese, Spanish, Hindi or other target language to US English when the requested voice is unavailable.
+
+Instead:
+
+- Explain that the requested voice is unavailable.
+- Offer another compatible voice.
+- Offer a system speech-data installation path where possible.
+- Offer an optional cloud voice when configured and authorized.
+
+For educational content, support sentence-by-sentence playback.
+
+Highlight the current sentence or word while playing audio where the underlying timing data permits it.
+
+Do not create fake synchronized highlighting using estimated timing.
+
+---
+
+# 7. FIX SPEECH RECOGNITION AND TRANSCRIPTION
+
+Audit SpeechRecognitionController and the current speech input flow.
+
+The current implementation appears to build its recognizer using the selected English variant.
+
+Remove English-only assumptions.
+
+Use the selected target language's BCP-47 locale.
+
+Build a provider interface:
+
+SpeechToTextProvider
+
+Potential implementations:
+
+- Android on-device SpeechRecognizer
+- Android system/network recognition
+- Optional cloud Speech-to-Text
+
+Check runtime availability.
+
+On supported Android versions, evaluate:
+
+- isOnDeviceRecognitionAvailable
+- createOnDeviceSpeechRecognizer
+- checkRecognitionSupport
+
+Do not assume that an on-device recognizer supports all languages or exists on every Android device.
+
+Provide a language capability check before beginning a recording.
+
+The speech recognition screen should contain:
+
+- Large microphone button
+- Listening state
+- Recording timer
+- Partial transcript
+- Final transcript
+- Clear action
+- Retry action
+- Cancel action
+- Microphone permission handling
+- Recognition error explanation
+
+Make the UI robust against:
+
+- No microphone permission
+- Microphone unavailable
+- Silence
+- No speech detected
+- Poor network
+- Unsupported language
+- Recognition service unavailable
+- Recognition timeout
+- User cancellation
+- App backgrounding
+- Device rotation
+
+Always distinguish the raw recognized transcript from the AI-corrected sentence.
+
+Do not silently rewrite what the user said.
+
+Show:
+
+1. What the user actually said according to the recognizer.
+2. A corrected version, if correction is needed.
+3. What was wrong.
+4. A more natural alternative.
+5. A practice exercise.
+
+Allow users to edit recognition mistakes manually.
+
+Never report an incorrect transcript as a perfect recognition result.
+
+---
+
+# 8. BUILD REAL PRONUNCIATION ASSESSMENT
+
+This requires special attention.
+
+The current EvaluationEngine appears to compare expected and recognized word sequences using an ordered matching algorithm.
+
+That can estimate transcript similarity.
+
+It does NOT establish phoneme-level pronunciation accuracy.
+
+Do not label that comparison as a pronunciation score.
+
+Create separate measurements:
+
+- Transcript match
+- Word accuracy
+- Fluency
+- Completeness
+- Grammar
+- Pronunciation
+
+Only calculate a measurement when the selected provider has sufficient technical evidence for it.
+
+For actual pronunciation assessment, research a validated pronunciation-scoring method for each supported target language.
+
+Where technically available, evaluate:
+
+- Phoneme-level alignment
+- Syllable accuracy
+- Stress patterns
+- Word-level pronunciation
+- Missing sounds
+- Incorrect sounds
+- Speech rhythm
+
+Do not invent phoneme scores from ordinary speech-to-text output.
+
+If the app only has an ASR transcript, show a clearly labeled transcript comparison instead of a false pronunciation grade.
+
+Example feedback:
+
+"You said: I go to school yesterday."
+
+"Suggested sentence: I went to school yesterday."
+
+"Grammar: Past tense correction."
+
+"Pronunciation: Not assessed by this provider."
+
+This honesty is essential to user trust.
+
+Build a language-specific pronunciation capability registry.
+
+Some languages may have strong speech recognition but no reliable pronunciation scoring.
+
+Represent that limitation clearly.
+
+---
+
+# 9. BUILD COMPLETE WRITING PRACTICE
+
+Create a major Writing section.
+
+The user should learn how to write in the target language from beginner to advanced level.
+
+Include:
+
+### Beginner writing
+
+- Alphabet learning
+- Character learning
+- Letter recognition
+- Letter tracing
+- Word construction
+- Basic spelling
+- Simple sentences
+- Copying exercises
+
+### Intermediate writing
+
+- Sentence construction
+- Grammar correction
+- Fill in the blanks
+- Vocabulary exercises
+- Paragraph writing
+- Question-answer practice
+- Short messages
+- Daily conversation writing
+
+### Advanced writing
+
+- Long paragraphs
+- Essays
+- Professional emails
+- Formal and informal writing
+- Business writing
+- Story writing
+- Opinion writing
+- Report writing
+- Exam-style writing
+
+### Writing feedback
+
+After submission, show:
+
+- Original text
+- Spelling mistakes
+- Grammar mistakes
+- Corrected text
+- Explanation in the user's preferred explanation language
+- Better sentence alternatives
+- Vocabulary suggestions
+- Writing improvement score
+
+Keep scoring transparent.
+
+Do not give an arbitrary score without an explanation.
+
+### Handwriting mode
+
+Where supported, integrate on-device handwriting recognition.
+
+Allow the learner to:
+
+- Draw letters
+- Trace letters
+- Write full words
+- Practice characters
+- Compare recognized writing with expected text
+- Repeat mistakes
+
+Support appropriate writing direction.
+
+For RTL languages such as Arabic, provide a proper right-to-left experience.
+
+For Japanese and Chinese, handle native characters correctly rather than assuming Latin alphabet input.
+
+The app should work with the user's installed keyboard/IME as well.
+
+---
+
+# 10. BUILD COMPLETE READING PRACTICE
+
+Create a complete Reading section.
+
+Provide lessons according to proficiency level.
+
+Include:
+
+- Alphabet reading
+- Character reading
+- Individual word reading
+- Short sentences
+- Small paragraphs
+- Long passages
+- Dialogues
+- Stories
+- News-style educational passages
+- Professional passages
+
+Reading screen requirements:
+
+- Clearly readable typography.
+- User-adjustable font size.
+- Line spacing.
+- Paragraph spacing.
+- Tap a word to see its meaning.
+- Display pronunciation or transliteration where supported.
+- Display sentence translation.
+- Play sentence audio.
+- Replay individual words.
+- Highlight difficult vocabulary.
+- Save words.
+- Bookmark passages.
+- Record reading progress.
+
+Build reading comprehension exercises:
+
+- Multiple-choice questions
+- Fill-in-the-blank questions
+- True/false questions
+- Sentence ordering
+- Short-answer questions
+- Vocabulary understanding
+- Main idea identification
+
+Do not translate every passage automatically and present machine translation as professionally reviewed educational content.
+
+Keep the original target-language passage visible.
+
+---
+
+# 11. BUILD LISTENING PRACTICE
+
+Create an independent Listening module.
+
+Include:
+
+- Slow listening
+- Normal-speed listening
+- Sentence replay
+- Word replay
+- Short conversations
+- Daily communication
+- Interview listening
+- Travel conversations
+- Business communication
+- Accent variations where available
+
+Exercise types:
+
+- Listen and select the correct sentence.
+- Listen and fill in missing words.
+- Listen and arrange words.
+- Listen and answer questions.
+- Listen and transcribe.
+- Listen and repeat.
+
+Use actual audio playback from a compatible TTS or audio asset.
+
+Use verified recordings for native-speaker material where available.
+
+Clearly identify synthetic voices versus recorded human voices.
+
+Do not pretend synthetic audio is a recording of a native speaker.
+
+---
+
+# 12. MULTILINGUAL AI TEACHER
+
+Turn the existing AI companion into a proper personal language teacher.
+
+It must know:
+
+- Target language
+- Native language
+- User proficiency
+- Current lesson
+- Learning goals
+- Recent mistakes
+- Known vocabulary
+- Progress history
+- Preferred explanation style
+
+Teach with simple explanations for beginners.
+
+Increase difficulty progressively.
+
+Example:
+
+The learner selects:
+
+Native language: Hindi
+
+Target language: Spanish
+
+Level: A1
+
+The AI teacher should:
+
+- Teach a Spanish word.
+- Explain the meaning in Hindi.
+- Provide the Spanish pronunciation.
+- Show how to use it.
+- Create an example sentence.
+- Ask the user to write a sentence.
+- Check the answer.
+- Provide another practice question.
+
+The AI must not assume English is always the translation language.
+
+Provide modes:
+
+1. Teacher Mode
+2. Conversation Mode
+3. Grammar Mode
+4. Vocabulary Mode
+5. Writing Correction
+6. Reading Assistant
+7. Interview Practice
+8. Roleplay Mode
+9. Beginner Mode
+10. Exam Preparation
+
+For conversation practice:
+
+- Ask one question at a time.
+- Let the user answer with voice or text.
+- Give feedback.
+- Continue the conversation naturally.
+- Adjust difficulty based on performance.
+
+Do not overwhelm beginners with long explanations.
+
+Store only the learning context needed for useful feedback.
+
+Allow the user to delete their AI conversation history.
+
+---
+
+# 13. LANGUAGE CONTENT AND QUALITY CONTROL
+
+Create a structured, scalable language content system.
+
+Each language pack should define:
+
+- Language metadata
+- Script information
+- Proficiency levels
+- Lessons
+- Vocabulary
+- Grammar topics
+- Reading passages
+- Listening exercises
+- Writing exercises
+- Speaking exercises
+- Review schedules
+- Assessments
+
+Keep the content separate from UI code.
+
+Use stable lesson IDs and database-safe migrations.
+
+Prioritize the first complete multilingual course set.
+
+Suggested initial targets:
+
+- English
+- Hindi
+- Gujarati
+- Spanish
+- Japanese
+- French
+- German
+
+The language registry may contain more languages, but mark each language's actual feature coverage.
+
+Do not label a language fully supported simply because it can be translated.
+
+For each launch language, validate:
+
+- Native script display
+- Text entry
+- Reading content
+- Writing exercises
+- Grammar explanations
+- Vocabulary
+- TTS
+- Speech recognition
+- Translation
+- AI feedback
+
+Use native-speaker or expert-reviewed content wherever practical.
+
+AI-generated lessons should pass validation before being added to the permanent curriculum.
+
+Avoid inaccurate translations, unnatural examples and culturally inappropriate content.
+
+---
+
+# 14. GAMIFICATION AND USER ENGAGEMENT
+
+Make learning enjoyable, motivating and game-like without using manipulative or harmful engagement patterns.
+
+Keep the existing SpeakReady XP, achievements, quests and progress foundation.
+
+Improve it with:
+
+### Daily missions
+
+- Learn 5 new words.
+- Read one passage.
+- Complete one writing exercise.
+- Practice speaking for five minutes.
+- Complete a listening exercise.
+
+### XP system
+
+Reward actual learning actions.
+
+Examples:
+
+- Completing a lesson
+- Correctly using new vocabulary
+- Practicing writing
+- Repeating difficult pronunciation
+- Completing reading comprehension
+- Finishing a conversation
+
+### Learning streak
+
+Show:
+
+- Current streak
+- Weekly learning activity
+- Learning consistency
+- Milestone achievements
+
+Do not punish learners harshly for missing a day.
+
+### Skill progression
+
+Display separate progress for:
+
+- Reading
+- Writing
+- Listening
+- Speaking
+- Vocabulary
+- Grammar
+
+### Challenges
+
+Include:
+
+- Daily challenges
+- Weekly challenges
+- Vocabulary challenges
+- Reading challenges
+- Conversation challenges
+- Boss checkpoints
+
+### Rewards
+
+Use:
+
+- XP
+- Levels
+- Achievements
+- Badges
+- Learning milestones
+- Avatar customization
+- Unlockable themes
+
+Keep the current design language but make the experience more polished.
+
+Avoid fake rewards and meaningless progress indicators.
+
+Do not make users repeatedly watch ads or pay to access essential learning features.
+
+The main learning loop should feel rewarding even for users who spend nothing.
+
+---
+
+# 15. COMPLETE MOBILE UI/UX REDESIGN
+
+The supplied video shows the current five-tab experience:
+
+- Home
+- Journey
+- Practice
+- Progress
+- Profile
+
+You may improve the navigation and screen organization, but preserve familiar navigation unless there is a strong reason to change it.
+
+The complete mobile UI must be redesigned and validated.
+
+Important problems to investigate:
+
+- Dense home screen cards
+- Tight vertical spacing
+- Small text
+- Fixed-width card layouts
+- Content clipping
+- Poor adaptability to narrow screens
+- Keyboard covering input fields
+- Overflow on long translated text
+- Long language names breaking layouts
+- Scrolling issues
+- Speech practice controls occupying too much space
+
+Inspect existing fixed-width elements, including the width-based layouts in the current HomeScreen and learning screens.
+
+Do not assume those elements are definitely broken on all devices. Reproduce and test them.
+
+### Design goals
+
+- Premium modern Android interface
+- Clean Material 3 components
+- Clear visual hierarchy
+- Excellent typography
+- Consistent spacing
+- Appropriate color contrast
+- Comfortable tap targets
+- Clear cards
+- Smooth transitions
+- Readable learning content
+- Minimal unnecessary decoration
+
+### Responsive behavior
+
+Use Android window size classes and adaptive layouts.
+
+Test at minimum:
+
+- 320dp width
+- 360dp width
+- 393dp width
+- 412dp width
+- Medium window size
+- Expanded window size
+- Portrait
+- Landscape
+
+Do not build an interface that only works on one phone size.
+
+Use appropriate scrolling for long screens.
+
+Do not use horizontal scrolling everywhere as a workaround for poor layout constraints.
+
+Support:
+
+- Dynamic font sizes
+- Large system font settings
+- TalkBack
+- Accessibility labels
+- Keyboard navigation where relevant
+- RTL layout
+- System insets
+- Edge-to-edge display
+- Proper modal and bottom-sheet behavior
+
+Test with font scales such as 1.0, 1.3, 1.5 and 2.0.
+
+A user must be able to complete a lesson without text being cut off or buttons becoming inaccessible.
+
+---
+
+# 16. IMPROVE THE MAIN APPLICATION SCREENS
+
+## Home
+
+Show:
+
+- Continue learning
+- Selected language
+- Current level
+- Daily goal
+- Learning streak
+- XP
+- Today's tasks
+- Recommended next lesson
+- Quick practice actions
+- Weekly overview
+
+Keep the home screen useful rather than overcrowded.
+
+## Journey
+
+Show a structured language-learning path.
+
+Organize content by:
+
+- Level
+- Unit
+- Skill
+- Lesson
+- Completion status
+
+Show what the learner has unlocked and what they should learn next.
+
+## Practice
+
+Provide independent entry points for:
+
+- Speaking
+- Writing
+- Reading
+- Listening
+- Vocabulary
+- Grammar
+- Conversation
+
+Each section should have a clear purpose and suitable interface.
+
+## Progress
+
+Show meaningful progress by skill.
+
+Provide simple charts and historical activity.
+
+Do not confuse total XP with actual language proficiency.
+
+## Profile
+
+Allow users to manage:
+
+- Native language
+- Target languages
+- Learning level
+- Voice settings
+- Translation settings
+- Downloaded language packs
+- Notifications
+- Privacy controls
+- AI consent
+- Learning preferences
+- Data export
+- Data deletion
+
+---
+
+# 17. OFFLINE-FIRST AND INTERNET-AWARE OPERATION
+
+The application should open when the internet is unavailable.
+
+Core downloaded learning features should remain accessible offline.
+
+Implement:
+
+- Connectivity state monitoring
+- Clear online/offline indicators
+- Local lesson storage
+- Local progress storage
+- Cached vocabulary
+- Cached reading content
+- Downloaded translation models
+- Available local speech features
+- Retry buttons for failed online services
+
+When internet access returns:
+
+- Update service availability.
+- Allow pending operations to retry.
+- Refresh permitted online content.
+- Restore AI access if configured.
+- Restore cloud-dependent features if the service is available.
+
+Do not force users to wait for a network connection before opening the app.
+
+Do not display a permanent loading screen when a network request fails.
+
+Handle interrupted downloads and incomplete model installations safely.
+
+---
+
+# 18. FREE-FIRST BUSINESS AND TECHNICAL REQUIREMENTS
+
+The user's main requirement is a free-to-use application.
+
+Treat zero mandatory user cost as a product requirement.
+
+Separate features into:
+
+### Free local features
+
+- Downloaded lessons
+- Local progress
+- Basic practice
+- Local TTS where supported
+- On-device speech recognition where supported
+- On-device translation where available
+- On-device handwriting recognition where supported
+- Offline vocabulary
+- Offline reading
+- Offline grammar exercises
+
+### Free-quota cloud features
+
+- Eligible Firebase AI Logic model usage
+- Eligible optional cloud services
+- Cloud-backed learning features that remain within current free quotas
+
+### Optional paid services
+
+Do not enable paid services silently.
+
+If a service requires billing or can generate a charge after a free limit:
+
+- Keep it disabled by default.
+- Explain the pricing conditions.
+- Require explicit configuration and authorization.
+- Add strict usage limits.
+- Add budget alerts where applicable.
+- Keep an alternative no-billing path.
+
+Never promise unlimited free Google AI, Speech-to-Text, Text-to-Speech or Translation.
+
+Do not make a paid Google Cloud API a mandatory part of the app.
+
+Never put private API keys, service-account credentials or secret tokens in Android source code.
+
+Use Firebase App Check and an appropriately secured backend for services that require it.
+
+Verify the production App Check provider.
+
+Evaluate Play Integrity for production Android distribution and keep debug providers restricted to debug builds.
+
+Do not disable App Check merely to make the development app work.
+
+---
+
+# 19. PRIVACY AND USER TRUST
+
+Speech and writing data may contain personal information.
+
+Implement privacy-by-design.
+
+Requirements:
+
+- Ask for microphone permission only when needed.
+- Explain why microphone access is needed.
+- Do not start background recording.
+- Do not record without a clear user action.
+- Avoid retaining raw audio unnecessarily.
+- Provide an option to delete learning history.
+- Explain when audio or text is sent to cloud AI.
+- Ask for consent before optional cloud processing.
+- Never transmit user content to an unapproved endpoint.
+- Keep Firebase credentials and private configuration out of GitHub.
+- Review backup rules and local database handling.
+- Review logging to prevent sensitive transcripts from appearing in production logs.
+
+Review the current Gemini Developer API free-tier data-use terms.
+
+If a selected free service may use submitted content to improve provider products, explain this clearly and obtain informed consent before sending private learner content.
+
+Do not imply that all Google service tiers have identical privacy terms.
+
+---
+
+# 20. DATABASE AND EXISTING USER DATA
+
+Preserve the current Room database.
+
+Do not delete all user data to make migrations easier.
+
+Inspect:
+
+- Existing entities
+- DAO interfaces
+- Database version
+- Migration history
+- DataStore settings
+- AI history storage
+- Progress data
+- Vocabulary favorites
+- Lesson completion
+
+Create additive and tested migrations.
+
+Possible new data models:
+
+- LanguageProfile
+- LanguagePack
+- LearningSession
+- SkillProgress
+- WritingAttempt
+- ReadingAttempt
+- ListeningAttempt
+- SpeakingAttempt
+- SpeechTranscript
+- AIConsent
+- VoicePreference
+- DownloadedModel
+- ReviewSchedule
+
+Use stable IDs.
+
+Make content seeding idempotent.
+
+Never create duplicate lessons or reset progress when the app is updated.
+
+Keep Room migrations covered by tests.
+
+---
+
+# 21. SPACED REPETITION AND LEARNING RECOMMENDATIONS
+
+Audit the current vocabulary review implementation.
+
+The documentation may describe the scheduler as SM-2, but verify whether the implementation actually follows the SM-2 algorithm.
+
+If it does not, either:
+
+- Correctly implement a documented spaced-repetition algorithm, or
+- Describe the actual scheduler accurately.
+
+Use learning feedback to schedule review.
+
+Prioritize:
+
+- Frequently missed words
+- Forgotten vocabulary
+- Repeated grammar mistakes
+- Difficult reading passages
+- Poorly understood listening exercises
+- Incomplete writing exercises
+
+Do not recommend exercises solely to increase screen time.
+
+The objective is better learning retention.
+
+---
+
+# 22. PERFORMANCE AND RELIABILITY
+
+The app should remain responsive.
+
+Improve:
+
+- Cold start
+- Database access
+- Lesson loading
+- Audio initialization
+- Speech-recognizer lifecycle
+- AI request handling
+- Model download behavior
+- Scrolling performance
+- Memory usage
+- Background work
+
+Use coroutines and lifecycle-aware components appropriately.
+
+Do not block the main thread with network, database or large file operations.
+
+Release TTS and speech resources correctly.
+
+Avoid creating multiple speech-recognizer instances unnecessarily.
+
+Handle app backgrounding and activity recreation safely.
+
+Prevent duplicate AI requests.
+
+Use appropriate retries with backoff.
+
+Use WorkManager only for work that belongs in the background.
+
+---
+
+# 23. AUTOMATED AND MANUAL TESTING
+
+Do not rely only on a successful compilation.
+
+Run the current project tests before changing code and after each major implementation stage.
+
+The existing QA documentation reports earlier automated test results, but those are historical records. Re-run the tests yourself and report the current results.
+
+### Build and static checks
+
+Run the appropriate project tasks, including:
+
+- :app:testDebugUnitTest
+- :app:lintDebug
+- :app:assembleDebug
+
+Run additional instrumentation or connected-device tests where the environment supports them.
+
+Do not claim a test passed unless it actually ran successfully.
+
+### Unit tests
+
+Test:
+
+- Language selection
+- BCP-47 locale mapping
+- Translation capability lookup
+- TTS capability lookup
+- Speech recognition configuration
+- Transcript evaluation
+- Grammar feedback parsing
+- AI JSON validation
+- Learning progress
+- Spaced repetition
+- Database migrations
+- Offline behavior
+- Download state
+- Permission handling
+
+### Compose UI tests
+
+Test:
+
+- Home
+- Journey
+- Speaking practice
+- Writing practice
+- Reading practice
+- Listening practice
+- Language selection
+- Voice selector
+- Settings
+- Progress
+- Empty states
+- Error states
+- Loading states
+
+### Device tests
+
+Where physical devices are available, test:
+
+- Microphone permission
+- English speech recognition
+- Hindi speech recognition
+- Spanish speech recognition
+- Japanese speech recognition
+- TTS voice availability
+- Voice changes
+- Slow playback
+- Recognition failure
+- Poor network
+- Offline learning
+- Keyboard interaction
+- Screen rotation
+- Backgrounding during audio playback
+- Dynamic font scaling
+
+Do not report a physical device test as completed when only an emulator or unit test was used.
+
+### Language testing
+
+Build a language capability matrix.
+
+For every advertised language, record whether the following work:
+
+- Text display
+- Text input
+- Reading lessons
+- Writing lessons
+- Translation
+- TTS
+- Speech recognition
+- Pronunciation assessment
+- AI tutoring
+
+Use statuses such as:
+
+- Verified
+- Partially supported
+- Not supported
+- Requires model download
+- Requires network
+- Device dependent
+- Experimental
+
+---
+
+# 24. DEFINITION OF DONE
+
+The application is not complete just because the UI looks good.
+
+The following conditions must be satisfied.
+
+### Language learning
+
+- User can select native language.
+- User can select target language.
+- User can maintain separate language profiles.
+- User can access reading practice.
+- User can access writing practice.
+- User can access listening practice.
+- User can access speaking practice.
+- User can learn vocabulary and grammar.
+- AI tutor uses the correct language pair.
+- User progress is preserved.
+
+### Speech
+
+- TTS uses a compatible voice for the selected language.
+- Speech recognition uses the selected target locale.
+- Missing language support is clearly explained.
+- Original transcript is not silently modified.
+- Pronunciation scores are not fabricated.
+- Recording lifecycle and permission handling are correct.
+
+### User experience
+
+- Main screens adapt to narrow and wide windows.
+- Text does not clip.
+- Buttons remain accessible.
+- Reading content is comfortable.
+- Long translations do not break layouts.
+- Keyboard interaction works.
+- Accessibility basics are addressed.
+
+### Cost
+
+- Essential learning does not require a paid account.
+- Optional billable services are disabled by default.
+- No private key is embedded in the Android app.
+- Current free limits are documented.
+- No unexpected paid service is activated.
+
+### Reliability
+
+- Existing data is preserved.
+- Database migrations pass.
+- Offline access works for downloaded content.
+- Current automated tests pass.
+- Build and lint results are documented.
+- Unverified hardware tests are marked as pending.
+
+---
+
+# 25. IMPLEMENTATION ORDER
+
+Work in logical phases, but do not stop after writing a plan.
+
+Implement the highest-priority working improvements in this PR.
+
+## Phase 0 — Audit and baseline
+
+- Repository comparison
+- Architecture audit
+- Current bugs
+- Existing feature inventory
+- Mobile UI issues
+- Speech pipeline audit
+- Database review
+- Test baseline
+
+## Phase 1 — Critical speech and mobile fixes
+
+- Fix the current voice configuration.
+- Fix target-locale speech recognition.
+- Add voice availability checks.
+- Improve transcript accuracy handling.
+- Separate transcript match from real pronunciation scoring.
+- Fix reproduced mobile layout defects.
+- Improve error and permission handling.
+
+## Phase 2 — Multilingual foundation
+
+- Add language descriptors.
+- Add BCP-47 support.
+- Separate interface, native and target languages.
+- Add language profiles.
+- Add capability registry.
+- Preserve existing English learning content.
+- Add initial language packs.
+
+## Phase 3 — Reading and writing
+
+- Build writing practice.
+- Build handwriting mode where available.
+- Build reading practice.
+- Add comprehension exercises.
+- Add multilingual content structures.
+
+## Phase 4 — Google and AI improvements
+
+- Improve Firebase AI Logic tutor.
+- Integrate ML Kit Translation.
+- Integrate language identification.
+- Evaluate Digital Ink.
+- Improve local TTS and speech recognition.
+- Add optional cloud services only where justified and authorized.
+
+## Phase 5 — Learning experience and game system
+
+- Skill-specific progress
+- Daily missions
+- Achievements
+- Learning recommendations
+- Better spaced repetition
+- Conversation practice
+
+## Phase 6 — Quality and release readiness
+
+- Automated testing
+- Compose UI testing
+- Database migration tests
+- Device testing
+- Accessibility
+- Privacy review
+- Performance
+- Documentation
+- Final GitHub PR
+
+Do not implement a superficial UI-only version of any phase.
+
+A feature counts as implemented only when its actual behavior, data handling, error handling and tests are in place.
+
+---
+
+# 26. REQUIRED DOCUMENTATION
+
+Update the project documentation.
+
+Create or update appropriate Markdown files under docs/.
+
+Suggested documents:
+
+- docs/MULTILINGUAL_ARCHITECTURE.md
+- docs/GOOGLE_AI_INTEGRATION.md
+- docs/SPEECH_AND_PRONUNCIATION.md
+- docs/READING_AND_WRITING_SYSTEM.md
+- docs/LANGUAGE_SUPPORT_MATRIX.md
+- docs/MOBILE_UI_UX_AUDIT.md
+- docs/FREE_TIER_AND_COST_LIMITS.md
+- docs/PRIVACY_AND_SECURITY.md
+- docs/TEST_RESULTS.md
+- docs/IMPLEMENTATION_CHANGELOG.md
+
+Do not create duplicate documents if equivalent documentation already exists.
+
+Document:
+
+- What changed
+- What is complete
+- What is partially supported
+- Which languages are verified
+- Which devices were tested
+- Which Google APIs were integrated
+- Which APIs remain optional
+- What requires credentials or configuration
+- Which features require internet
+- Which features work offline
+- Current free-tier limitations
+- Known issues
+
+---
+
+# 27. GITHUB WORKFLOW
+
+The user wants to review and merge changes manually.
+
+Follow this workflow:
+
+1. Fetch the latest main branch.
+2. Check repository status.
+3. Create a new feature branch.
+4. Never commit directly to main.
+5. Implement the changes.
+6. Run all possible tests.
+7. Review the diff for accidental deletions and secrets.
+8. Update the documentation.
+9. Commit meaningful changes.
+10. Push the feature branch.
+11. Open a pull request against main.
+
+The PR must contain:
+
+- Clear title
+- Summary of major improvements
+- UI changes
+- Speech changes
+- Multilingual architecture changes
+- Google integration details
+- Database changes
+- Test results
+- Screenshots where available
+- Known limitations
+- Manual device testing requirements
+
+Do not create an empty PR.
+
+Do not claim incomplete features are complete.
+
+Do not silently delete existing working features.
+
+Do not remove Firebase integration, database migrations, signing configuration or application identity without a justified and documented reason.
+
+Never include secrets, debug credentials, keystores or service-account files in commits.
+
+The user will merge the PR manually.
+
+---
+
+# 28. FINAL RESPONSE REQUIRED FROM THE CODING AGENT
+
+After completing the implementation, provide a factual engineering report.
+
+Include:
+
+1. Repository and branch used.
+2. PR link.
+3. Main files changed.
+4. Critical issues fixed.
+5. Mobile UI improvements.
+6. Speech and TTS improvements.
+7. Languages implemented.
+8. Languages partially supported.
+9. Google services integrated.
+10. Services intentionally not integrated and why.
+11. Offline functionality.
+12. AI tutor changes.
+13. Writing and reading features.
+14. Database migrations.
+15. Tests actually executed.
+16. Tests passed and failed.
+17. Physical device tests completed.
+18. Remaining limitations.
+19. Any required Firebase or Google Console configuration.
+20. Any optional service that could generate charges.
+
+Be transparent.
+
+Do not report a feature as working because a button or screen exists.
+
+The final product must be technically functional, not just visually attractive.
+
+# FINAL PRODUCT PRINCIPLE
+
+SpeakReady should become a reliable, multilingual personal language teacher.
+
+A user should be able to choose a language, learn how to read it, write it, understand it and speak it through structured lessons, practice, AI tutoring and appropriate speech tools.
+
+Make the core learning experience free-first, offline-capable, accessible, accurate and enjoyable.
+
+Prioritize educational quality and trustworthy feedback over fake AI scores, unsupported language claims, unnecessary animations or superficial features.
+
+Preserve the existing application, improve it systematically and deliver the implementation through a reviewable GitHub pull request.

@@ -11,13 +11,16 @@ import com.example.database.AiConversationTurnEntity
 import com.example.database.AiHistoryDatabase
 import com.example.database.BossResultEntity
 import com.example.database.ChallengeDayEntity
+import com.example.database.DownloadedModelEntity
 import com.example.database.GrammarLessonEntity
 import com.example.database.GrammarQuizEntity
 import com.example.database.InterviewQuestionEntity
+import com.example.database.LanguageProfileEntity
 import com.example.database.LessonEntity
 import com.example.database.PracticeLogEntity
 import com.example.database.QuizResultEntity
 import com.example.database.SavedSentenceEntity
+import com.example.database.SkillAttemptEntity
 import com.example.database.SpeakReadyDatabase
 import com.example.database.VocabularyEntity
 import com.example.database.XpEventEntity
@@ -25,6 +28,7 @@ import com.example.domain.GamificationEngine
 import com.example.domain.LearningIntelligence
 import com.example.domain.SpacedReviewUpdateResult
 import com.example.models.AiTurnFeedback
+import com.example.models.LanguageCatalog
 import com.example.models.PracticeActivityType
 import com.example.models.RoleplayScenario
 import com.example.models.SpeechInputMode
@@ -49,6 +53,9 @@ interface SpeakReadyRepository {
     fun observeAchievements(): Flow<List<AchievementEntity>>
     fun observeBossResults(): Flow<List<BossResultEntity>>
     fun observeAiTurns(): Flow<List<AiConversationTurnEntity>>
+    fun observeLanguageProfiles(): Flow<List<LanguageProfileEntity>>
+    fun observeDownloadedModels(): Flow<List<DownloadedModelEntity>>
+    fun observeSkillAttempts(): Flow<List<SkillAttemptEntity>>
     fun getRoleplayScenarios(): List<RoleplayScenario>
 
     suspend fun awardXpIfEligible(
@@ -77,6 +84,18 @@ interface SpeakReadyRepository {
         matchPercent: Int,
         feedback: String,
         inputMode: SpeechInputMode = SpeechInputMode.SESSION,
+        attemptKey: String? = null,
+        targetLanguageId: String = "en-IN"
+    ): Int
+
+    suspend fun recordSkillAttempt(
+        targetLanguageId: String,
+        skillType: PracticeActivityType,
+        itemId: String,
+        title: String,
+        scorePercent: Int,
+        userResponse: String = "",
+        feedbackSummary: String = "",
         attemptKey: String? = null
     ): Int
 
@@ -104,6 +123,10 @@ interface SpeakReadyRepository {
 
     suspend fun recordBossResult(bossId: String, title: String, scorePercent: Int, passed: Boolean, feedback: String): Int
     suspend fun saveAiTurn(persona: String, scenario: String, feedback: AiTurnFeedback): Int
+    suspend fun updateLanguageProfileVoice(targetLanguageId: String, voiceName: String, voiceLocale: String)
+    suspend fun updateLanguageProfilePreferences(targetLanguageId: String, proficiency: String, goal: String)
+    suspend fun upsertDownloadedModel(model: DownloadedModelEntity)
+    suspend fun deleteDownloadedModel(modelKey: String)
     suspend fun clearAiHistory()
     suspend fun clearAllUserProgress()
 }
@@ -118,12 +141,22 @@ class OfflineSpeakReadyRepository(
 
     /**
      * Unconditionally applies additive seed content (`OnConflictStrategy.IGNORE`) so existing
-     * upgraded installations receive new Pre-A1/C2 items and metadata without ever overwriting
-     * user progress, favourites, spaced-review state, or best scores.
+     * upgraded installations receive new lessons and multilingual language profiles without
+     * ever overwriting user progress, favourites, spaced-review state, or best scores.
      */
     override suspend fun ensureSeeded() {
         val allLessons = LessonSeedData.getAllLessons()
         val allWords = VocabularySeedPart1.getWords() + VocabularySeedPart2.getWords()
+        val now = nowMillisProvider()
+        val defaultProfiles = LanguageCatalog.languages.map { lang ->
+            LanguageProfileEntity(
+                targetLanguageId = lang.id,
+                targetProficiency = if (LanguageCatalog.isEnglish(lang.id)) "BEGINNER" else "ZERO_START",
+                targetGoal = "EVERYDAY",
+                preferredVoiceLocale = lang.bcp47Tag,
+                updatedAt = now
+            )
+        }
         db.withTransaction {
             db.lessonDao().insertLessons(allLessons)
             db.vocabularyDao().insertVocabulary(allWords)
@@ -132,6 +165,7 @@ class OfflineSpeakReadyRepository(
             db.grammarDao().insertGrammarQuizzes(GrammarAndChallengeSeedData.getGrammarQuizzes())
             db.challengeDao().insertChallengeDays(GrammarAndChallengeSeedData.getChallengeDays())
             db.gamificationDao().insertAchievements(GamificationEngine.seedAchievements())
+            db.languageProfileDao().insertProfilesIfMissing(defaultProfiles)
 
             val existingLessons = db.lessonDao().observeAllLessons().first()
             val lessonMeta = LessonSeedData.curriculumMetadata()
@@ -179,7 +213,32 @@ class OfflineSpeakReadyRepository(
     override fun observeAchievements(): Flow<List<AchievementEntity>> = db.gamificationDao().observeAchievements()
     override fun observeBossResults(): Flow<List<BossResultEntity>> = db.gamificationDao().observeBossResults()
     override fun observeAiTurns(): Flow<List<AiConversationTurnEntity>> = aiDao.observeRecentTurns()
+    override fun observeLanguageProfiles(): Flow<List<LanguageProfileEntity>> = db.languageProfileDao().observeAllProfiles()
+    override fun observeDownloadedModels(): Flow<List<DownloadedModelEntity>> = db.downloadedModelDao().observeModels()
+    override fun observeSkillAttempts(): Flow<List<SkillAttemptEntity>> = db.skillAttemptDao().observeAllAttempts()
     override fun getRoleplayScenarios(): List<RoleplayScenario> = GrammarAndChallengeSeedData.getRoleplayScenarios()
+
+    private suspend fun bumpLanguageProfileProgress(
+        targetLanguageId: String,
+        earnedXp: Int,
+        todayKey: String,
+        nowMillis: Long,
+        incrementLessons: Boolean = false
+    ) {
+        val current = db.languageProfileDao().getProfile(targetLanguageId) ?: LanguageProfileEntity(
+            targetLanguageId = targetLanguageId,
+            preferredVoiceLocale = LanguageCatalog.byId(targetLanguageId).bcp47Tag
+        )
+        db.languageProfileDao().upsertProfile(
+            current.copy(
+                totalXp = current.totalXp + earnedXp.coerceAtLeast(0),
+                lessonsCompleted = current.lessonsCompleted + if (incrementLessons) 1 else 0,
+                practiceCount = current.practiceCount + 1,
+                lastActiveDateKey = todayKey,
+                updatedAt = nowMillis
+            )
+        )
+    }
 
     override suspend fun awardXpIfEligible(
         sourceKey: String,
@@ -256,7 +315,9 @@ class OfflineSpeakReadyRepository(
                         attemptKey = "first:lesson:$lessonId"
                     )
                 )
-                awardXpIfEligible("lesson:$lessonId", PracticeActivityType.LESSON, GamificationEngine.XP_LESSON)
+                val xp = awardXpIfEligible("lesson:$lessonId", PracticeActivityType.LESSON, GamificationEngine.XP_LESSON)
+                bumpLanguageProfileProgress("en-IN", xp, today, now, incrementLessons = true)
+                xp
             } else if (!replayAttemptKey.isNullOrBlank()) {
                 db.activityDao().insertPracticeLogIfNew(
                     PracticeLogEntity(
@@ -357,7 +418,8 @@ class OfflineSpeakReadyRepository(
         matchPercent: Int,
         feedback: String,
         inputMode: SpeechInputMode,
-        attemptKey: String?
+        attemptKey: String?,
+        targetLanguageId: String
     ): Int {
         val now = nowMillisProvider()
         val today = DateUtils.todayKey(now)
@@ -393,11 +455,87 @@ class OfflineSpeakReadyRepository(
                 1L
             }
             if (inserted == -1L) return@withTransaction 0
-            awardXpIfEligible(
-                sourceKey = "speak:${title.hashCode()}:$today",
+            val xp = awardXpIfEligible(
+                sourceKey = "speak:${targetLanguageId}:${title.hashCode()}:$today",
                 activityType = PracticeActivityType.SPEAKING,
                 xpAmount = GamificationEngine.XP_SPEAKING
             )
+            bumpLanguageProfileProgress(targetLanguageId, xp, today, now)
+            xp
+        }
+    }
+
+    override suspend fun recordSkillAttempt(
+        targetLanguageId: String,
+        skillType: PracticeActivityType,
+        itemId: String,
+        title: String,
+        scorePercent: Int,
+        userResponse: String,
+        feedbackSummary: String,
+        attemptKey: String?
+    ): Int {
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
+        val clamped = scorePercent.coerceIn(0, 100)
+        val xpBase = when (skillType) {
+            PracticeActivityType.READING -> GamificationEngine.XP_READING
+            PracticeActivityType.WRITING -> GamificationEngine.XP_WRITING
+            PracticeActivityType.LISTENING -> GamificationEngine.XP_LISTENING
+            else -> GamificationEngine.XP_SPEAKING
+        }
+        return db.withTransaction {
+            val inserted = if (!attemptKey.isNullOrBlank()) {
+                db.skillAttemptDao().insertAttemptIfNew(
+                    SkillAttemptEntity(
+                        targetLanguageId = targetLanguageId,
+                        skillType = skillType.name,
+                        itemId = itemId,
+                        title = title,
+                        scorePercent = clamped,
+                        userResponse = userResponse.take(500),
+                        feedbackSummary = feedbackSummary.take(240),
+                        dateKey = today,
+                        createdAt = now,
+                        attemptKey = attemptKey
+                    )
+                )
+            } else {
+                db.skillAttemptDao().insertAttempt(
+                    SkillAttemptEntity(
+                        targetLanguageId = targetLanguageId,
+                        skillType = skillType.name,
+                        itemId = itemId,
+                        title = title,
+                        scorePercent = clamped,
+                        userResponse = userResponse.take(500),
+                        feedbackSummary = feedbackSummary.take(240),
+                        dateKey = today,
+                        createdAt = now
+                    )
+                )
+            }
+            if (inserted == -1L) return@withTransaction 0
+
+            db.activityDao().insertPracticeLog(
+                PracticeLogEntity(
+                    activityType = skillType.name,
+                    title = "$targetLanguageId · $title",
+                    dateKey = today,
+                    durationMinutes = 3,
+                    scorePercent = clamped,
+                    feedbackSummary = feedbackSummary.take(120),
+                    createdAt = now,
+                    inputMode = SpeechInputMode.SESSION.name
+                )
+            )
+            val xp = awardXpIfEligible(
+                sourceKey = "skill:${skillType.name}:$targetLanguageId:$itemId:$today",
+                activityType = skillType,
+                xpAmount = xpBase
+            )
+            bumpLanguageProfileProgress(targetLanguageId, xp, today, now)
+            xp
         }
     }
 
@@ -688,7 +826,7 @@ class OfflineSpeakReadyRepository(
             db.activityDao().insertPracticeLog(
                 PracticeLogEntity(
                     activityType = PracticeActivityType.AI_COMPANION.name,
-                    title = "AI Coach: $scenario",
+                    title = "AI Teacher (${feedback.targetLanguageId}): $scenario",
                     dateKey = today,
                     durationMinutes = 2,
                     scorePercent = null,
@@ -697,12 +835,51 @@ class OfflineSpeakReadyRepository(
                     inputMode = SpeechInputMode.TYPED.name
                 )
             )
-            awardXpIfEligible(
-                sourceKey = "ai_turn:${feedback.userSaid.hashCode()}:$today",
+            val xp = awardXpIfEligible(
+                sourceKey = "ai_turn:${feedback.targetLanguageId}:${feedback.userSaid.hashCode()}:$today",
                 activityType = PracticeActivityType.AI_COMPANION,
                 xpAmount = GamificationEngine.XP_AI_TURN
             )
+            bumpLanguageProfileProgress(feedback.targetLanguageId, xp, today, now)
+            xp
         }
+    }
+
+    override suspend fun updateLanguageProfileVoice(targetLanguageId: String, voiceName: String, voiceLocale: String) {
+        val now = nowMillisProvider()
+        val existing = db.languageProfileDao().getProfile(targetLanguageId) ?: LanguageProfileEntity(
+            targetLanguageId = targetLanguageId
+        )
+        db.languageProfileDao().upsertProfile(
+            existing.copy(
+                preferredVoiceName = voiceName,
+                preferredVoiceLocale = voiceLocale,
+                updatedAt = now
+            )
+        )
+    }
+
+    override suspend fun updateLanguageProfilePreferences(targetLanguageId: String, proficiency: String, goal: String) {
+        val now = nowMillisProvider()
+        val existing = db.languageProfileDao().getProfile(targetLanguageId) ?: LanguageProfileEntity(
+            targetLanguageId = targetLanguageId,
+            preferredVoiceLocale = LanguageCatalog.byId(targetLanguageId).bcp47Tag
+        )
+        db.languageProfileDao().upsertProfile(
+            existing.copy(
+                targetProficiency = proficiency,
+                targetGoal = goal,
+                updatedAt = now
+            )
+        )
+    }
+
+    override suspend fun upsertDownloadedModel(model: DownloadedModelEntity) {
+        db.downloadedModelDao().upsertModel(model)
+    }
+
+    override suspend fun deleteDownloadedModel(modelKey: String) {
+        db.downloadedModelDao().deleteModel(modelKey)
     }
 
     override suspend fun clearAiHistory() {
@@ -724,6 +901,20 @@ class OfflineSpeakReadyRepository(
             db.gamificationDao().clearXpEvents()
             db.gamificationDao().resetAchievements()
             db.gamificationDao().clearBossResults()
+            db.skillAttemptDao().clearAll()
+            db.languageProfileDao().clearAll()
+            val now = nowMillisProvider()
+            db.languageProfileDao().insertProfilesIfMissing(
+                LanguageCatalog.languages.map { lang ->
+                    LanguageProfileEntity(
+                        targetLanguageId = lang.id,
+                        targetProficiency = if (LanguageCatalog.isEnglish(lang.id)) "BEGINNER" else "ZERO_START",
+                        targetGoal = "EVERYDAY",
+                        preferredVoiceLocale = lang.bcp47Tag,
+                        updatedAt = now
+                    )
+                }
+            )
         }
     }
 }

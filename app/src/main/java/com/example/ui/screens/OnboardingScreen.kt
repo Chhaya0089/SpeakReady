@@ -75,9 +75,16 @@ import com.example.ui.theme.SpeakReadyMotion
 import com.example.ui.theme.SpeakReadyRadii
 import com.example.ui.theme.SpeakReadySpacing
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import com.example.models.LanguageCatalog
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(
     onSubmitPlacementCheck: (Int) -> ProficiencyLevel = { LearningIntelligence.evaluatePlacementLevel(it) },
+    onSelectTargetLanguage: (String) -> Unit = {},
     onFinishOnboarding: (
         name: String,
         language: AppLanguage,
@@ -92,6 +99,7 @@ fun OnboardingScreen(
     var step by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf("") }
     var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
+    var targetLanguageId by remember { mutableStateOf("en-IN") }
     var proficiency by remember { mutableStateOf(ProficiencyLevel.BEGINNER) }
     var showPlacementCheck by remember { mutableStateOf(false) }
     var placementIndex by remember { mutableIntStateOf(0) }
@@ -223,14 +231,36 @@ fun OnboardingScreen(
 
                         1 -> {
                             Text(
-                                text = "Select your native language",
+                                text = "Choose your languages",
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Explanations and translations will highlight your chosen language.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "1. Language you want to practise (switch anytime in Home or Settings):",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                LanguageCatalog.languages.forEach { target ->
+                                    FilterChip(
+                                        selected = targetLanguageId == target.id,
+                                        onClick = {
+                                            targetLanguageId = target.id
+                                            onSelectTargetLanguage(target.id)
+                                        },
+                                        label = { Text(target.nativeName) },
+                                        modifier = Modifier.testTag("target_lang_${target.id}")
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(SpeakReadySpacing.xs))
+                            Text(
+                                text = "2. Select your native / explanation language:",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary
                             )
                             AppLanguage.entries.forEach { lang ->
                                 SelectionOptionCard(

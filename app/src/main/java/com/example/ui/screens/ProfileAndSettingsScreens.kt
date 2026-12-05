@@ -12,6 +12,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,12 +32,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -85,10 +87,12 @@ import com.example.models.AvatarBackground
 import com.example.models.AvatarConfig
 import com.example.models.AvatarStyle
 import com.example.models.EnglishVariant
+import com.example.models.LanguageCatalog
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
 import com.example.models.TextSizePreference
 import com.example.models.ThemeMode
+import com.example.models.TtsProviderState
 import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AvatarBadgeView
@@ -246,7 +250,7 @@ fun ProfileScreen(
                 ProfileLinkRow("Privacy Policy", Icons.Filled.PrivacyTip, { onOpenInfo("privacy") }, "link_privacy")
                 ProfileLinkRow("Terms & Conditions", Icons.Filled.Description, { onOpenInfo("terms") }, "link_terms")
                 ProfileLinkRow("About SpeakReady", Icons.Filled.Info, { onOpenInfo("about") }, "link_about")
-                ProfileLinkRow("Contact Support", Icons.Filled.HelpOutline, { onOpenInfo("support") }, "link_support")
+                ProfileLinkRow("Contact Support", Icons.AutoMirrored.Filled.HelpOutline, { onOpenInfo("support") }, "link_support")
             }
         }
     }
@@ -429,13 +433,16 @@ private fun ProfileLinkRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: MainDashboardState,
+    ttsProviderState: TtsProviderState = TtsProviderState(),
     onBack: () -> Unit,
     onSetUserName: (String) -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
+    onSetInterfaceLanguage: (AppLanguage) -> Unit = {},
+    onSetTargetLanguage: (String) -> Unit = {},
     onSetEnglishVariant: (EnglishVariant) -> Unit = {},
     onSetProficiency: (ProficiencyLevel) -> Unit,
     onSetDailyGoal: (Int) -> Unit,
@@ -452,7 +459,9 @@ fun SettingsScreen(
     onSetAiConsent: (Boolean, Boolean) -> Unit,
     onClearAiHistory: () -> Unit = {},
     onClearLearningData: () -> Unit,
-    onOpenInfo: (String) -> Unit
+    onOpenInfo: (String) -> Unit,
+    onSetWifiOnlyDownloads: (Boolean) -> Unit = {},
+    onOpenLanguagePacks: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
@@ -559,8 +568,11 @@ fun SettingsScreen(
 
             // Experience Mode (Play / Focus / Minimal)
             Text("UI Experience Mode", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
-                items(UiExperienceMode.entries, key = { it.name }) { mode ->
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                UiExperienceMode.entries.forEach { mode ->
                     FilterChip(
                         selected = s.uiExperienceMode == mode,
                         onClick = { onSetUiExperienceMode(mode) },
@@ -570,10 +582,29 @@ fun SettingsScreen(
                 }
             }
 
-            // Interface Language
-            Text("Interface & Explanation Language", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
-                items(AppLanguage.entries) { lang ->
+            // Interface Language (Menus & Chrome)
+            Text("App Interface Language", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                AppLanguage.entries.forEach { lang ->
+                    FilterChip(
+                        selected = s.interfaceLanguage == lang,
+                        onClick = { onSetInterfaceLanguage(lang) },
+                        label = { Text("${lang.displayName} (${lang.nativeName})") },
+                        modifier = Modifier.testTag("settings_ui_lang_${lang.code}")
+                    )
+                }
+            }
+
+            // Native / Explanation Language
+            Text("Native & Explanation Language", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                AppLanguage.entries.forEach { lang ->
                     FilterChip(
                         selected = s.nativeLanguage == lang,
                         onClick = { onSetLanguage(lang) },
@@ -583,10 +614,71 @@ fun SettingsScreen(
                 }
             }
 
+            // Target Learning Language (10 Languages)
+            Text("Target Learning Language", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                LanguageCatalog.languages.forEach { desc ->
+                    FilterChip(
+                        selected = s.targetLanguageId.equals(desc.id, ignoreCase = true),
+                        onClick = { onSetTargetLanguage(desc.id) },
+                        label = { Text("${desc.displayName} (${desc.nativeName})") },
+                        modifier = Modifier.testTag("settings_target_lang_${desc.id}")
+                    )
+                }
+            }
+
+            // Offline Language Packs, TTS Voice & Wi-Fi Control
+            SpeakReadyCard(reducedMotion = s.reducedMotion) {
+                Column(
+                    modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+                ) {
+                    Text("Offline Language Packs & Speech Voices", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = ttsProviderState.statusMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Wi-Fi-only Offline Model Downloads", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "Applies to ML Kit translation & handwriting packs",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = s.wifiOnlyDownloads,
+                            onCheckedChange = onSetWifiOnlyDownloads,
+                            modifier = Modifier.testTag("settings_wifi_only_switch")
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenLanguagePacks,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_open_packs_button")
+                    ) {
+                        Text("Open Language Packs & Voice Manager")
+                    }
+                }
+            }
+
             // Global English Pronunciation Variant
             Text("English Accent & Spelling Variant", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
-                items(EnglishVariant.entries, key = { it.name }) { variant ->
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                EnglishVariant.entries.forEach { variant ->
                     FilterChip(
                         selected = s.englishVariant == variant,
                         onClick = { onSetEnglishVariant(variant) },
@@ -597,9 +689,12 @@ fun SettingsScreen(
             }
 
             // Difficulty
-            Text("English Difficulty", style = MaterialTheme.typography.titleSmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
-                items(ProficiencyLevel.entries) { level ->
+            Text("Practice Difficulty", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                ProficiencyLevel.entries.forEach { level ->
                     FilterChip(
                         selected = s.proficiencyLevel == level,
                         onClick = { onSetProficiency(level) },
@@ -859,21 +954,24 @@ fun InfoPageScreen(
 
     val (title, body) = when (section) {
         "privacy" -> "Privacy Policy" to """
-SpeakReady – English Speaking & Interview Practice
+SpeakReady – Multilingual Language Learning & Speaking Practice
 
 1. Local-First Storage & Auto-Backup Isolation
-Your lessons, SM-2-inspired vocabulary progress, XP, achievements, boss results, saved sentences, quiz scores, streaks, and preferences are stored locally on your device using Android Room (SQLite) and Jetpack DataStore. Personal AI coaching turns reside in a separate local store (speakready_ai_history_db) excluded from Android cloud auto-backup and device-to-device transfer rules. No user account or login is required.
+Your lessons, per-language profiles, Reading/Writing/Listening attempts, SM-2-inspired vocabulary progress, XP, achievements, boss results, saved sentences, quiz scores, streaks, and preferences are stored locally on your device using Android Room (SQLite) and Jetpack DataStore. Personal AI coaching turns reside in a separate local store (speakready_ai_history_db) excluded from Android cloud auto-backup and device-to-device transfer rules. No user account or login is required.
 
 2. Microphone & Speech Processing
 Microphone access (RECORD_AUDIO) is requested just-in-time only when you tap the microphone button in Speaking Studio, Lesson Practice, Interview Simulator, Roleplay, Boss Checkpoints, or AI Companion. Audio streams go directly to your device's Android SpeechRecognizer service; SpeakReady never stores or uploads raw audio recordings, and manual typing is always available.
 
-3. Optional Firebase AI Logic Coach (Explicit Opt-In)
-If you explicitly enable AI Coach consent in AI Companion or Settings, only your current text prompt, up to 3 recent coaching turns for context, and selected scenario are sent over TLS to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. You can delete saved AI history independently anytime, and offline lessons, interviews, vocabulary, and drills remain unlimited without AI.
+3. On-Device ML Kit Models (Translation, Language ID, Digital Ink)
+When you explicitly choose to download an offline Translation or Digital Ink handwriting model in Language Packs or Writing Studio (respecting your Wi-Fi-only preference), Google ML Kit downloads and runs inference locally on your device. Handwritten ink strokes are processed on-device and are not uploaded. You can delete downloaded models anytime to reclaim device storage.
 
-4. Advertising & Consent (Google Mobile Ads + UMP)
+4. Optional Firebase AI Logic Teacher (Explicit Opt-In)
+If you explicitly enable AI Coach consent in AI Companion or Settings, only your current text prompt, up to 3 recent coaching turns for context, selected Teacher Mode, target language, explanation language, and scenario are sent over TLS to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. You can delete saved AI history independently anytime, and offline studios remain unlimited without AI.
+
+5. Advertising & Consent (Google Mobile Ads + UMP)
 This ad-supported app uses the Google Mobile Ads Next-Gen SDK with Google User Messaging Platform (UMP) consent. Banners are hidden in Focus Mode and Minimal Mode, and ads are never displayed during onboarding, active voice capture, Boss Challenges, or AI Companion sessions.
 
-5. Regional Privacy Rights (India DPDP Act 2023 • EU/UK GDPR • US State Privacy)
+6. Regional Privacy Rights (India DPDP Act 2023 • EU/UK GDPR • US State Privacy)
 • India Digital Personal Data Protection (DPDP) Act 2023: You have the right to clear notice, explicit consent (separate toggles for AI Coaching and Ad Consent), access, erasure, and grievance redressal.
 • EU/UK GDPR & US State Laws (CCPA/CPRA): You can review, modify, or withdraw ad personalization consent anytime via Settings -> Manage Ad Consent Preferences, erase AI turns separately, or erase all local learning records via Settings -> Clear Local Learning Data.
         """.trimIndent()
@@ -882,10 +980,10 @@ This ad-supported app uses the Google Mobile Ads Next-Gen SDK with Google User M
 SpeakReady Terms of Use
 
 1. Educational Purpose
-SpeakReady provides structured English lessons (Pre-A1 to C2), vocabulary, grammar exercises, speaking prompts, Boss checkpoints, optional AI coaching, and mock interview practice for adults aged 18 and above.
+SpeakReady provides structured English lessons (Pre-A1 to C2), multilingual Reading, Writing, Listening, and Speaking studios (10 languages / 8 language families), vocabulary, grammar exercises, Boss checkpoints, optional AI Teacher coaching, and mock interview practice for adults aged 18 and above.
 
-2. No Placement, Accent, or Fluency Certification
-Automated ordered word coverage checks, practice skill indicators, and interview practice rubrics are self-study guidance tools only. SpeakReady never grades regional accents and does not guarantee job placement, interview selection, or formal CEFR certification.
+2. Honest Capability Boundaries (No Accent or Pronunciation Scoring)
+Automated ordered word coverage checks compare recognised SpeechRecognizer text transcripts only — device speech recognition does not score acoustic phoneme pronunciation, pitch, or accent. Practice skill indicators and interview practice rubrics are self-study guidance tools only and do not guarantee job placement or formal CEFR certification.
 
 3. Acceptable Use
 All built-in learning modules are provided for personal educational use.
@@ -894,29 +992,30 @@ All built-in learning modules are provided for personal educational use.
         "support" -> "Contact Support" to """
 Need help with SpeakReady?
 
-• Speech recognition unavailable? Ensure Google Speech Services is enabled or use the built-in typing input in Speaking, Interview, Boss, and AI screens.
-• Offline mode: All 65 lessons across Pre-A1 to C2, 312+ vocabulary cards, 52 interview questions, grammar quizzes, Boss challenges, and 30-day challenge work without internet.
+• Missing voice for a target language? Open Profile/Settings -> Language Packs & Voice Manager to switch system TTS engines, install Google Speech/TTS voice data, or verify offline ML Kit translation and Digital Ink packs.
+• Speech recognition unavailable? Manual typing works offline across Speaking, Listening, Interview, Boss, and AI screens.
+• Offline mode: All 65 English lessons (Pre-A1 to C2), 312+ vocabulary cards, 52 interview questions, multilingual starter passages/exercises, grammar quizzes, Boss challenges, and the 30-day challenge work without internet (downloaded ML Kit packs work offline too).
 
 Support Contact Placeholder:
 Email: support@speakready-app.example (Update with your official support email before Google Play release)
         """.trimIndent()
 
         "guide" -> "SpeakReady Learning Guide" to """
-SpeakReady – Daily English & Career Practice Guide
+SpeakReady – Multilingual & Career Practice Guide
 
-1. Your 10-Minute Daily Routine
-• Home Dashboard: Follow "Your Next Best Activity" and your Daily Quests, or switch between Play Mode, Focus Mode, and Minimal Mode anytime.
-• Rest-Day Shield: Practise consistently with 1 optional Rest-Day Shield per week so one busy day never erases your streak.
-• Works Offline: All 65 lessons across 6 tracks (Pre-A1 to C2), 312+ SM-2-inspired vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 roleplays, 5 Boss Challenges, and the 30-day challenge run offline.
+1. Choose Your Languages Independently
+• Interface Language: Menus and chrome (English, Hindi, Gujarati).
+• Native / Explanation Language: Glosses and AI explanations.
+• Target Language: Switch among English (IN/US/UK), Spanish, Japanese, French, German, Hindi, Gujarati, and Arabic with isolated per-language XP and progress.
 
-2. Bilingual Support & Global English Variants
-• Switch your explanation language anytime in Settings (English, Hindi, Gujarati; Arabic RTL XML scaffold tracked on roadmap).
-• Choose Indian English (en-IN), US English (en-US), or UK English (en-GB) in Speaking Studio or Settings, and explore US vs UK spelling/pronunciation comparisons in lessons & vocabulary.
+2. Four Skill Studios + Career Practice
+• Reading Studio: Levelled passages with glossary, comprehension checks, and optional on-device ML Kit translation.
+• Writing Studio: Touch canvas with ML Kit Digital Ink handwriting recognition and guided prompts.
+• Listening Studio: Synthetic device TextToSpeech playback (speed-adjustable) with listen-and-choose, fill-in-the-blank, word-order, and dictation drills.
+• Speaking Studio & Interview Simulator: Live waveform and ordered recognised-word coverage (never grading regional accent), plus 65 English lessons, 312+ SM-2 vocab cards, and 52 interview Q&As.
 
-3. Speaking Arena & Career Interview Rounds
-• Tap Listen (0.75x / 1.0x / 1.2x) to hear natural pronunciation via Android TextToSpeech.
-• Practise across 8 Speaking Modes with a live audio waveform and sequence-aware ordered word coverage (never grading regional accent).
-• Complete progressive Career Interview Rounds and optional Boss Checkpoints to unlock Avatar styles and achievements.
+3. 10-Mode Multilingual AI Teacher (Optional)
+• Explicit opt-in with ${AiCompanionService.MAX_DAILY_TURNS} free turns/day via Firebase AI Logic + App Check across 10 specialized teacher modes.
         """.trimIndent()
 
         else -> {
@@ -924,10 +1023,10 @@ SpeakReady – Daily English & Career Practice Guide
                 "• ${it.englishName} (${it.nativeName}) [${it.bcp47}${if (it.isRtl) ", RTL" else ""}]: ${it.uiStringsStatus}"
             }
             "About SpeakReady" to """
-SpeakReady – English Speaking & Interview Practice
+SpeakReady – Free-First Multilingual Language Learning & Speaking Practice
 Version ${BuildConfig.VERSION_NAME}
 
-Designed for college graduates, job seekers, freshers, customer service staff, and working professionals worldwide who want a practical 10-minute daily English habit—with Indian, US, and UK English voice options and bilingual explanations.
+Designed for learners worldwide to build daily habits across Reading, Writing, Listening, Speaking, and Career Interviews—with on-device ML Kit models, isolated per-language progress, and an optional 10-mode Multilingual AI Teacher.
 
 Localization & Global Expansion Status:
 $roadmapLines

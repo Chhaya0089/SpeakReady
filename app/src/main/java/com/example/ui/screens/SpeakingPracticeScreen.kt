@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,15 +51,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.domain.EvaluationEngine
 import com.example.domain.GlobalEnglishHelper
 import com.example.models.EnglishVariant
+import com.example.models.LanguageCatalog
 import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
 import com.example.models.SpeakingMode
 import com.example.models.SpeechInputMode
+import com.example.models.SpeechProviderStatus
+import com.example.models.TtsProviderState
+import com.example.models.WritingDirection
+import com.example.speech.PronunciationCapabilityRegistry
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
@@ -81,7 +90,9 @@ private data class SpeakingPromptItem(
     val title: String,
     val english: String,
     val hindi: String,
-    val gujarati: String
+    val gujarati: String,
+    val romanization: String = "",
+    val meaningHint: String = ""
 )
 
 private val soundClarityDrills = listOf(
@@ -120,6 +131,8 @@ fun SpeakingPracticeScreen(
     speechAvailable: Boolean,
     lastComparison: SpeakingComparisonResult?,
     rmsLevel: Float = 0f,
+    ttsProviderState: TtsProviderState = TtsProviderState(),
+    speechProviderStatus: SpeechProviderStatus = SpeechProviderStatus(),
     onSpeakText: (String, Float) -> Unit,
     onStopAudio: () -> Unit,
     onStartListening: () -> Unit,
@@ -132,13 +145,20 @@ fun SpeakingPracticeScreen(
     onOpenRoleplay: () -> Unit,
     onOpenAiCompanion: () -> Unit = {},
     onOpenBossChallenge: () -> Unit = {},
-    onSetEnglishVariant: (EnglishVariant) -> Unit = {}
+    onSetEnglishVariant: (EnglishVariant) -> Unit = {},
+    onOpenLanguagePacks: () -> Unit = {},
+    onInstallTtsData: () -> Unit = {}
 ) {
     var selectedMode by remember { mutableStateOf(SpeakingMode.REPEAT_AFTER_ME) }
     var selectedFilter by remember { mutableStateOf("all") }
     var timedRunning by remember { mutableStateOf(false) }
     var timedSeconds by remember { mutableIntStateOf(30) }
     val reducedMotion = state.settings.reducedMotion
+    val activeLang = state.activeLanguageDescriptor
+    val isEnglishTarget = LanguageCatalog.isEnglish(activeLang.id)
+    val pronunciationCapability = remember(activeLang.bcp47Tag) {
+        PronunciationCapabilityRegistry.capabilityFor(activeLang.bcp47Tag)
+    }
 
     LaunchedEffect(timedRunning, selectedMode) {
         while (timedRunning && timedSeconds > 0 && selectedMode == SpeakingMode.TIMED_CHALLENGE) {
@@ -150,49 +170,82 @@ fun SpeakingPracticeScreen(
         }
     }
 
-    val prompts = remember(state.lessons, state.interviewQuestions, state.savedSentences, selectedMode, selectedFilter) {
-        when (selectedMode) {
-            SpeakingMode.DAILY_CONVERSATION -> state.lessons
-                .filter { it.trackId == LearningTrack.DAILY_CONVERSATION.id || it.trackId == LearningTrack.BASICS.id }
-                .map { SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation) }
-            SpeakingMode.PRONUNCIATION_DRILL -> soundClarityDrills
-            SpeakingMode.INTERVIEW_ANSWERS -> state.interviewQuestions.take(20).map {
-                SpeakingPromptItem(it.question.take(36), it.exampleAnswer, it.hindiExplanation, it.gujaratiExplanation)
-            }
-            SpeakingMode.WORKPLACE_ENGLISH -> state.lessons
-                .filter { it.trackId == LearningTrack.WORKPLACE.id || it.trackId == LearningTrack.CUSTOMER_SALES.id }
-                .map { SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation) }
-            SpeakingMode.FREE_SPEAKING -> listOf(
-                SpeakingPromptItem(
-                    title = "Free Speaking Topic",
-                    english = "",
-                    hindi = "अपनी पसंद के विषय पर 2-3 स्पष्ट अंग्रेजी वाक्य बोलें या टाइप करें।",
-                    gujarati = "તમારા પસંદગીના વિષય પર 2-3 સ્પષ્ટ અંગ્રેજી વાક્યો બોલો અથવા ટાઈપ કરો."
+    val prompts = remember(
+        state.lessons,
+        state.interviewQuestions,
+        state.savedSentences,
+        state.multilingualSpeakingPrompts,
+        activeLang.id,
+        selectedMode,
+        selectedFilter
+    ) {
+        if (!isEnglishTarget) {
+            if (selectedMode == SpeakingMode.FREE_SPEAKING) {
+                listOf(
+                    SpeakingPromptItem(
+                        title = "Free Speaking (${activeLang.displayName})",
+                        english = "",
+                        hindi = "${activeLang.displayName} में 1-2 सरल वाक्य बोलें या टाइप करें।",
+                        gujarati = "${activeLang.displayName} માં 1-2 સરળ વાક્યો બોલો અથવા ટાઈપ કરો.",
+                        meaningHint = "Speak or type 1-2 everyday sentences in ${activeLang.displayName} (${activeLang.nativeName})."
+                    )
                 )
-            )
-            SpeakingMode.REPEAT_AFTER_ME, SpeakingMode.LISTENING_SPEAKING, SpeakingMode.TIMED_CHALLENGE -> {
-                when (selectedFilter) {
-                    "saved" -> state.savedSentences.map {
-                        SpeakingPromptItem(
-                            title = it.sourceLabel.ifBlank { "Saved" },
-                            english = it.englishText,
-                            hindi = it.hindiNote.ifBlank { "सहेजा गया वाक्य" },
-                            gujarati = it.gujaratiNote.ifBlank { "સાચવેલું વાક્ય" }
-                        )
-                    }
-                    "all" -> state.lessons.map {
-                        SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
-                    }
-                    else -> state.lessons.filter { it.trackId == selectedFilter }.map {
-                        SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+            } else {
+                state.multilingualSpeakingPrompts.map { mp ->
+                    SpeakingPromptItem(
+                        title = "${mp.title} (${mp.cefrLevel.code})",
+                        english = mp.promptText,
+                        hindi = mp.meaningHint,
+                        gujarati = mp.meaningHint,
+                        romanization = mp.romanization,
+                        meaningHint = mp.meaningHint
+                    )
+                }
+            }
+        } else {
+            when (selectedMode) {
+                SpeakingMode.DAILY_CONVERSATION -> state.lessons
+                    .filter { it.trackId == LearningTrack.DAILY_CONVERSATION.id || it.trackId == LearningTrack.BASICS.id }
+                    .map { SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation) }
+                SpeakingMode.PRONUNCIATION_DRILL -> soundClarityDrills
+                SpeakingMode.INTERVIEW_ANSWERS -> state.interviewQuestions.take(20).map {
+                    SpeakingPromptItem(it.question.take(36), it.exampleAnswer, it.hindiExplanation, it.gujaratiExplanation)
+                }
+                SpeakingMode.WORKPLACE_ENGLISH -> state.lessons
+                    .filter { it.trackId == LearningTrack.WORKPLACE.id || it.trackId == LearningTrack.CUSTOMER_SALES.id }
+                    .map { SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation) }
+                SpeakingMode.FREE_SPEAKING -> listOf(
+                    SpeakingPromptItem(
+                        title = "Free Speaking Topic",
+                        english = "",
+                        hindi = "अपनी पसंद के विषय पर 2-3 स्पष्ट अंग्रेजी वाक्य बोलें या टाइप करें।",
+                        gujarati = "તમારા પસંદગીના વિષય પર 2-3 સ્પષ્ટ અંગ્રેજી વાક્યો બોલો અથવા ટાઈપ કરો."
+                    )
+                )
+                SpeakingMode.REPEAT_AFTER_ME, SpeakingMode.LISTENING_SPEAKING, SpeakingMode.TIMED_CHALLENGE -> {
+                    when (selectedFilter) {
+                        "saved" -> state.savedSentences.map {
+                            SpeakingPromptItem(
+                                title = it.sourceLabel.ifBlank { "Saved" },
+                                english = it.englishText,
+                                hindi = it.hindiNote.ifBlank { "सहेजा गया वाक्य" },
+                                gujarati = it.gujaratiNote.ifBlank { "સાચવેલું વાક્ય" }
+                            )
+                        }
+                        "all" -> state.lessons.map {
+                            SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+                        }
+                        else -> state.lessons.filter { it.trackId == selectedFilter }.map {
+                            SpeakingPromptItem(it.title, it.englishSentence, it.hindiTranslation, it.gujaratiTranslation)
+                        }
                     }
                 }
             }
         }
     }
 
-    var selectedIndex by remember(selectedMode, selectedFilter) { mutableIntStateOf(0) }
-    var typedInput by remember { mutableStateOf("") }
+    var selectedIndex by remember(selectedMode, selectedFilter, activeLang.id) { mutableIntStateOf(0) }
+    var typedInput by remember(activeLang.id) { mutableStateOf("") }
     var savedNote by remember { mutableStateOf(false) }
 
     val safeIndex = selectedIndex.coerceIn(0, (prompts.size - 1).coerceAtLeast(0))
@@ -215,31 +268,96 @@ fun SpeakingPracticeScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "8 speaking practice modes with live voice waveform & ordered recognised-word coverage.",
+                    text = "${activeLang.displayName} (${activeLang.nativeName}) • Ordered recognised-word transcript coverage with live waveform.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        // Global English Voice & Accent Selector
+        // Honest Device Speech & Pronunciation Capability Card
+        item {
+            Card(
+                modifier = Modifier.testTag("speaking_capability_card"),
+                shape = SpeakReadyRadii.cardShape,
+                colors = CardDefaults.cardColors(
+                    containerColor = if (ttsProviderState.voiceMissingForTarget) {
+                        AmberContainer.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    }
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Device Voice & Speech Capabilities (${activeLang.bcp47Tag})",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "TTS: ${ttsProviderState.statusMessage}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Speech: ${speechProviderStatus.capabilityMessage}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = pronunciationCapability.disclosure,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (ttsProviderState.voiceMissingForTarget) {
+                            OutlinedButton(
+                                onClick = onInstallTtsData,
+                                modifier = Modifier.testTag("speaking_install_tts_button")
+                            ) {
+                                Text("Install Voice Data")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onOpenLanguagePacks,
+                            modifier = Modifier.testTag("speaking_open_packs_button")
+                        ) {
+                            Text("Voices & Packs")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Global English Voice & Accent Selector (or Target Language notice)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
-                Text(
-                    text = "Voice & English Variant",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
-                    items(EnglishVariant.entries, key = { it.name }) { variant ->
-                        FilterChip(
-                            selected = state.settings.englishVariant == variant,
-                            onClick = { onSetEnglishVariant(variant) },
-                            label = { Text(variant.label) },
-                            modifier = Modifier.testTag("speaking_variant_${variant.name}")
-                        )
+                if (isEnglishTarget) {
+                    Text(
+                        text = "Voice & English Variant",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                        items(EnglishVariant.entries, key = { it.name }) { variant ->
+                            FilterChip(
+                                selected = state.settings.englishVariant == variant,
+                                onClick = { onSetEnglishVariant(variant) },
+                                label = { Text(variant.label) },
+                                modifier = Modifier.testTag("speaking_variant_${variant.name}")
+                            )
+                        }
                     }
+                } else {
+                    Text(
+                        text = "Active Target: ${activeLang.displayName} (${activeLang.bcp47Tag})",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -373,10 +491,10 @@ fun SpeakingPracticeScreen(
             }
         }
 
-        // Track filters for Repeat/Listen/Timed modes
-        if (selectedMode == SpeakingMode.REPEAT_AFTER_ME ||
+        // Track filters for Repeat/Listen/Timed modes (English curriculum)
+        if (isEnglishTarget && (selectedMode == SpeakingMode.REPEAT_AFTER_ME ||
             selectedMode == SpeakingMode.LISTENING_SPEAKING ||
-            selectedMode == SpeakingMode.TIMED_CHALLENGE
+            selectedMode == SpeakingMode.TIMED_CHALLENGE)
         ) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
@@ -489,16 +607,35 @@ fun SpeakingPracticeScreen(
 
                         if (selectedMode == SpeakingMode.FREE_SPEAKING) {
                             Text(
-                                text = "Introduce yourself, describe your workday, or explain a recent project in 2-3 clear English sentences.",
+                                text = if (isEnglishTarget) {
+                                    "Introduce yourself, describe your workday, or explain a recent project in 2-3 clear English sentences."
+                                } else {
+                                    "Introduce yourself or describe your day in 1-2 clear sentences in ${activeLang.displayName}."
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Text(
-                                text = "\"${currentPrompt.english}\"",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            val promptDirection = if (activeLang.writingDirection == WritingDirection.RTL) {
+                                LayoutDirection.Rtl
+                            } else {
+                                LayoutDirection.Ltr
+                            }
+                            CompositionLocalProvider(LocalLayoutDirection provides promptDirection) {
+                                Text(
+                                    text = "\"${currentPrompt.english}\"",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            if (currentPrompt.romanization.isNotBlank()) {
+                                Text(
+                                    text = currentPrompt.romanization,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
                             AudioPlaybackBar(
                                 textToSpeak = currentPrompt.english,
                                 defaultRate = if (selectedMode == SpeakingMode.LISTENING_SPEAKING) 0.75f else state.settings.speechSpeed,
@@ -516,18 +653,31 @@ fun SpeakingPracticeScreen(
                             )
                         }
 
-                        BilingualMeaningCard(
-                            language = state.settings.nativeLanguage,
-                            hindiText = currentPrompt.hindi,
-                            gujaratiText = currentPrompt.gujarati
-                        )
-
-                        variantNote?.let { note ->
-                            GlobalEnglishComparisonCard(
-                                note = note,
-                                selectedVariant = state.settings.englishVariant,
-                                onSelectVariant = onSetEnglishVariant
+                        if (isEnglishTarget) {
+                            BilingualMeaningCard(
+                                language = state.settings.nativeLanguage,
+                                hindiText = currentPrompt.hindi,
+                                gujaratiText = currentPrompt.gujarati
                             )
+                            variantNote?.let { note ->
+                                GlobalEnglishComparisonCard(
+                                    note = note,
+                                    selectedVariant = state.settings.englishVariant,
+                                    onSelectVariant = onSetEnglishVariant
+                                )
+                            }
+                        } else if (currentPrompt.meaningHint.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                            ) {
+                                Text(
+                                    text = "Meaning: ${currentPrompt.meaningHint}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -610,12 +760,8 @@ fun SpeakingPracticeScreen(
                             )
                         }
 
-                        val expectedTokens = remember(lastComparison) {
-                            lastComparison.expected
-                                .lowercase()
-                                .replace(Regex("[^a-z0-9'\\s]"), " ")
-                                .split(Regex("\\s+"))
-                                .filter { it.isNotBlank() }
+                        val expectedTokens = remember(lastComparison, activeLang.bcp47Tag) {
+                            EvaluationEngine.normalizeWords(lastComparison.expected, activeLang.bcp47Tag)
                                 .distinct()
                         }
                         val missingSet = remember(lastComparison) {

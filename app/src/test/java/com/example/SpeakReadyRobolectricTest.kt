@@ -147,7 +147,8 @@ class SpeakReadyRobolectricTest {
             .addMigrations(
                 SpeakReadyDatabase.MIGRATION_1_2,
                 SpeakReadyDatabase.MIGRATION_2_3,
-                SpeakReadyDatabase.MIGRATION_3_4
+                SpeakReadyDatabase.MIGRATION_3_4,
+                SpeakReadyDatabase.MIGRATION_4_5
             )
             .allowMainThreadQueries()
             .build()

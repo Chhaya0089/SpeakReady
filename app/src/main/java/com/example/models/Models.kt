@@ -171,7 +171,10 @@ enum class PracticeActivityType {
     VOCAB_REVISION,
     CHALLENGE,
     BOSS_CHALLENGE,
-    AI_COMPANION
+    AI_COMPANION,
+    READING,
+    WRITING,
+    LISTENING
 }
 
 enum class AvatarStyle(val id: String, val label: String, val requiredXp: Int) {
@@ -226,7 +229,13 @@ data class AiTurnFeedback(
     val hindiExplanation: String,
     val gujaratiExplanation: String,
     val alternatives: List<String>,
-    val followUpQuestion: String
+    val followUpQuestion: String,
+    val targetLanguageId: String = "en-IN",
+    val explanationLanguageCode: String = "en",
+    val grammarErrors: List<String> = emptyList(),
+    val vocabularySuggestions: List<String> = emptyList(),
+    val pronunciationGuidance: String = "",
+    val teacherModeLabel: String = "Conversation Partner"
 )
 
 data class RecentAiTurnContext(
@@ -344,6 +353,9 @@ data class SkillProgressBreakdown(
     val familiarVocabCount: Int = 0,
     val recalledVocabCount: Int = 0,
     val totalVocabCount: Int = 0,
+    val readingPercent: Int = 0,
+    val writingPercent: Int = 0,
+    val listeningPercent: Int = 0,
     val evidenceDisclaimer: String =
         "App practice indicators only — not formal CEFR or fluency certification."
 )
@@ -372,6 +384,11 @@ data class UserSettingsState(
     val onboardingCompleted: Boolean = false,
     val userName: String = "Learner",
     val nativeLanguage: AppLanguage = AppLanguage.ENGLISH,
+    val interfaceLanguage: AppLanguage = nativeLanguage,
+    val targetLanguageId: String = "en-IN",
+    val preferredTtsEngine: String = "",
+    val preferredTtsVoiceName: String = "",
+    val wifiOnlyDownloads: Boolean = true,
     val proficiencyLevel: ProficiencyLevel = ProficiencyLevel.BEGINNER,
     val learningObjective: LearningObjective = LearningObjective.EVERYDAY,
     val dailyGoalMinutes: Int = 10,

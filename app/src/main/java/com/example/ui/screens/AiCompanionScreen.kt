@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.dp
 import com.example.ai.AiCompanionService
 import com.example.models.AiPersona
 import com.example.models.AiScenario
+import com.example.models.LanguageCatalog
+import com.example.models.TeacherMode
+import com.example.models.WritingDirection
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.AiChatUiState
 import com.example.ui.MainDashboardState
@@ -77,12 +80,15 @@ fun AiCompanionScreen(
     onSetAiConsent: (Boolean, Boolean) -> Unit,
     onClearAiHistory: () -> Unit = {},
     onCancelAiRequest: () -> Unit = {},
-    onSendTurn: (String, AiPersona, AiScenario) -> Unit
+    onSendTurn: (String, AiPersona, AiScenario) -> Unit,
+    onSendTeacherTurn: ((String, AiPersona, AiScenario, TeacherMode) -> Unit)? = null,
+    onOpenLanguagePacks: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
     var selectedPersona by remember { mutableStateOf(AiPersona.FRIENDLY) }
     var selectedScenario by remember { mutableStateOf(AiScenario.EVERYDAY) }
+    var selectedTeacherMode by remember { mutableStateOf(TeacherMode.CONVERSATION_PARTNER) }
     var messageInput by remember { mutableStateOf("") }
     var showDeleteHistoryDialog by remember { mutableStateOf(false) }
     var showRevokeConsentDialog by remember { mutableStateOf(false) }
@@ -220,10 +226,66 @@ fun AiCompanionScreen(
                 }
             }
 
+            // Active Teaching & Explanation Language Context
+            item {
+                val activeLang = state.activeLanguageDescriptor
+                SpeakReadyCard(
+                    reducedMotion = state.settings.reducedMotion,
+                    modifier = Modifier.testTag("ai_language_context_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Teaching: ${activeLang.displayName} (${activeLang.nativeName})",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Explaining in: ${state.settings.nativeLanguage.displayName} • Level: ${state.settings.proficiencyLevel.label}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        OutlinedButton(onClick = onOpenLanguagePacks) {
+                            Text("Languages")
+                        }
+                    }
+                }
+            }
+
+            // 10 Multilingual Teacher Modes
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Teacher Mode", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(TeacherMode.entries, key = { it.id }) { mode ->
+                            FilterChip(
+                                selected = selectedTeacherMode == mode,
+                                onClick = { selectedTeacherMode = mode },
+                                label = { Text(mode.label) },
+                                modifier = Modifier.testTag("ai_teacher_mode_${mode.id}")
+                            )
+                        }
+                    }
+                    Text(
+                        text = selectedTeacherMode.hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             // Persona chips
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Coach Mode", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                    Text("Coach Persona", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(AiPersona.entries, key = { it.id }) { persona ->
                             FilterChip(
@@ -259,6 +321,11 @@ fun AiCompanionScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
+                    val starterText = if (LanguageCatalog.isEnglish(state.activeLanguageDescriptor.id)) {
+                        selectedScenario.starterPrompt
+                    } else {
+                        state.activeLanguageDescriptor.samplePhrase
+                    }
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -269,11 +336,11 @@ fun AiCompanionScreen(
                                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ElectricViolet)
                                 Text(selectedScenario.label, style = MaterialTheme.typography.labelLarge, color = ElectricViolet)
                             }
-                            IconButton(onClick = { onSpeakText(selectedScenario.starterPrompt) }) {
+                            IconButton(onClick = { onSpeakText(starterText) }) {
                                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Listen to prompt")
                             }
                         }
-                        Text(selectedScenario.starterPrompt, style = MaterialTheme.typography.titleMedium)
+                        Text(starterText, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -288,9 +355,10 @@ fun AiCompanionScreen(
                     onStartListening = onStartListening,
                     onStopListening = onStopListening,
                     onSubmitAnswer = { text ->
-                        onSendTurn(text, selectedPersona, selectedScenario)
+                        onSendTeacherTurn?.invoke(text, selectedPersona, selectedScenario, selectedTeacherMode)
+                            ?: onSendTurn(text, selectedPersona, selectedScenario)
                     },
-                    submitLabel = if (consentGranted) "Send for AI Feedback (+15 XP)" else "Enable Consent Above to Send",
+                    submitLabel = if (consentGranted) "Send to AI Teacher (+15 XP)" else "Enable Consent Above to Send",
                     rmsLevel = rmsLevel,
                     reducedMotion = state.settings.reducedMotion,
                     soundFeedbackEnabled = state.settings.soundEffectsEnabled
@@ -315,7 +383,10 @@ fun AiCompanionScreen(
                             message = aiUiState.message,
                             retryLabel = "Retry Turn",
                             onRetry = if (messageInput.isNotBlank()) {
-                                { onSendTurn(messageInput, selectedPersona, selectedScenario) }
+                                {
+                                    onSendTeacherTurn?.invoke(messageInput, selectedPersona, selectedScenario, selectedTeacherMode)
+                                        ?: onSendTurn(messageInput, selectedPersona, selectedScenario)
+                                }
                             } else null,
                             modifier = Modifier.testTag("ai_error_card")
                         )
@@ -334,13 +405,40 @@ fun AiCompanionScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Natural Polish (+${aiUiState.xpAwarded} XP)", style = MaterialTheme.typography.labelLarge, color = SuccessGreen, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = "${fb.teacherModeLabel} (+${aiUiState.xpAwarded} XP)",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = SuccessGreen,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                     IconButton(onClick = { onSpeakText(fb.correctedSentence) }) {
                                         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Listen to corrected sentence")
                                     }
                                 }
                                 Text("\"${fb.correctedSentence}\"", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 Text(fb.whyBetter, style = MaterialTheme.typography.bodyMedium)
+
+                                if (fb.grammarErrors.isNotEmpty()) {
+                                    Text("Grammar & Usage Notes:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                                    fb.grammarErrors.forEach { note ->
+                                        Text("• $note", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+
+                                if (fb.vocabularySuggestions.isNotEmpty()) {
+                                    Text("Vocabulary Upgrades:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                                    fb.vocabularySuggestions.forEach { vocab ->
+                                        Text("• $vocab", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+
+                                if (fb.pronunciationGuidance.isNotBlank()) {
+                                    Text(
+                                        text = "Speaking Tip (text guidance): ${fb.pronunciationGuidance}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
 
                                 if (fb.hindiExplanation.isNotBlank() || fb.gujaratiExplanation.isNotBlank()) {
                                     BilingualMeaningCard(

@@ -7,23 +7,34 @@ import com.example.SpeakReadyApplication
 import com.example.ads.AdManager
 import com.example.ai.AiCompanionService
 import com.example.data.BossChallengeData
+import com.example.data.MultilingualSeedData
+import com.example.data.MultilingualSpeakingPrompt
 import com.example.database.AchievementEntity
 import com.example.database.AiConversationTurnEntity
 import com.example.database.BossResultEntity
 import com.example.database.ChallengeDayEntity
+import com.example.database.DownloadedModelEntity
 import com.example.database.GrammarLessonEntity
 import com.example.database.GrammarQuizEntity
 import com.example.database.InterviewQuestionEntity
+import com.example.database.LanguageProfileEntity
 import com.example.database.LessonEntity
 import com.example.database.PracticeLogEntity
 import com.example.database.QuizResultEntity
 import com.example.database.SavedSentenceEntity
+import com.example.database.SkillAttemptEntity
 import com.example.database.VocabularyEntity
 import com.example.database.XpEventEntity
 import com.example.domain.EvaluationEngine
 import com.example.domain.GamificationEngine
 import com.example.domain.LearningIntelligence
 import com.example.localization.LocalizationUtils
+import com.example.mlkit.InkPointSample
+import com.example.mlkit.LanguageIdOutput
+import com.example.mlkit.MlKitDigitalInkHelper
+import com.example.mlkit.MlKitLanguageIdHelper
+import com.example.mlkit.MlKitLanguagePackManager
+import com.example.mlkit.MlKitTranslationHelper
 import com.example.models.AccentTheme
 import com.example.models.AiPersona
 import com.example.models.AiScenario
@@ -33,23 +44,33 @@ import com.example.models.AvatarConfig
 import com.example.models.BossChallengeSpec
 import com.example.models.DailyQuest
 import com.example.models.EnglishVariant
+import com.example.models.HandwritingCandidate
 import com.example.models.InterviewEvaluation
+import com.example.models.LanguageCatalog
+import com.example.models.LanguageDescriptor
 import com.example.models.LearningObjective
 import com.example.models.LearningRecommendation
+import com.example.models.ListeningExercise
+import com.example.models.ModelDownloadState
 import com.example.models.PracticeActivityType
 import com.example.models.ProficiencyLevel
 import com.example.models.ProgressSummary
+import com.example.models.ReadingPassage
 import com.example.models.RecentAiTurnContext
 import com.example.models.ReminderFrequency
 import com.example.models.RoleplayScenario
 import com.example.models.SkillProgressBreakdown
 import com.example.models.SpeakingComparisonResult
 import com.example.models.SpeechInputMode
+import com.example.models.SpeechProviderStatus
+import com.example.models.TeacherMode
 import com.example.models.TextSizePreference
 import com.example.models.ThemeMode
+import com.example.models.TtsProviderState
 import com.example.models.UiExperienceMode
 import com.example.models.UserSettingsState
 import com.example.models.WeeklyChallenge
+import com.example.models.WritingExercise
 import com.example.models.XpLevelInfo
 import com.example.notifications.ReminderScheduler
 import com.example.repositories.SpeakReadyRepository
@@ -103,6 +124,14 @@ data class MainDashboardState(
     val achievements: List<AchievementEntity> = emptyList(),
     val xpEvents: List<XpEventEntity> = emptyList(),
     val aiTurns: List<AiConversationTurnEntity> = emptyList(),
+    val languageProfiles: List<LanguageProfileEntity> = emptyList(),
+    val downloadedModels: List<DownloadedModelEntity> = emptyList(),
+    val skillAttempts: List<SkillAttemptEntity> = emptyList(),
+    val activeLanguageDescriptor: LanguageDescriptor = LanguageCatalog.byId("en-IN"),
+    val readingPassages: List<ReadingPassage> = emptyList(),
+    val writingExercises: List<WritingExercise> = emptyList(),
+    val listeningExercises: List<ListeningExercise> = emptyList(),
+    val multilingualSpeakingPrompts: List<MultilingualSpeakingPrompt> = emptyList(),
     val xpLevel: XpLevelInfo = GamificationEngine.computeLevelInfo(0),
     val dailyQuests: List<DailyQuest> = emptyList(),
     val weeklyChallenges: List<WeeklyChallenge> = emptyList(),
@@ -121,8 +150,12 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     val ttsController = TtsController(application)
     val speechController = SpeechRecognitionController(application)
 
+    val ttsProviderState: StateFlow<TtsProviderState> = ttsController.providerState
+    val speechProviderStatus: StateFlow<SpeechProviderStatus> = speechController.providerStatus
+
     private val _bonusUnlocked = MutableStateFlow(false)
     private val _dayTick = MutableStateFlow(DateUtils.todayKey())
+    private var lastAppliedLocaleKey = ""
 
     private val _lastSpeakingResult = MutableStateFlow<SpeakingComparisonResult?>(null)
     val lastSpeakingResult: StateFlow<SpeakingComparisonResult?> = _lastSpeakingResult.asStateFlow()
@@ -136,12 +169,37 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     private val _celebrationBanner = MutableStateFlow<CelebrationBanner?>(null)
     val celebrationBanner: StateFlow<CelebrationBanner?> = _celebrationBanner.asStateFlow()
 
+    private val _languagePackInventory = MutableStateFlow(MlKitLanguagePackManager.buildCatalogInventory())
+    val languagePackInventory: StateFlow<List<ModelDownloadState>> = _languagePackInventory.asStateFlow()
+
+    private val _modelStatusMessage = MutableStateFlow<String?>(null)
+    val modelStatusMessage: StateFlow<String?> = _modelStatusMessage.asStateFlow()
+
+    private val _translationResult = MutableStateFlow<String?>(null)
+    val translationResult: StateFlow<String?> = _translationResult.asStateFlow()
+
+    private val _translationError = MutableStateFlow<String?>(null)
+    val translationError: StateFlow<String?> = _translationError.asStateFlow()
+
+    private val _detectedLanguage = MutableStateFlow<LanguageIdOutput?>(null)
+    val detectedLanguage: StateFlow<LanguageIdOutput?> = _detectedLanguage.asStateFlow()
+
+    private val _handwritingCandidates = MutableStateFlow<List<HandwritingCandidate>>(emptyList())
+    val handwritingCandidates: StateFlow<List<HandwritingCandidate>> = _handwritingCandidates.asStateFlow()
+
+    private val _handwritingError = MutableStateFlow<String?>(null)
+    val handwritingError: StateFlow<String?> = _handwritingError.asStateFlow()
+
+    private val _handwritingBusy = MutableStateFlow(false)
+    val handwritingBusy: StateFlow<Boolean> = _handwritingBusy.asStateFlow()
+
     private val aiRequestMutex = Mutex()
     private var activeAiJob: Job? = null
 
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
+            refreshLanguagePackStatuses()
         }
         viewModelScope.launch {
             combine(ttsController.isSpeaking, speechController.state) { ttsActive, srState ->
@@ -192,12 +250,21 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         listOf(quizResults, xpEvents, achievements, bossResults, aiTurns)
     }
 
+    private val multilingualFlow = combine(
+        repository.observeLanguageProfiles(),
+        repository.observeDownloadedModels(),
+        repository.observeSkillAttempts()
+    ) { profiles, models, attempts ->
+        Triple(profiles, models, attempts)
+    }
+
     private val settingsAndFlagsFlow = combine(
         settingsStore.settingsFlow,
         _bonusUnlocked,
-        _dayTick
-    ) { settings, bonus, dayKey ->
-        Triple(settings, bonus, dayKey)
+        _dayTick,
+        multilingualFlow
+    ) { settings, bonus, _, multilingual ->
+        listOf(settings, bonus, multilingual)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -206,7 +273,14 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         contentFlow,
         practiceFlow,
         gamificationFlow
-    ) { (settings, bonus, _), content, practice, gamification ->
+    ) { flagsAndMultilingual, content, practice, gamification ->
+        val settings = flagsAndMultilingual[0] as UserSettingsState
+        val bonus = flagsAndMultilingual[1] as Boolean
+        val multilingual = flagsAndMultilingual[2] as Triple<List<LanguageProfileEntity>, List<DownloadedModelEntity>, List<SkillAttemptEntity>>
+        val languageProfiles = multilingual.first
+        val downloadedModels = multilingual.second
+        val skillAttempts = multilingual.third
+
         val lessons = content[0] as List<LessonEntity>
         val vocab = content[1] as List<VocabularyEntity>
         val favVocab = content[2] as List<VocabularyEntity>
@@ -227,13 +301,24 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
 
         val now = System.currentTimeMillis()
         val todayKey = DateUtils.todayKey(now)
-        val userLocale = LocalizationUtils.localeFor(settings.nativeLanguage)
+        val userLocale = LocalizationUtils.localeFor(settings.interfaceLanguage)
         val effectiveQuotaUsed = if (settings.aiCoachQuotaDate == todayKey) settings.aiCoachDailyQuotaUsed else 0
         val effectiveSettings = settings.copy(
             aiCoachDailyQuotaUsed = effectiveQuotaUsed,
             aiCoachQuotaDate = todayKey
         )
-        ttsController.setEnglishVariant(effectiveSettings.englishVariant)
+
+        val activeLangDesc = LanguageCatalog.byId(effectiveSettings.targetLanguageId)
+        val desiredVoiceKey = "${activeLangDesc.bcp47Tag}|${effectiveSettings.preferredTtsEngine}|${effectiveSettings.preferredTtsVoiceName}"
+        if (desiredVoiceKey != lastAppliedLocaleKey) {
+            lastAppliedLocaleKey = desiredVoiceKey
+            ttsController.setTargetLanguage(
+                bcp47Tag = activeLangDesc.bcp47Tag,
+                preferredEngine = effectiveSettings.preferredTtsEngine,
+                preferredVoice = effectiveSettings.preferredTtsVoiceName
+            )
+            speechController.refreshProviderStatus(activeLangDesc.bcp47Tag)
+        }
 
         val activeDates = logs.map { it.dateKey }.toSet()
         val streakStatus = DateUtils.computeFlexibleStreak(
@@ -304,13 +389,15 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
             vocab = vocab,
             bossResults = bossResults
         )
+        val targetAttempts = skillAttempts.filter { it.targetLanguageId == activeLangDesc.id }
         val skillProgress = LearningIntelligence.computeSkillProgressBreakdown(
             lessons = lessons,
             vocab = vocab,
             grammarLessons = grammarLessons,
             quizResults = quizResults,
             practiceLogs = logs,
-            interviewQuestions = interviews
+            interviewQuestions = interviews,
+            skillAttempts = if (targetAttempts.isNotEmpty()) targetAttempts else skillAttempts
         )
         val recommendation = LearningIntelligence.recommendNextActivity(
             objective = settings.learningObjective,
@@ -345,6 +432,14 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
             achievements = achievements,
             xpEvents = xpEvents,
             aiTurns = aiTurns,
+            languageProfiles = languageProfiles,
+            downloadedModels = downloadedModels,
+            skillAttempts = skillAttempts,
+            activeLanguageDescriptor = activeLangDesc,
+            readingPassages = MultilingualSeedData.readingPassages(activeLangDesc.id),
+            writingExercises = MultilingualSeedData.writingExercises(activeLangDesc.id),
+            listeningExercises = MultilingualSeedData.listeningExercises(activeLangDesc.id),
+            multilingualSpeakingPrompts = MultilingualSeedData.speakingPrompts(activeLangDesc.id),
             xpLevel = xpLevel,
             dailyQuests = dailyQuests,
             weeklyChallenges = weeklyChallenges,
@@ -400,15 +495,21 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     fun speakText(text: String, customRate: Float? = null, variantOverride: EnglishVariant? = null) {
         val s = uiState.value.settings
         val rate = customRate ?: s.speechSpeed
-        val variant = variantOverride ?: s.englishVariant
-        ttsController.speak(text, rate, variant)
+        val targetTag = variantOverride?.bcp47Tag ?: LanguageCatalog.byId(s.targetLanguageId).bcp47Tag
+        ttsController.speak(text = text, rate = rate, bcp47Tag = targetTag)
+    }
+
+    fun speakTextInLocale(text: String, bcp47Tag: String, customRate: Float? = null) {
+        val rate = customRate ?: uiState.value.settings.speechSpeed
+        ttsController.speak(text = text, rate = rate, bcp47Tag = bcp47Tag)
     }
 
     fun stopSpeakingAudio() = ttsController.stop()
 
     fun startSpeechRecognition() {
         ttsController.stop()
-        speechController.startListening(uiState.value.settings.englishVariant)
+        val bcp47 = LanguageCatalog.byId(uiState.value.settings.targetLanguageId).bcp47Tag
+        speechController.startListening(bcp47)
     }
 
     fun stopSpeechRecognition() = speechController.stopListening()
@@ -422,7 +523,12 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         attemptKey: String? = null
     ): SpeakingComparisonResult {
         refreshDayBoundary()
-        val result = EvaluationEngine.compareSpokenSentence(expected, spoken)
+        val activeTarget = LanguageCatalog.byId(uiState.value.settings.targetLanguageId)
+        val result = EvaluationEngine.compareSpokenSentence(
+            expected = expected,
+            spoken = spoken,
+            bcp47Tag = activeTarget.bcp47Tag
+        )
         _lastSpeakingResult.value = result
         if (saveToLog && spoken.isNotBlank()) {
             viewModelScope.launch {
@@ -432,7 +538,8 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                     matchPercent = result.orderedCoveragePercent,
                     feedback = result.suggestions.firstOrNull().orEmpty(),
                     inputMode = inputMode,
-                    attemptKey = attemptKey
+                    attemptKey = attemptKey,
+                    targetLanguageId = activeTarget.id
                 )
                 checkAndUnlockMilestones(xp, "Speaking Practice Complete")
             }
@@ -475,6 +582,13 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         userMessage: String,
         persona: AiPersona,
         scenario: AiScenario
+    ) = askAiTeacher(userMessage, persona, scenario, TeacherMode.CONVERSATION_PARTNER)
+
+    fun askAiTeacher(
+        userMessage: String,
+        persona: AiPersona,
+        scenario: AiScenario,
+        teacherMode: TeacherMode
     ) {
         refreshDayBoundary()
         if (activeAiJob?.isActive == true) return
@@ -483,12 +597,31 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                 try {
                     _aiUiState.value = AiChatUiState.Loading
                     val latestSettings = settingsStore.settingsFlow.first()
+                    if (!latestSettings.aiCoachConsentGranted) {
+                        _aiUiState.value = AiChatUiState.Error(
+                            "Consent required: Enable Optional AI Coaching below or in Settings before sending text."
+                        )
+                        return@withLock
+                    }
+                    val cleanedCheck = AiCompanionService.sanitizeAndLimitInput(userMessage)
+                    if (cleanedCheck.isBlank()) {
+                        _aiUiState.value = AiChatUiState.Error("Please speak or type a message first.")
+                        return@withLock
+                    }
                     val todayKey = DateUtils.todayKey()
-                    val freshQuotaUsed = if (latestSettings.aiCoachQuotaDate == todayKey) {
+                    val freshQuotaBefore = if (latestSettings.aiCoachQuotaDate == todayKey) {
                         latestSettings.aiCoachDailyQuotaUsed
                     } else {
                         0
                     }
+                    val slotReserved = settingsStore.consumeAiQuotaTurnIfAvailable(AiCompanionService.MAX_DAILY_TURNS)
+                    if (!slotReserved) {
+                        _aiUiState.value = AiChatUiState.Error(
+                            "Daily limit reached (${AiCompanionService.MAX_DAILY_TURNS}/${AiCompanionService.MAX_DAILY_TURNS} turns today). All offline lessons & practice remain unlimited."
+                        )
+                        return@withLock
+                    }
+
                     val recentHistory = uiState.value.aiTurns
                         .take(AiCompanionService.MAX_HISTORY_TURNS)
                         .reversed()
@@ -501,26 +634,29 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                             )
                         }
 
-                    val result = AiCompanionService.evaluateConversationTurn(
+                    val targetDescriptor = LanguageCatalog.byId(latestSettings.targetLanguageId)
+                    val result = AiCompanionService.evaluateMultilingualTurn(
                         userMessage = userMessage,
                         persona = persona,
                         scenario = scenario,
+                        teacherMode = teacherMode,
+                        targetLanguage = targetDescriptor,
+                        explanationLanguage = latestSettings.nativeLanguage,
                         proficiency = latestSettings.proficiencyLevel,
-                        nativeLanguage = latestSettings.nativeLanguage,
                         consentGranted = latestSettings.aiCoachConsentGranted,
-                        quotaUsedToday = freshQuotaUsed,
+                        quotaUsedToday = freshQuotaBefore,
                         recentHistory = recentHistory
                     )
                     result.fold(
                         onSuccess = { feedback ->
-                            settingsStore.incrementAiDailyQuota()
                             val xp = repository.saveAiTurn(persona.label, scenario.label, feedback)
-                            checkAndUnlockMilestones(xp, "AI Coaching Turn")
+                            checkAndUnlockMilestones(xp, "AI Teacher Turn")
                             _aiUiState.value = AiChatUiState.Success(feedback, xp)
                         },
                         onFailure = { error ->
+                            settingsStore.refundAiDailyQuota()
                             _aiUiState.value = AiChatUiState.Error(
-                                error.localizedMessage ?: "AI Coach is unavailable right now."
+                                error.localizedMessage ?: "AI Teacher is unavailable right now."
                             )
                         }
                     )
@@ -548,6 +684,202 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun recordReadingAttempt(itemId: String, title: String, scorePercent: Int, feedback: String) {
+        refreshDayBoundary()
+        val langId = uiState.value.settings.targetLanguageId
+        viewModelScope.launch {
+            val xp = repository.recordSkillAttempt(
+                targetLanguageId = langId,
+                skillType = PracticeActivityType.READING,
+                itemId = itemId,
+                title = title,
+                scorePercent = scorePercent,
+                feedbackSummary = feedback,
+                attemptKey = "read:$langId:$itemId:${System.currentTimeMillis()}"
+            )
+            checkAndUnlockMilestones(xp, "Reading Completed")
+        }
+    }
+
+    fun recordWritingAttempt(itemId: String, title: String, scorePercent: Int, userResponse: String, feedback: String) {
+        refreshDayBoundary()
+        val langId = uiState.value.settings.targetLanguageId
+        viewModelScope.launch {
+            val xp = repository.recordSkillAttempt(
+                targetLanguageId = langId,
+                skillType = PracticeActivityType.WRITING,
+                itemId = itemId,
+                title = title,
+                scorePercent = scorePercent,
+                userResponse = userResponse,
+                feedbackSummary = feedback,
+                attemptKey = "write:$langId:$itemId:${System.currentTimeMillis()}"
+            )
+            checkAndUnlockMilestones(xp, "Writing Practice Saved")
+        }
+    }
+
+    fun recordListeningAttempt(itemId: String, title: String, scorePercent: Int, userResponse: String, feedback: String) {
+        refreshDayBoundary()
+        val langId = uiState.value.settings.targetLanguageId
+        viewModelScope.launch {
+            val xp = repository.recordSkillAttempt(
+                targetLanguageId = langId,
+                skillType = PracticeActivityType.LISTENING,
+                itemId = itemId,
+                title = title,
+                scorePercent = scorePercent,
+                userResponse = userResponse,
+                feedbackSummary = feedback,
+                attemptKey = "listen:$langId:$itemId:${System.currentTimeMillis()}"
+            )
+            checkAndUnlockMilestones(xp, "Listening Exercise Complete")
+        }
+    }
+
+    fun translatePhrase(text: String, sourceCode: String, targetCode: String) {
+        _translationError.value = null
+        _translationResult.value = null
+        viewModelScope.launch {
+            MlKitTranslationHelper.translateIfDownloaded(text, sourceCode, targetCode).fold(
+                onSuccess = { _translationResult.value = it.translatedText },
+                onFailure = { _translationError.value = it.localizedMessage ?: "Translation unavailable." }
+            )
+        }
+    }
+
+    fun clearTranslationPreview() {
+        _translationResult.value = null
+        _translationError.value = null
+    }
+
+    fun detectLanguage(text: String) {
+        viewModelScope.launch {
+            MlKitLanguageIdHelper.identifyLanguage(text).fold(
+                onSuccess = { _detectedLanguage.value = it },
+                onFailure = {
+                    _detectedLanguage.value = LanguageIdOutput("und", it.localizedMessage ?: "Detection failed", true)
+                }
+            )
+        }
+    }
+
+    fun recognizeHandwriting(strokes: List<List<InkPointSample>>, inkTag: String) {
+        _handwritingError.value = null
+        _handwritingBusy.value = true
+        viewModelScope.launch {
+            try {
+                MlKitDigitalInkHelper.recognizeInk(strokes, inkTag).fold(
+                    onSuccess = { candidates ->
+                        _handwritingCandidates.value = candidates
+                        if (candidates.isEmpty()) {
+                            _handwritingError.value = "No handwriting match recognised. Write slightly larger and try again."
+                        }
+                    },
+                    onFailure = { err ->
+                        _handwritingError.value = err.localizedMessage ?: "Handwriting recognition failed."
+                    }
+                )
+            } finally {
+                _handwritingBusy.value = false
+            }
+        }
+    }
+
+    fun clearHandwritingState() {
+        _handwritingCandidates.value = emptyList()
+        _handwritingError.value = null
+    }
+
+    fun refreshLanguagePackStatuses() {
+        viewModelScope.launch {
+            val currentInventory = MlKitLanguagePackManager.buildCatalogInventory()
+            val updated = currentInventory.map { item ->
+                val isDownloaded = when (item.modelType) {
+                    "TRANSLATION" -> MlKitLanguagePackManager.checkTranslationDownloaded(item.bcp47Tag)
+                    "DIGITAL_INK" -> MlKitLanguagePackManager.checkInkDownloaded(item.bcp47Tag)
+                    else -> false
+                }
+                if (isDownloaded) {
+                    repository.upsertDownloadedModel(
+                        DownloadedModelEntity(
+                            modelKey = item.modelKey,
+                            modelType = item.modelType,
+                            bcp47Tag = item.bcp47Tag,
+                            displayName = item.displayName,
+                            status = "DOWNLOADED",
+                            sizeMbHint = item.sizeMbHint
+                        )
+                    )
+                }
+                item.copy(isDownloaded = isDownloaded)
+            }
+            _languagePackInventory.value = updated
+        }
+    }
+
+    fun downloadLanguagePack(item: ModelDownloadState) {
+        val requireWifi = uiState.value.settings.wifiOnlyDownloads
+        _modelStatusMessage.value = null
+        _languagePackInventory.value = _languagePackInventory.value.map {
+            if (it.modelKey == item.modelKey) it.copy(isDownloading = true, errorMessage = null) else it
+        }
+        viewModelScope.launch {
+            val result = when (item.modelType) {
+                "TRANSLATION" -> MlKitLanguagePackManager.downloadTranslationModel(item.bcp47Tag, requireWifi)
+                "DIGITAL_INK" -> MlKitLanguagePackManager.downloadInkModel(item.bcp47Tag, requireWifi)
+                else -> Result.failure(IllegalArgumentException("Unknown model type"))
+            }
+            result.fold(
+                onSuccess = {
+                    repository.upsertDownloadedModel(
+                        DownloadedModelEntity(
+                            modelKey = item.modelKey,
+                            modelType = item.modelType,
+                            bcp47Tag = item.bcp47Tag,
+                            displayName = item.displayName,
+                            status = "DOWNLOADED",
+                            sizeMbHint = item.sizeMbHint
+                        )
+                    )
+                    _languagePackInventory.value = _languagePackInventory.value.map {
+                        if (it.modelKey == item.modelKey) it.copy(isDownloaded = true, isDownloading = false, errorMessage = null) else it
+                    }
+                    _modelStatusMessage.value = "${item.displayName} is ready offline."
+                },
+                onFailure = { err ->
+                    val msg = err.localizedMessage ?: "Download failed."
+                    _languagePackInventory.value = _languagePackInventory.value.map {
+                        if (it.modelKey == item.modelKey) it.copy(isDownloading = false, errorMessage = msg) else it
+                    }
+                    _modelStatusMessage.value = msg
+                }
+            )
+        }
+    }
+
+    fun deleteLanguagePack(item: ModelDownloadState) {
+        viewModelScope.launch {
+            val result = when (item.modelType) {
+                "TRANSLATION" -> MlKitLanguagePackManager.deleteTranslationModel(item.bcp47Tag)
+                "DIGITAL_INK" -> MlKitLanguagePackManager.deleteInkModel(item.bcp47Tag)
+                else -> Result.failure(IllegalArgumentException("Unknown model type"))
+            }
+            result.fold(
+                onSuccess = {
+                    repository.deleteDownloadedModel(item.modelKey)
+                    _languagePackInventory.value = _languagePackInventory.value.map {
+                        if (it.modelKey == item.modelKey) it.copy(isDownloaded = false, errorMessage = null) else it
+                    }
+                    _modelStatusMessage.value = "Removed ${item.displayName} to free storage."
+                },
+                onFailure = { err ->
+                    _modelStatusMessage.value = err.localizedMessage ?: "Could not delete model."
+                }
+            )
+        }
+    }
+
     fun completeOnboarding(
         name: String,
         language: AppLanguage,
@@ -555,7 +887,8 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         objective: LearningObjective,
         dailyGoalMinutes: Int,
         reminderEnabled: Boolean,
-        uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY
+        uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY,
+        targetLanguageId: String = "en-IN"
     ) {
         viewModelScope.launch {
             settingsStore.completeOnboarding(
@@ -567,6 +900,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                 reminderEnabled = reminderEnabled,
                 uiExperienceMode = uiExperienceMode
             )
+            settingsStore.setTargetLanguageId(targetLanguageId)
             ReminderScheduler.scheduleReminder(
                 context = app,
                 enabled = reminderEnabled,
@@ -681,9 +1015,47 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { settingsStore.setLanguage(language) }
     }
 
+    fun setInterfaceLanguage(language: AppLanguage) {
+        viewModelScope.launch { settingsStore.setInterfaceLanguage(language) }
+    }
+
+    fun setTargetLanguage(targetLanguageId: String) {
+        val desc = LanguageCatalog.byId(targetLanguageId)
+        _lastSpeakingResult.value = null
+        clearTranslationPreview()
+        clearHandwritingState()
+        viewModelScope.launch {
+            settingsStore.setTargetLanguageId(desc.id)
+            if (LanguageCatalog.isEnglish(desc.id)) {
+                val matchedVariant = EnglishVariant.entries.firstOrNull { it.bcp47Tag.equals(desc.bcp47Tag, true) }
+                if (matchedVariant != null) settingsStore.setEnglishVariant(matchedVariant)
+            }
+        }
+    }
+
     fun setEnglishVariant(variant: EnglishVariant) {
-        ttsController.setEnglishVariant(variant)
-        viewModelScope.launch { settingsStore.setEnglishVariant(variant) }
+        viewModelScope.launch {
+            settingsStore.setEnglishVariant(variant)
+            settingsStore.setTargetLanguageId(variant.bcp47Tag)
+        }
+    }
+
+    fun setTtsEngine(enginePackage: String) {
+        viewModelScope.launch {
+            settingsStore.setPreferredTtsEngine(enginePackage)
+        }
+    }
+
+    fun setTtsVoice(voiceName: String, localeTag: String) {
+        val activeTarget = uiState.value.settings.targetLanguageId
+        viewModelScope.launch {
+            settingsStore.setPreferredTtsVoice(voiceName)
+            repository.updateLanguageProfileVoice(activeTarget, voiceName, localeTag)
+        }
+    }
+
+    fun setWifiOnlyDownloads(wifiOnly: Boolean) {
+        viewModelScope.launch { settingsStore.setWifiOnlyDownloads(wifiOnly) }
     }
 
     fun setUseDynamicColor(enabled: Boolean) {

@@ -257,3 +257,52 @@ interface AiConversationDao {
     @Query("DELETE FROM ai_conversation_turns")
     suspend fun clearTurns()
 }
+
+@Dao
+interface LanguageProfileDao {
+    @Query("SELECT * FROM language_profiles ORDER BY updatedAt DESC")
+    fun observeAllProfiles(): Flow<List<LanguageProfileEntity>>
+
+    @Query("SELECT * FROM language_profiles WHERE targetLanguageId = :targetLanguageId")
+    suspend fun getProfile(targetLanguageId: String): LanguageProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProfile(profile: LanguageProfileEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertProfilesIfMissing(profiles: List<LanguageProfileEntity>)
+
+    @Query("DELETE FROM language_profiles")
+    suspend fun clearAll()
+}
+
+@Dao
+interface DownloadedModelDao {
+    @Query("SELECT * FROM downloaded_models ORDER BY displayName ASC")
+    fun observeModels(): Flow<List<DownloadedModelEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertModel(model: DownloadedModelEntity)
+
+    @Query("DELETE FROM downloaded_models WHERE modelKey = :modelKey")
+    suspend fun deleteModel(modelKey: String)
+}
+
+@Dao
+interface SkillAttemptDao {
+    @Query("SELECT * FROM skill_attempts ORDER BY createdAt DESC")
+    fun observeAllAttempts(): Flow<List<SkillAttemptEntity>>
+
+    @Query("SELECT * FROM skill_attempts WHERE targetLanguageId = :targetLanguageId ORDER BY createdAt DESC")
+    fun observeAttemptsForLanguage(targetLanguageId: String): Flow<List<SkillAttemptEntity>>
+
+    @Insert
+    suspend fun insertAttempt(attempt: SkillAttemptEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAttemptIfNew(attempt: SkillAttemptEntity): Long
+
+    @Query("DELETE FROM skill_attempts")
+    suspend fun clearAll()
+}
+

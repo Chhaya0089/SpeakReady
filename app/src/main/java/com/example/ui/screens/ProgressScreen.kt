@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.example.database.AchievementEntity
 import com.example.domain.LearningIntelligence
 import com.example.localization.LocalizationUtils
+import com.example.models.LanguageCatalog
 import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
 import com.example.ui.components.EmptyStateCard
@@ -101,11 +102,96 @@ fun ProgressScreen(
             ) {
                 Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text(
-                        text = "Skill Practice Breakdown",
+                        text = "Skill Practice Breakdown (${state.activeLanguageDescriptor.displayName})",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     SkillRadarChart(breakdown = state.skillProgress)
+                }
+            }
+        }
+
+        // Multilingual Studios & Isolated Language Profiles
+        item {
+            SpeakReadyCard(
+                reducedMotion = state.settings.reducedMotion,
+                modifier = Modifier.testTag("progress_multilingual_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+                ) {
+                    Text(
+                        text = "4-Skill & Language Profiles",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    listOf(
+                        "Reading Comprehension" to state.skillProgress.readingPercent,
+                        "Writing & Handwriting" to state.skillProgress.writingPercent,
+                        "Listening Practice" to state.skillProgress.listeningPercent
+                    ).forEach { (label, pct) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(label, style = MaterialTheme.typography.labelMedium)
+                                Text("$pct%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (pct / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                            )
+                        }
+                    }
+
+                    if (state.languageProfiles.isNotEmpty()) {
+                        val sortedProfiles = state.languageProfiles
+                            .sortedWith(
+                                compareByDescending<com.example.database.LanguageProfileEntity> {
+                                    it.targetLanguageId == state.activeLanguageDescriptor.id
+                                }.thenByDescending { it.totalXp }
+                            )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(sortedProfiles, key = { it.targetLanguageId }) { profile ->
+                                val desc = LanguageCatalog.byId(profile.targetLanguageId)
+                                val isActive = desc.id == state.activeLanguageDescriptor.id
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isActive) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                    }
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = "${desc.displayName}${if (isActive) " (Active)" else ""}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = "${profile.totalXp} XP • ${profile.practiceCount} sessions",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                        Text(
+                                            text = "Level: ${profile.targetProficiency}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

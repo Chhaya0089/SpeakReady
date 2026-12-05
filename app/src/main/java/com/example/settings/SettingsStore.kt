@@ -26,6 +26,8 @@ import com.example.models.UserSettingsState
 import com.example.utilities.DateUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "speakready_settings")
 
@@ -62,19 +64,40 @@ class SettingsStore(
         val ENGLISH_VARIANT = stringPreferencesKey("english_variant")
         val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
         val PLACEMENT_COMPLETED = booleanPreferencesKey("placement_completed")
+        val INTERFACE_LANGUAGE = stringPreferencesKey("interface_language")
+        val TARGET_LANGUAGE_ID = stringPreferencesKey("target_language_id")
+        val PREFERRED_TTS_ENGINE = stringPreferencesKey("preferred_tts_engine")
+        val PREFERRED_TTS_VOICE = stringPreferencesKey("preferred_tts_voice")
+        val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
     }
+
+    private val quotaMutex = Mutex()
 
     val settingsFlow: Flow<UserSettingsState> = context.dataStore.data.map { prefs ->
         val today = DateUtils.todayKey(nowMillisProvider())
         val storedQuotaDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
         val dailyQuotaUsed = if (storedQuotaDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
 
+        val nativeLang = prefs[Keys.NATIVE_LANGUAGE]?.let { name ->
+            AppLanguage.entries.firstOrNull { it.name == name }
+        } ?: AppLanguage.ENGLISH
+        val uiLang = prefs[Keys.INTERFACE_LANGUAGE]?.let { name ->
+            AppLanguage.entries.firstOrNull { it.name == name }
+        } ?: nativeLang
+        val engVariant = prefs[Keys.ENGLISH_VARIANT]?.let { n ->
+            EnglishVariant.entries.firstOrNull { it.name == n }
+        } ?: EnglishVariant.INDIA
+        val targetId = prefs[Keys.TARGET_LANGUAGE_ID] ?: engVariant.bcp47Tag
+
         UserSettingsState(
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             userName = prefs[Keys.USER_NAME] ?: "Learner",
-            nativeLanguage = prefs[Keys.NATIVE_LANGUAGE]?.let { name ->
-                AppLanguage.entries.firstOrNull { it.name == name }
-            } ?: AppLanguage.ENGLISH,
+            nativeLanguage = nativeLang,
+            interfaceLanguage = uiLang,
+            targetLanguageId = targetId,
+            preferredTtsEngine = prefs[Keys.PREFERRED_TTS_ENGINE] ?: "",
+            preferredTtsVoiceName = prefs[Keys.PREFERRED_TTS_VOICE] ?: "",
+            wifiOnlyDownloads = prefs[Keys.WIFI_ONLY_DOWNLOADS] ?: true,
             proficiencyLevel = prefs[Keys.PROFICIENCY]?.let { name ->
                 ProficiencyLevel.entries.firstOrNull { it.name == name }
             } ?: ProficiencyLevel.BEGINNER,
@@ -112,9 +135,7 @@ class SettingsStore(
             aiCoachConsentGranted = prefs[Keys.AI_CONSENT] ?: false,
             aiCoachDailyQuotaUsed = dailyQuotaUsed,
             aiCoachQuotaDate = storedQuotaDate.ifBlank { today },
-            englishVariant = prefs[Keys.ENGLISH_VARIANT]?.let { n ->
-                EnglishVariant.entries.firstOrNull { it.name == n }
-            } ?: EnglishVariant.INDIA,
+            englishVariant = engVariant,
             useDynamicColor = prefs[Keys.USE_DYNAMIC_COLOR] ?: false,
             placementCompleted = prefs[Keys.PLACEMENT_COMPLETED] ?: false
         )
@@ -173,7 +194,42 @@ class SettingsStore(
     }
 
     suspend fun setEnglishVariant(variant: EnglishVariant) {
-        context.dataStore.edit { it[Keys.ENGLISH_VARIANT] = variant.name }
+        context.dataStore.edit { prefs ->
+            prefs[Keys.ENGLISH_VARIANT] = variant.name
+            val currentTarget = prefs[Keys.TARGET_LANGUAGE_ID]
+            if (currentTarget == null || currentTarget.startsWith("en", ignoreCase = true)) {
+                prefs[Keys.TARGET_LANGUAGE_ID] = variant.bcp47Tag
+            }
+        }
+    }
+
+    suspend fun setInterfaceLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[Keys.INTERFACE_LANGUAGE] = language.name }
+    }
+
+    suspend fun setTargetLanguageId(targetLanguageId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.TARGET_LANGUAGE_ID] = targetLanguageId
+            prefs[Keys.PREFERRED_TTS_VOICE] = ""
+            EnglishVariant.entries.firstOrNull { it.bcp47Tag.equals(targetLanguageId, ignoreCase = true) }?.let { v ->
+                prefs[Keys.ENGLISH_VARIANT] = v.name
+            }
+        }
+    }
+
+    suspend fun setPreferredTtsEngine(packageName: String) {
+        context.dataStore.edit {
+            it[Keys.PREFERRED_TTS_ENGINE] = packageName
+            it[Keys.PREFERRED_TTS_VOICE] = ""
+        }
+    }
+
+    suspend fun setPreferredTtsVoice(voiceName: String) {
+        context.dataStore.edit { it[Keys.PREFERRED_TTS_VOICE] = voiceName }
+    }
+
+    suspend fun setWifiOnlyDownloads(wifiOnly: Boolean) {
+        context.dataStore.edit { it[Keys.WIFI_ONLY_DOWNLOADS] = wifiOnly }
     }
 
     suspend fun setUiExperienceMode(mode: UiExperienceMode) {
@@ -227,11 +283,42 @@ class SettingsStore(
 
     suspend fun incrementAiDailyQuota() {
         val today = DateUtils.todayKey(nowMillisProvider())
-        context.dataStore.edit { prefs ->
-            val currentDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
-            val currentCount = if (currentDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
-            prefs[Keys.AI_QUOTA_DATE] = today
-            prefs[Keys.AI_QUOTA_USED] = currentCount + 1
+        quotaMutex.withLock {
+            context.dataStore.edit { prefs ->
+                val currentDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
+                val currentCount = if (currentDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
+                prefs[Keys.AI_QUOTA_DATE] = today
+                prefs[Keys.AI_QUOTA_USED] = currentCount + 1
+            }
+        }
+    }
+
+    suspend fun consumeAiQuotaTurnIfAvailable(maxDailyTurns: Int): Boolean {
+        val today = DateUtils.todayKey(nowMillisProvider())
+        return quotaMutex.withLock {
+            var granted = false
+            context.dataStore.edit { prefs ->
+                val currentDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
+                val currentCount = if (currentDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
+                if (currentCount < maxDailyTurns) {
+                    prefs[Keys.AI_QUOTA_DATE] = today
+                    prefs[Keys.AI_QUOTA_USED] = currentCount + 1
+                    granted = true
+                }
+            }
+            granted
+        }
+    }
+
+    suspend fun refundAiDailyQuota() {
+        val today = DateUtils.todayKey(nowMillisProvider())
+        quotaMutex.withLock {
+            context.dataStore.edit { prefs ->
+                val currentDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
+                val currentCount = if (currentDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
+                prefs[Keys.AI_QUOTA_DATE] = today
+                prefs[Keys.AI_QUOTA_USED] = (currentCount - 1).coerceAtLeast(0)
+            }
         }
     }
 

@@ -29,3 +29,9 @@
 # Firebase AI Logic & App Check
 -keep class com.google.firebase.ai.** { *; }
 -keep class com.google.firebase.appcheck.** { *; }
+
+# Google ML Kit (On-device Translation, Language ID, Digital Ink)
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.**
+

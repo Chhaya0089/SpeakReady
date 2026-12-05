@@ -44,9 +44,15 @@ workRuntimeKtx = "2.12.0"
 adsMobileSdk = "1.7.0"
 ump = "4.0.0"
 kotlinxSerializationJson = "1.8.1"
+mlkitTranslate = "17.0.3"
+mlkitLanguageId = "17.0.6"
+mlkitDigitalInk = "19.0.0"
 
 
 [libraries]
+mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
+mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkitLanguageId" }
+mlkit-digital-ink = { group = "com.google.mlkit", name = "digital-ink-recognition", version.ref = "mlkitDigitalInk" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

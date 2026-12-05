@@ -31,8 +31,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Headset
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Star
@@ -103,7 +103,7 @@ fun AvatarBadgeView(
     }
     val styleIcon = when (avatarConfig.style) {
         AvatarStyle.EXPLORER -> Icons.Filled.Explore
-        AvatarStyle.SCHOLAR -> Icons.Filled.MenuBook
+        AvatarStyle.SCHOLAR -> Icons.AutoMirrored.Filled.MenuBook
         AvatarStyle.BOT -> Icons.Filled.SmartToy
         AvatarStyle.MENTOR -> Icons.Filled.WorkspacePremium
     }
@@ -444,6 +444,39 @@ fun SkillRadarChart(
                         style = MaterialTheme.typography.labelSmall,
                         color = labelColor
                     )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            listOf(
+                "Reading" to breakdown.readingPercent,
+                "Writing" to breakdown.writingPercent,
+                "Listening" to breakdown.listeningPercent
+            ).forEach { (label, pct) ->
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "$pct%",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = labelColor
+                        )
+                    }
                 }
             }
         }

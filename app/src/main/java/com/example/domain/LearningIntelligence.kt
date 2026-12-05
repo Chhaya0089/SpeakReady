@@ -6,6 +6,7 @@ import com.example.database.InterviewQuestionEntity
 import com.example.database.LessonEntity
 import com.example.database.PracticeLogEntity
 import com.example.database.QuizResultEntity
+import com.example.database.SkillAttemptEntity
 import com.example.database.VocabularyEntity
 import com.example.models.CefrLevel
 import com.example.models.LearningObjective
@@ -120,7 +121,8 @@ object LearningIntelligence {
         grammarLessons: List<GrammarLessonEntity>,
         quizResults: List<QuizResultEntity>,
         practiceLogs: List<PracticeLogEntity>,
-        interviewQuestions: List<InterviewQuestionEntity>
+        interviewQuestions: List<InterviewQuestionEntity>,
+        skillAttempts: List<SkillAttemptEntity> = emptyList()
     ): SkillProgressBreakdown {
         val speakingLogs = practiceLogs.filter {
             it.activityType == PracticeActivityType.SPEAKING.name && it.scorePercent != null
@@ -157,6 +159,20 @@ object LearningIntelligence {
             (lessons.count { it.isCompleted } * 100) / lessons.size
         }
 
+        val readingAttempts = skillAttempts.filter { it.skillType == PracticeActivityType.READING.name }
+        val writingAttempts = skillAttempts.filter { it.skillType == PracticeActivityType.WRITING.name }
+        val listeningAttempts = skillAttempts.filter { it.skillType == PracticeActivityType.LISTENING.name }
+
+        val readingPct = if (readingAttempts.isNotEmpty()) {
+            readingAttempts.take(10).map { it.scorePercent }.average().roundToInt().coerceIn(0, 100)
+        } else 0
+        val writingPct = if (writingAttempts.isNotEmpty()) {
+            writingAttempts.take(10).map { it.scorePercent }.average().roundToInt().coerceIn(0, 100)
+        } else 0
+        val listeningPct = if (listeningAttempts.isNotEmpty()) {
+            listeningAttempts.take(10).map { it.scorePercent }.average().roundToInt().coerceIn(0, 100)
+        } else 0
+
         return SkillProgressBreakdown(
             speakingCoveragePercent = speakingAvg.coerceIn(0, 100),
             grammarQuizPercent = grammarQuizAvg.coerceIn(0, 100),
@@ -164,6 +180,9 @@ object LearningIntelligence {
             recalledVocabPercent = recalledPct,
             interviewIndicatorPercent = interviewPct,
             lessonCompletionPercent = lessonPct.coerceIn(0, 100),
+            readingPercent = readingPct,
+            writingPercent = writingPct,
+            listeningPercent = listeningPct,
             familiarVocabCount = familiarOnlyCount,
             recalledVocabCount = recalledCount,
             totalVocabCount = totalVocab

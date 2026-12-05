@@ -1,7 +1,7 @@
 # SpeakReady — QA Test & Lint Results
 
-**Date:** 2026-12-04  
-**Environment:** Headless Linux Container (`compileSdk = 36.1`, `targetSdk = 36`, `minSdk = 24`, Robolectric SDK `36` via GCS Maven Central mirror configured in `app/build.gradle.kts`, no ADB/emulator or audio loop).
+**Date:** 2026-12-05  
+**Environment:** Headless Linux Container (`compileSdk = 36.1`, `targetSdk = 36`, `minSdk = 24`, Robolectric SDK `36` via GCS Maven Central mirror configured in `app/build.gradle.kts`, no ADB/emulator or live hardware audio/network).
 
 ---
 
@@ -9,12 +9,12 @@
 
 | Verification Gate | Command | Outcome | Observed Result |
 | --- | --- | --- | --- |
-| **Unit, Migration & Robolectric UI Tests** | `gradle :app:testDebugUnitTest` | **PASS** | `43` executed, `43` passed, `0` failed, `0` skipped (`BUILD SUCCESSFUL`) |
-| **Android Lint (Debug)** | `gradle :app:lintDebug` | **PASS** | `0` errors, `62` non-blocking advisory warnings (`app/build/reports/lint-results-debug.html`) |
+| **Unit, Migration & Robolectric UI Tests** | `gradle :app:testDebugUnitTest` | **PASS** | `54` executed, `54` passed, `0` failed, `0` skipped (`BUILD SUCCESSFUL`) |
+| **Android Lint (Debug)** | `gradle :app:lintDebug` | **PASS** | `0` errors, `64` non-blocking advisory warnings (`app/build/reports/lint-results-debug.html`) |
 | **Debug APK & AAB Packaging** | `gradle :app:assembleDebug :app:bundleDebug` | **PASS** | `BUILD SUCCESSFUL` |
-| **Release Vital Lint & R8 Shrinking** | `gradle :app:lintVitalRelease :app:minifyReleaseWithR8` | **PASS** | `BUILD SUCCESSFUL` (R8 code shrinking & release vital lint passed) |
+| **Release Vital Lint & R8 Shrinking** | `gradle :app:minifyReleaseWithR8` (plus `lintVitalAnalyzeRelease`/`lintVitalReportRelease`/`lintVitalRelease`) | **PASS** | `BUILD SUCCESSFUL` (`minifyReleaseWithR8` exit code 0) |
 | **Signed Release APK / AAB Packaging** | `:app:packageRelease` / `:app:bundleRelease` | **BLOCKED** | External upload keystore `/app/applet/my-upload-key.jks` and `STORE_PASSWORD`/`KEY_PASSWORD` env vars absent (`signingConfigs` untouched) |
-| **Physical Device / Emulator Audio & Live SDK QA** | Manual Hardware QA | **NOT RUN / BLOCKED** | No ADB, emulator, live microphone loop, or production Firebase App Check attestation in build container |
+| **Physical Device / Emulator Hardware & SDK QA** | Manual Hardware QA | **NOT RUN / BLOCKED** | No ADB, live microphone loop, physical TTS voices, ML Kit model download network calls, or live Firebase App Check attestation in build container |
 
 ---
 
@@ -25,15 +25,17 @@
 | `com.example.ExampleUnitTest` | `1` | `1` | `0` | `0` | Baseline arithmetic sanity check |
 | `com.example.ExampleRobolectricTest` | `1` | `1` | `0` | `0` | App resource resolution (`R.string.app_name` = `SpeakReady`) |
 | `com.example.SpeakReadyDomainTest` | `13` | `13` | `0` | `0` | LCS `orderedCoveragePercent`, 5-indicator `InterviewEvaluation`, SM-2 miss scheduling (`>= 1` day), placement level (`Zero-Start`..`Advanced`), `VOICE_FINAL` quest gating, `GlobalEnglishHelper`, `LocalizationUtils`, `DateUtils`, `AiCompanionService` `kotlinx.serialization.json` strict validation & 3-turn history |
-| `com.example.SpeakReadyDatabaseMigrationTest` | `3` | `3` | `0` | `0` | Room `1->2->3->4` migrations, v3 indices + FK `ON DELETE CASCADE`, `withTransaction` atomic rollback, additive Pre-A1..C2 seeding preserving progress, legacy AI turn migration to `AiHistoryDatabase`, replay `attemptKey` idempotency, quiz input validation, independent `clearAiHistory()` |
-| `com.example.SpeakReadyRobolectricTest` | `12` | `12` | `0` | `0` | Seeding counts (`>= 65` / `>= 312`), XP deduplication, `1->4` vocab migration, AI consent & quota gates, 6-step onboarding, Dark Mode + Hindi localized Home, Speaking Studio LCS coverage UI, Interview STAR + 60s mock timer, Progress & Boss screens, AI Consent card, monochrome notification icon + localized reminder strings, `SpeechInputPanel` partial-transcript submit lock |
+| `com.example.SpeakReadyDatabaseMigrationTest` | `4` | `4` | `0` | `0` | Room `1->2->3->4->5` migrations (`language_profiles` & `skill_attempts` creation + v4 row preservation + per-language isolation), v3 indices + FK `ON DELETE CASCADE`, `withTransaction` atomic rollback, additive Pre-A1..C2 seeding, legacy AI turn migration to `AiHistoryDatabase`, replay `attemptKey` idempotency, quiz input validation, independent `clearAiHistory()` |
+| `com.example.SpeakReadyRobolectricTest` | `12` | `12` | `0` | `0` | Seeding counts (`>= 65` / `>= 312`), XP deduplication, `1->5` vocab migration, AI consent & quota gates, 6-step onboarding, Dark Mode + Hindi localized Home, Speaking Studio LCS coverage UI, Interview STAR + 60s mock timer, Progress & Boss screens, AI Consent card, monochrome notification icon + localized reminder strings, `SpeechInputPanel` partial-transcript submit lock |
 | `com.example.SpeakReadyQaJourneyTest` | `13` | `13` | `0` | `0` | State cards, `LearnScreen`, `LessonDetailScreen` Global English card, `VocabularyScreen` empty-state & SM-2 deck, Grammar quiz persistence, 30-Day Challenge claim, Roleplay turns, AI error retry card, Settings switches & destructive confirmation dialog, DPDP/GDPR info page, Profile (`fontScale = 1.5f` + `reducedMotion`), Avatar Studio, Arabic RTL resource verification & `AdManager` prod guard |
-| **Total** | **`43`** | **`43`** | **`0`** | **`0`** | **100% Automated Pass Rate** |
+| `com.example.MultilingualPlatformTest` | `10` | `10` | `0` | `0` | 10-language / 8-family catalog & studio coverage, Unicode (`es`, `hi`, `gu`, `ar`) + Japanese character-chunk LCS scoring, `PronunciationCapabilityRegistry` honest non-phonetic boundaries, 10 `TeacherMode` prompt construction & structured JSON parsing, separate `interfaceLanguage`/`nativeLanguage`/`targetLanguageId`/`wifiOnlyDownloads` persistence + atomic quota reserve/refund, Reading/Writing/Listening/LanguagePacks/AI screen Robolectric tests (incl. `320dp`, `1.75f` fontScale, and RTL Arabic rendering) |
+| **Total** | **`54`** | **`54`** | **`0`** | **`0`** | **100% Automated Pass Rate** |
 
 ---
 
 ## 3. Manual / Device QA Required Before Store Launch (`NOT RUN`)
 
-1. Live `SpeechRecognizer` partial vs final transcript cadence and acoustic `TextToSpeech` playback across `en-IN`, `en-US`, and `en-GB` on a physical Android device.
-2. Live **Firebase AI Logic** + **Play Integrity / reCAPTCHA App Check** end-to-end turn request/cancel/consent-off behavior over mobile/Wi-Fi networks.
-3. Live **UMP Consent Form** dialog, production **AdMob** ad rendering (`ADMOB_IS_TEST_CONFIG == false`), WorkManager reminder delivery across Doze/midnight transitions, and Android Auto Backup verification confirming `speakready_ai_history_db` is not backed up.
+1. Live `SpeechRecognizer` (`RECORD_AUDIO`, API 31+ `isOnDeviceRecognitionAvailable`, API 33+ `checkRecognitionSupport`) and acoustic `TextToSpeech` engine/voice switching + `ACTION_INSTALL_TTS_DATA` across all 10 `LanguageCatalog` targets on physical Android hardware.
+2. Live **Google ML Kit** on-device model downloads & inference (`Translate`, `LanguageIdentification`, `DigitalInkRecognition`) over Wi-Fi-only vs cellular constraints.
+3. Live **Firebase AI Logic** + **Play Integrity / reCAPTCHA App Check** end-to-end 10-mode teacher turns, request cancellation, and consent-off deletion over mobile/Wi-Fi networks.
+4. Live **UMP Consent Form** dialog, production **AdMob** ad rendering (`ADMOB_IS_TEST_CONFIG == false`), WorkManager reminders, and Android Auto Backup (`bmgr`) verification confirming `speakready_ai_history_db` exclusion.

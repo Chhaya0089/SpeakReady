@@ -1,31 +1,20 @@
-# SpeakReady — Localization & Global English Completeness
+# SpeakReady — Localization & Multilingual Separation Report
 
-**Last Verified:** 2026-12-04
+**Last Verified:** 2026-12-05
 
-## 1. Dual-Layer Localization Architecture
+## 1. Three-Layer Language Separation (`SettingsStore`)
 
-SpeakReady separates **UI Language** (`AppLanguage`: `en`, `hi`, `gu`) from **Target Global English Variant** (`EnglishVariant`: `INDIA`, `US`, `UK`):
+SpeakReady decouples UI chrome, learner explanation language, and study target language so learners never lose interface comprehensibility when studying an unfamiliar script:
 
 | Dimension | Supported Values | Storage & Runtime | Verification |
 | --- | --- | --- | --- |
-| Interface Language (`AppLanguage`) | `en` (English), `hi` (Hindi / हिन्दी), `gu` (Gujarati / ગુજરાતી) | `SettingsStore.languageFlow` + `LocalizedStrings.kt` + `res/values{,-hi,-gu}/strings.xml` | **Test-verified** (`SpeakReadyRobolectricTest`, `SpeakReadyQaJourneyTest`) |
-| Target English Variant (`EnglishVariant`) | `INDIA` (`en-IN`), `US` (`en-US`), `UK` (`en-GB`) | `SettingsStore.englishVariantFlow` + `TtsController` + `SpeechRecognitionController` + `GlobalEnglishHelper` | **Source & Unit-test verified** (`SpeakReadyDomainTest`); live audio **NOT RUN** |
+| **Interface Language** (`interfaceLanguage`) | `en` (English), `hi` (हिन्दी), `gu` (ગુજરાતી) | `SettingsStore` + `AppLocalizations` + `res/values{,-hi,-gu}/strings.xml` | **Test-verified** (`SpeakReadyRobolectricTest`, `MultilingualPlatformTest`) |
+| **Native / Explanation Language** (`nativeLanguage`) | `en`, `hi`, `gu` | `SettingsStore` + AI Teacher explanations + grammar/vocab translations | **Test-verified** (`MultilingualPlatformTest`) |
+| **Target Learning Language** (`targetLanguageId`) | `en-IN`, `en-US`, `en-GB`, `es-ES`, `ja-JP`, `fr-FR`, `de-DE`, `hi-IN`, `gu-IN`, `ar-SA` | `LanguageCatalog` + `Room v5` `language_profiles` + `TtsController` + `SpeechRecognitionController` | **Test-verified** (`MultilingualPlatformTest`, `SpeakReadyDatabaseMigrationTest`) |
 
 ---
 
-## 2. Android String Resources, Notifications & Pluralization
+## 2. RTL & Unicode Support
 
-| Resource / Component | Locale | Status | Verification Notes |
-| --- | --- | --- | --- |
-| `res/values/strings.xml` + `AppLocalizations` | English (`en`) | Complete | Nav labels, accessibility descriptions, reminder titles/body, ad disclosures, plurals |
-| `res/values-hi/strings.xml` + `AppLocalizations` | Hindi (`hi`) | Complete | Full UI, home CTA (`"आज का अभ्यास शुरू करें"`), dialogs, reminder channel/body |
-| `res/values-gu/strings.xml` + `AppLocalizations` | Gujarati (`gu`) | Complete | Full UI, dialogs, reminder channel/body |
-| `res/values-ar/strings.xml` | Arabic (`ar`, RTL) | Core XML + CLDR Plurals Only (**Not selectable in `AppLanguage` UI**) | Intentionally excluded from user language picker until full human translation of all 65 lessons / 312 words and live RTL device QA pass (`SpeakReadyQaJourneyTest` verifies RTL XML layout cleanly) |
-
----
-
-## 3. Locale-Aware Formatting & RTL Readiness
-
-- **Numbers & Dates:** `LocalizationUtils.formatNumber()`, `formatPercent()`, and `formatShortDate()` adapt cleanly to `en`, `hi`, and `gu` locales.
-- **Database Date Keys:** `DateUtils.todayKey()`, `weekKey()`, and `previousDateKey()` stay strictly `Locale.US` ISO (`yyyy-MM-dd`) so Room keys remain consistent across locales.
-- **Notification Strings:** `ReminderScheduler` / `DailyReminderWorker` resolve reminder channel names and notification copy through `AppLocalizations.forLanguage(...)` rather than hardcoded English strings (`SpeakReadyRobolectricTest` verified).
+- **Arabic (`ar-SA`) Study Content:** `ReadingScreen`, `WritingScreen`, `ListeningScreen`, `SpeakingPracticeScreen`, and `AiCompanionScreen` wrap target-language cards and input fields with `LocalLayoutDirection provides LayoutDirection.Rtl` when `WritingDirection.RTL` is active. Full-app Arabic UI localization remains intentionally excluded from `interfaceLanguage` until human-translated UI strings cover all screens.
+- **Unicode & CJK Scoring (`EvaluationEngine`):** `normalizeWords()` handles Unicode letters (`\p{L}` / `\p{N}`) cleanly across Devanagari, Gujarati, Arabic, Latin diacritics, and splits non-spaced CJK runs (such as Japanese Hiragana/Katakana/Kanji) into character tokens so LCS scoring degrades gracefully without inflating scores.

@@ -21,9 +21,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         XpEventEntity::class,
         AchievementEntity::class,
         BossResultEntity::class,
-        AiConversationTurnEntity::class
+        AiConversationTurnEntity::class,
+        LanguageProfileEntity::class,
+        DownloadedModelEntity::class,
+        SkillAttemptEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class SpeakReadyDatabase : RoomDatabase() {
@@ -36,6 +39,9 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
     abstract fun activityDao(): ActivityDao
     abstract fun gamificationDao(): GamificationDao
     abstract fun aiConversationDao(): AiConversationDao
+    abstract fun languageProfileDao(): LanguageProfileDao
+    abstract fun downloadedModelDao(): DownloadedModelDao
+    abstract fun skillAttemptDao(): SkillAttemptDao
 
     companion object {
         @Volatile
@@ -162,6 +168,61 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS language_profiles (
+                        targetLanguageId TEXT NOT NULL PRIMARY KEY,
+                        targetProficiency TEXT NOT NULL,
+                        targetGoal TEXT NOT NULL,
+                        preferredVoiceName TEXT NOT NULL,
+                        preferredVoiceLocale TEXT NOT NULL,
+                        totalXp INTEGER NOT NULL,
+                        lessonsCompleted INTEGER NOT NULL,
+                        practiceCount INTEGER NOT NULL,
+                        lastActiveDateKey TEXT NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS downloaded_models (
+                        modelKey TEXT NOT NULL PRIMARY KEY,
+                        modelType TEXT NOT NULL,
+                        bcp47Tag TEXT NOT NULL,
+                        displayName TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        sizeMbHint INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS skill_attempts (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        targetLanguageId TEXT NOT NULL,
+                        skillType TEXT NOT NULL,
+                        itemId TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        scorePercent INTEGER NOT NULL,
+                        userResponse TEXT NOT NULL,
+                        feedbackSummary TEXT NOT NULL,
+                        dateKey TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        attemptKey TEXT
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_skill_attempts_targetLanguageId ON skill_attempts(targetLanguageId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_skill_attempts_skillType ON skill_attempts(skillType)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_skill_attempts_dateKey ON skill_attempts(dateKey)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_skill_attempts_attemptKey ON skill_attempts(attemptKey)")
+            }
+        }
+
         fun getInstance(context: Context): SpeakReadyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -169,7 +230,7 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
                     SpeakReadyDatabase::class.java,
                     "speakready_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                 INSTANCE = instance
                 instance

@@ -77,15 +77,19 @@ import com.example.ui.screens.GrammarScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InfoPageScreen
 import com.example.ui.screens.InterviewSimulatorScreen
+import com.example.ui.screens.LanguagePacksScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LessonDetailScreen
+import com.example.ui.screens.ListeningScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
+import com.example.ui.screens.ReadingScreen
 import com.example.ui.screens.RoleplayScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SpeakingPracticeScreen
 import com.example.ui.screens.VocabularyScreen
+import com.example.ui.screens.WritingScreen
 import com.example.ui.theme.SpeakReadyMotion
 import com.example.ui.theme.SpeakReadySpacing
 import com.example.ui.theme.SpeakReadyTheme
@@ -130,10 +134,38 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     val lastInterviewEval by viewModel.lastInterviewEvaluation.collectAsStateWithLifecycle()
     val aiUiState by viewModel.aiUiState.collectAsStateWithLifecycle()
     val celebrationBanner by viewModel.celebrationBanner.collectAsStateWithLifecycle()
+    val ttsProviderState by viewModel.ttsProviderState.collectAsStateWithLifecycle()
+    val speechProviderStatus by viewModel.speechProviderStatus.collectAsStateWithLifecycle()
+    val languagePackInventory by viewModel.languagePackInventory.collectAsStateWithLifecycle()
+    val modelStatusMessage by viewModel.modelStatusMessage.collectAsStateWithLifecycle()
+    val translationResult by viewModel.translationResult.collectAsStateWithLifecycle()
+    val translationError by viewModel.translationError.collectAsStateWithLifecycle()
+    val detectedLanguage by viewModel.detectedLanguage.collectAsStateWithLifecycle()
+    val handwritingCandidates by viewModel.handwritingCandidates.collectAsStateWithLifecycle()
+    val handwritingError by viewModel.handwritingError.collectAsStateWithLifecycle()
+    val handwritingBusy by viewModel.handwritingBusy.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    val launchInstallTtsData: () -> Unit = {
+        try {
+            context.startActivity(viewModel.ttsController.installTtsDataIntent())
+        } catch (_: Exception) {
+            try {
+                context.startActivity(viewModel.ttsController.openTtsSettingsIntent())
+            } catch (_: Exception) {
+            }
+        }
+    }
+    val launchTtsSettings: () -> Unit = {
+        try {
+            context.startActivity(viewModel.ttsController.openTtsSettingsIntent())
+        } catch (_: Exception) {
+        }
+    }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshDayBoundary()
+        viewModel.refreshLanguagePackStatuses()
     }
     LaunchedEffect(state.isSettingsLoaded, state.settings.onboardingCompleted) {
         if (state.isSettingsLoaded && state.settings.onboardingCompleted) {
@@ -167,8 +199,18 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     if (!state.settings.onboardingCompleted) {
         OnboardingScreen(
             onSubmitPlacementCheck = { correctCount -> viewModel.submitPlacementCheck(correctCount) },
+            onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) },
             onFinishOnboarding = { name, lang, level, obj, mins, reminder, uiMode ->
-                viewModel.completeOnboarding(name, lang, level, obj, mins, reminder, uiMode)
+                viewModel.completeOnboarding(
+                    name = name,
+                    language = lang,
+                    proficiency = level,
+                    objective = obj,
+                    dailyGoalMinutes = mins,
+                    reminderEnabled = reminder,
+                    uiExperienceMode = uiMode,
+                    targetLanguageId = state.settings.targetLanguageId
+                )
             }
         )
         return
@@ -177,7 +219,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val strings = AppLocalizations.forLanguage(state.settings.nativeLanguage)
+    val strings = AppLocalizations.forLanguage(state.settings.interfaceLanguage)
 
     val tabs = listOf(
         BottomTabItem(SpeakReadyRoute.Home, strings.tabHome, Icons.Filled.Home, Icons.Outlined.Home, "tab_home"),
@@ -220,7 +262,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                         contentDescription = tab.label
                                     )
                                 },
-                                label = { Text(tab.label, maxLines = 1) },
+                                label = { Text(tab.label, maxLines = 2) },
                                 modifier = Modifier.testTag(tab.tag)
                             )
                         }
@@ -296,6 +338,11 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenAiCompanion = { navController.navigate(SpeakReadyRoute.AiCompanion) },
                                 onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) },
                                 onOpenAvatarStudio = { navController.navigate(SpeakReadyRoute.AvatarStudio) },
+                                onOpenReading = { navController.navigate(SpeakReadyRoute.Reading) },
+                                onOpenWriting = { navController.navigate(SpeakReadyRoute.Writing) },
+                                onOpenListening = { navController.navigate(SpeakReadyRoute.Listening) },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
+                                onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) },
                                 onSpeakText = { text -> viewModel.speakText(text) },
                                 onToggleFavoriteWord = { word -> viewModel.toggleWordFavorite(word) }
                             )
@@ -310,7 +357,12 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenInterview = { navController.navigate(SpeakReadyRoute.Interview) },
                                 onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
                                 onOpenChallenge = { navController.navigate(SpeakReadyRoute.Challenge30Day) },
-                                onOpenBossChallenge = { bossId -> navController.navigate(SpeakReadyRoute.BossChallenge(bossId)) }
+                                onOpenBossChallenge = { bossId -> navController.navigate(SpeakReadyRoute.BossChallenge(bossId)) },
+                                onOpenReading = { navController.navigate(SpeakReadyRoute.Reading) },
+                                onOpenWriting = { navController.navigate(SpeakReadyRoute.Writing) },
+                                onOpenListening = { navController.navigate(SpeakReadyRoute.Listening) },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
+                                onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) }
                             )
                         }
 
@@ -322,6 +374,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 speechAvailable = viewModel.speechController.isAvailable,
                                 lastComparison = lastSpeakingResult,
                                 rmsLevel = rmsLevel,
+                                ttsProviderState = ttsProviderState,
+                                speechProviderStatus = speechProviderStatus,
                                 onSpeakText = { text, rate -> viewModel.speakText(text, rate) },
                                 onStopAudio = { viewModel.stopSpeakingAudio() },
                                 onStartListening = { viewModel.startSpeechRecognition() },
@@ -336,7 +390,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenRoleplay = { navController.navigate(SpeakReadyRoute.Roleplay) },
                                 onOpenAiCompanion = { navController.navigate(SpeakReadyRoute.AiCompanion) },
                                 onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) },
-                                onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) }
+                                onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
+                                onInstallTtsData = launchInstallTtsData
                             )
                         }
 
@@ -465,7 +521,11 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onCancelAiRequest = { viewModel.cancelAiRequest() },
                                 onSendTurn = { msg, persona, scenario ->
                                     viewModel.askAiCompanion(msg, persona, scenario)
-                                }
+                                },
+                                onSendTeacherTurn = { msg, persona, scenario, teacherMode ->
+                                    viewModel.askAiTeacher(msg, persona, scenario, teacherMode)
+                                },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) }
                             )
                         }
 
@@ -499,9 +559,12 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                         composable<SpeakReadyRoute.Settings> {
                             SettingsScreen(
                                 state = state,
+                                ttsProviderState = ttsProviderState,
                                 onBack = { navController.popBackStack() },
                                 onSetUserName = { viewModel.setUserName(it) },
                                 onSetLanguage = { viewModel.setLanguage(it) },
+                                onSetInterfaceLanguage = { viewModel.setInterfaceLanguage(it) },
+                                onSetTargetLanguage = { viewModel.setTargetLanguage(it) },
                                 onSetEnglishVariant = { viewModel.setEnglishVariant(it) },
                                 onSetProficiency = { viewModel.setProficiency(it) },
                                 onSetDailyGoal = { viewModel.setDailyGoal(it) },
@@ -518,7 +581,82 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onSetAiConsent = { granted, deleteHistory -> viewModel.setAiConsent(granted, deleteHistory) },
                                 onClearAiHistory = { viewModel.clearAiHistory() },
                                 onClearLearningData = { viewModel.clearAllLearningData() },
-                                onOpenInfo = { section -> navController.navigate(SpeakReadyRoute.InfoPage(section)) }
+                                onOpenInfo = { section -> navController.navigate(SpeakReadyRoute.InfoPage(section)) },
+                                onSetWifiOnlyDownloads = { viewModel.setWifiOnlyDownloads(it) },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.Reading> {
+                            ReadingScreen(
+                                state = state,
+                                ttsProviderState = ttsProviderState,
+                                translationResult = translationResult,
+                                translationError = translationError,
+                                detectedLanguage = detectedLanguage,
+                                onBack = { navController.popBackStack() },
+                                onSpeakText = { text -> viewModel.speakText(text) },
+                                onTranslatePassage = { text, src, tgt -> viewModel.translatePhrase(text, src, tgt) },
+                                onDetectLanguage = { text -> viewModel.detectLanguage(text) },
+                                onClearTranslation = { viewModel.clearTranslationPreview() },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
+                                onRecordReadingScore = { itemId, title, score, fb ->
+                                    viewModel.recordReadingAttempt(itemId, title, score, fb)
+                                }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.Writing> {
+                            WritingScreen(
+                                state = state,
+                                packInventory = languagePackInventory,
+                                handwritingCandidates = handwritingCandidates,
+                                handwritingError = handwritingError,
+                                handwritingBusy = handwritingBusy,
+                                onBack = { navController.popBackStack() },
+                                onSpeakText = { text -> viewModel.speakText(text) },
+                                onRecognizeHandwriting = { strokes, inkTag -> viewModel.recognizeHandwriting(strokes, inkTag) },
+                                onClearHandwriting = { viewModel.clearHandwritingState() },
+                                onDownloadModel = { pack -> viewModel.downloadLanguagePack(pack) },
+                                onRecordWritingAttempt = { itemId, title, score, response, fb ->
+                                    viewModel.recordWritingAttempt(itemId, title, score, response, fb)
+                                }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.Listening> {
+                            ListeningScreen(
+                                state = state,
+                                isTtsSpeaking = isTtsSpeaking,
+                                ttsProviderState = ttsProviderState,
+                                onBack = { navController.popBackStack() },
+                                onSpeakText = { text, rate -> viewModel.speakText(text, rate) },
+                                onStopAudio = { viewModel.stopSpeakingAudio() },
+                                onInstallVoiceData = launchInstallTtsData,
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
+                                onRecordListeningAttempt = { itemId, title, score, response, fb ->
+                                    viewModel.recordListeningAttempt(itemId, title, score, response, fb)
+                                }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.LanguagePacks> {
+                            LanguagePacksScreen(
+                                state = state,
+                                ttsProviderState = ttsProviderState,
+                                speechProviderStatus = speechProviderStatus,
+                                packInventory = languagePackInventory,
+                                modelStatusMessage = modelStatusMessage,
+                                onBack = { navController.popBackStack() },
+                                onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) },
+                                onSelectTtsEngine = { enginePkg -> viewModel.setTtsEngine(enginePkg) },
+                                onSelectTtsVoice = { voiceName, localeTag -> viewModel.setTtsVoice(voiceName, localeTag) },
+                                onInstallTtsData = launchInstallTtsData,
+                                onOpenTtsSettings = launchTtsSettings,
+                                onToggleWifiOnly = { wifiOnly -> viewModel.setWifiOnlyDownloads(wifiOnly) },
+                                onDownloadPack = { pack -> viewModel.downloadLanguagePack(pack) },
+                                onDeletePack = { pack -> viewModel.deleteLanguagePack(pack) },
+                                onRefreshPacks = { viewModel.refreshLanguagePackStatuses() }
                             )
                         }
 

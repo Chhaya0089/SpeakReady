@@ -28,19 +28,24 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,6 +73,7 @@ import com.example.localization.AppLocalizations
 import com.example.localization.LocalizationUtils
 import com.example.models.AppLanguage
 import com.example.models.CefrLevel
+import com.example.models.LanguageCatalog
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
 import com.example.models.UiExperienceMode
@@ -107,10 +113,20 @@ fun HomeScreen(
     onOpenAiCompanion: () -> Unit = {},
     onOpenBossChallenge: () -> Unit = {},
     onOpenAvatarStudio: () -> Unit = {},
+    onOpenReading: () -> Unit = {},
+    onOpenWriting: () -> Unit = {},
+    onOpenListening: () -> Unit = {},
+    onOpenLanguagePacks: () -> Unit = {},
+    onSelectTargetLanguage: (String) -> Unit = {},
     onSpeakText: (String) -> Unit,
     onToggleFavoriteWord: (VocabularyEntity) -> Unit
 ) {
-    val strings = AppLocalizations.forLanguage(state.settings.nativeLanguage)
+    val strings = AppLocalizations.forLanguage(state.settings.interfaceLanguage)
+    val activeLang = state.activeLanguageDescriptor
+    val isEnglishTarget = LanguageCatalog.isEnglish(activeLang.id)
+    val activeLangProfile = remember(state.languageProfiles, activeLang.id) {
+        state.languageProfiles.firstOrNull { it.targetLanguageId == activeLang.id }
+    }
     val uiMode = state.settings.uiExperienceMode
     val reducedMotion = state.settings.reducedMotion
     val lang = state.settings.nativeLanguage
@@ -167,30 +183,62 @@ fun HomeScreen(
         contentPadding = PaddingValues(SpeakReadySpacing.screenEdge),
         verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sectionGap)
     ) {
-        // Brand Identity Strip
+        // Brand Identity Strip + Language Switcher Pill
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SpeakReadyBrandLogo(
-                    compact = false,
-                    showTagline = false,
-                    markSize = 34.dp
-                )
-                Surface(
-                    shape = RoundedCornerShape(SpeakReadyRadii.pill),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                    border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = state.settings.englishVariant.badge,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = SpeakReadySpacing.md, vertical = SpeakReadySpacing.xxs)
+                    SpeakReadyBrandLogo(
+                        compact = false,
+                        showTagline = false,
+                        markSize = 34.dp
                     )
+                    Surface(
+                        onClick = onOpenLanguagePacks,
+                        shape = RoundedCornerShape(SpeakReadyRadii.pill),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
+                        border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("home_target_lang_pill")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = SpeakReadySpacing.md, vertical = SpeakReadySpacing.xs)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Translate,
+                                contentDescription = "Switch target language or open language packs",
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "${activeLang.nativeName} · ${state.settings.nativeLanguage.displayName}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.testTag("home_target_lang_row")
+                ) {
+                    items(LanguageCatalog.languages, key = { it.id }) { target ->
+                        FilterChip(
+                            selected = target.id == activeLang.id,
+                            onClick = { onSelectTargetLanguage(target.id) },
+                            label = { Text(target.nativeName) },
+                            modifier = Modifier.testTag("home_lang_chip_${target.id}")
+                        )
+                    }
                 }
             }
         }
@@ -300,14 +348,28 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(SpeakReadySpacing.xxs))
                             Text(
-                                text = "${LocalizationUtils.formatNumber(todayMinutes, lang)} / ${LocalizationUtils.formatNumber(goalMinutes, lang)} mins today • ${LocalizationUtils.formatNumber(state.progress.totalLessonsCompleted, lang)}/${LocalizationUtils.formatNumber(state.lessons.size, lang)} lessons",
+                                text = if (isEnglishTarget) {
+                                    "${LocalizationUtils.formatNumber(todayMinutes, lang)} / ${LocalizationUtils.formatNumber(goalMinutes, lang)} mins today • ${LocalizationUtils.formatNumber(state.progress.totalLessonsCompleted, lang)}/${LocalizationUtils.formatNumber(state.lessons.size, lang)} lessons"
+                                } else {
+                                    "Learning ${activeLang.displayName} • ${activeLangProfile?.totalXp ?: 0} XP • ${activeLangProfile?.practiceCount ?: 0} sessions"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.85f)
                             )
-                            if (nextLesson != null) {
+                            if (isEnglishTarget && nextLesson != null) {
                                 Spacer(modifier = Modifier.height(SpeakReadySpacing.sm))
                                 Text(
                                     text = "Up next (${nextLesson.cefrLevel} • ~${nextLesson.estimatedMinutes} min): ${nextLesson.title}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFFA7F3D0),
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else if (!isEnglishTarget) {
+                                Spacer(modifier = Modifier.height(SpeakReadySpacing.sm))
+                                Text(
+                                    text = "Reading (${state.readingPassages.size}) · Writing (${state.writingExercises.size}) · Listening (${state.listeningExercises.size}) ready offline",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color(0xFFA7F3D0),
                                     fontWeight = FontWeight.SemiBold,
@@ -326,8 +388,14 @@ fun HomeScreen(
                     }
 
                     Button(
-                        onClick = { nextLesson?.let { onContinueLesson(it.id) } },
-                        enabled = nextLesson != null,
+                        onClick = {
+                            if (isEnglishTarget) {
+                                nextLesson?.let { onContinueLesson(it.id) }
+                            } else {
+                                onOpenReading()
+                            }
+                        },
+                        enabled = !isEnglishTarget || nextLesson != null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
@@ -606,14 +674,56 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f).testTag("home_tool_grammar")
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickToolTile(
+                        title = "Reading Studio",
+                        subtitle = "${state.readingPassages.size} ${activeLang.displayName} texts",
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenReading,
+                        modifier = Modifier.weight(1f).testTag("home_tool_reading")
+                    )
+                    QuickToolTile(
+                        title = "Writing & Ink",
+                        subtitle = "${state.writingExercises.size} handwriting drills",
+                        icon = Icons.Filled.Brush,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenWriting,
+                        modifier = Modifier.weight(1f).testTag("home_tool_writing")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickToolTile(
+                        title = "Listening Lab",
+                        subtitle = "${state.listeningExercises.size} audio drills",
+                        icon = Icons.Filled.GraphicEq,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenListening,
+                        modifier = Modifier.weight(1f).testTag("home_tool_listening")
+                    )
+                    QuickToolTile(
+                        title = "Language Packs",
+                        subtitle = "${state.downloadedModels.size} offline models",
+                        icon = Icons.Filled.Download,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenLanguagePacks,
+                        modifier = Modifier.weight(1f).testTag("home_tool_packs")
+                    )
+                }
                 if (uiMode != UiExperienceMode.MINIMAL) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         QuickToolTile(
-                            title = "AI Coach Chat",
-                            subtitle = "Optional Gemini feedback",
+                            title = "AI Teacher Chat",
+                            subtitle = "10 modes · Gemini feedback",
                             icon = Icons.Filled.AutoAwesome,
                             reducedMotion = reducedMotion,
                             onClick = onOpenAiCompanion,
@@ -632,8 +742,56 @@ fun HomeScreen(
             }
         }
 
+        // Daily Phrase Card for Non-English Targets
+        if (!isEnglishTarget && uiMode != UiExperienceMode.MINIMAL) {
+            item {
+                SpeakReadyCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    reducedMotion = reducedMotion
+                ) {
+                    Column(
+                        modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(SpeakReadySpacing.sm),
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Text(
+                                    text = "${activeLang.displayName} Starter Phrase",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = SpeakReadySpacing.xxs)
+                                )
+                            }
+                            IconButton(onClick = { onSpeakText(activeLang.samplePhrase) }) {
+                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Listen to phrase")
+                            }
+                        }
+                        Text(
+                            text = activeLang.samplePhrase,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (activeLang.romanizationHint.isNotBlank()) {
+                            Text(
+                                text = activeLang.romanizationHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Daily Word Card
-        if (dailyWord != null && uiMode != UiExperienceMode.MINIMAL) {
+        if (isEnglishTarget && dailyWord != null && uiMode != UiExperienceMode.MINIMAL) {
             item {
                 val variantNote = remember(dailyWord.word, dailyWord.exampleSentence) {
                     GlobalEnglishHelper.findForText("${dailyWord.word} ${dailyWord.exampleSentence}")

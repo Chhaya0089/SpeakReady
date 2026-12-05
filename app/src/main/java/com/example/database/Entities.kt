@@ -235,3 +235,52 @@ data class AiConversationTurnEntity(
     val followUpQuestion: String,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "language_profiles")
+data class LanguageProfileEntity(
+    @PrimaryKey val targetLanguageId: String,
+    val targetProficiency: String = "BEGINNER",
+    val targetGoal: String = "EVERYDAY",
+    val preferredVoiceName: String = "",
+    val preferredVoiceLocale: String = "",
+    val totalXp: Int = 0,
+    val lessonsCompleted: Int = 0,
+    val practiceCount: Int = 0,
+    val lastActiveDateKey: String = "",
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "downloaded_models")
+data class DownloadedModelEntity(
+    @PrimaryKey val modelKey: String,
+    val modelType: String,
+    val bcp47Tag: String,
+    val displayName: String,
+    val status: String,
+    val sizeMbHint: Int = 30,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "skill_attempts",
+    indices = [
+        Index(value = ["targetLanguageId"]),
+        Index(value = ["skillType"]),
+        Index(value = ["dateKey"]),
+        Index(value = ["attemptKey"], unique = true)
+    ]
+)
+data class SkillAttemptEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val targetLanguageId: String,
+    val skillType: String,
+    val itemId: String,
+    val title: String,
+    val scorePercent: Int,
+    val userResponse: String = "",
+    val feedbackSummary: String = "",
+    val dateKey: String,
+    val createdAt: Long = System.currentTimeMillis(),
+    val attemptKey: String? = null
+)
+

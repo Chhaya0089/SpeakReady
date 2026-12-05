@@ -81,11 +81,15 @@ import com.example.database.LessonEntity
 import com.example.domain.EvaluationEngine
 import com.example.domain.GlobalEnglishHelper
 import com.example.models.EnglishVariant
+import com.example.models.LanguageCatalog
 import com.example.models.LearningTrack
 import com.example.models.SkillFocus
 import com.example.models.SpeakingComparisonResult
 import com.example.models.UiExperienceMode
 import com.example.speech.SpeechRecognitionState
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.GraphicEq
 import java.util.UUID
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
@@ -112,7 +116,12 @@ fun LearnScreen(
     onOpenInterview: () -> Unit,
     onOpenRoleplay: () -> Unit,
     onOpenChallenge: () -> Unit,
-    onOpenBossChallenge: (String) -> Unit = {}
+    onOpenBossChallenge: (String) -> Unit = {},
+    onOpenReading: () -> Unit = {},
+    onOpenWriting: () -> Unit = {},
+    onOpenListening: () -> Unit = {},
+    onOpenLanguagePacks: () -> Unit = {},
+    onSelectTargetLanguage: (String) -> Unit = {}
 ) {
     var selectedTrackId by remember { mutableStateOf(LearningTrack.BASICS.id) }
     var searchQuery by remember { mutableStateOf("") }
@@ -160,9 +169,62 @@ fun LearnScreen(
             )
         }
 
-        // Hub Cards for Vocabulary, Grammar, Interview, Roleplay, 30-Day Challenge, Bosses
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(LanguageCatalog.languages, key = { it.id }) { lang ->
+                    FilterChip(
+                        selected = state.activeLanguageDescriptor.id == lang.id,
+                        onClick = { onSelectTargetLanguage(lang.id) },
+                        label = { Text(lang.nativeName) },
+                        modifier = Modifier.testTag("learn_lang_chip_${lang.id}")
+                    )
+                }
+            }
+        }
+
+        // Hub Cards for Studios, Vocabulary, Grammar, Interview, Roleplay, 30-Day Challenge, Bosses
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    ModulePillCard(
+                        title = "Reading Studio",
+                        subtitle = "${state.readingPassages.size} ${state.activeLanguageDescriptor.displayName}",
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenReading,
+                        tag = "learn_reading_hub"
+                    )
+                }
+                item {
+                    ModulePillCard(
+                        title = "Writing & Ink",
+                        subtitle = "${state.writingExercises.size} script drills",
+                        icon = Icons.Filled.Brush,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenWriting,
+                        tag = "learn_writing_hub"
+                    )
+                }
+                item {
+                    ModulePillCard(
+                        title = "Listening Lab",
+                        subtitle = "${state.listeningExercises.size} audio drills",
+                        icon = Icons.Filled.GraphicEq,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenListening,
+                        tag = "learn_listening_hub"
+                    )
+                }
+                item {
+                    ModulePillCard(
+                        title = "Language Packs",
+                        subtitle = "${state.downloadedModels.size} offline models",
+                        icon = Icons.Filled.Download,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenLanguagePacks,
+                        tag = "learn_packs_hub"
+                    )
+                }
                 item {
                     ModulePillCard(
                         title = "Vocabulary",
@@ -717,12 +779,7 @@ fun LessonDetailScreen(
                     )
                     practiceResult?.let { res ->
                         val expectedTokens = remember(res) {
-                            res.expected
-                                .lowercase()
-                                .replace(Regex("[^a-z0-9'\\s]"), " ")
-                                .split(Regex("\\s+"))
-                                .filter { it.isNotBlank() }
-                                .distinct()
+                            EvaluationEngine.normalizeWords(res.expected).distinct()
                         }
                         val missingSet = remember(res) { res.missingWords.map { it.lowercase() }.toSet() }
                         val matchedWords = remember(expectedTokens, missingSet) {

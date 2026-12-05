@@ -76,7 +76,8 @@ class SpeakReadyDatabaseMigrationTest {
             .addMigrations(
                 SpeakReadyDatabase.MIGRATION_1_2,
                 SpeakReadyDatabase.MIGRATION_2_3,
-                SpeakReadyDatabase.MIGRATION_3_4
+                SpeakReadyDatabase.MIGRATION_3_4,
+                SpeakReadyDatabase.MIGRATION_4_5
             )
             .allowMainThreadQueries()
             .build()
@@ -211,7 +212,8 @@ class SpeakReadyDatabaseMigrationTest {
             .addMigrations(
                 SpeakReadyDatabase.MIGRATION_1_2,
                 SpeakReadyDatabase.MIGRATION_2_3,
-                SpeakReadyDatabase.MIGRATION_3_4
+                SpeakReadyDatabase.MIGRATION_3_4,
+                SpeakReadyDatabase.MIGRATION_4_5
             )
             .allowMainThreadQueries()
             .build()
@@ -260,6 +262,93 @@ class SpeakReadyDatabaseMigrationTest {
         assertTrue(aiDb.aiConversationDao().getAllTurnsOnce().isEmpty())
 
         aiDb.close()
+        migratedDb.close()
+        context.deleteDatabase(dbName)
+    }
+
+    @Test
+    fun `migration 4 to 5 preserves v4 rows and creates multilingual tables, indices, and isolated language profiles`(): Unit = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbName = "migration_4_to_5_test.db"
+        context.deleteDatabase(dbName)
+
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(4) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL("CREATE TABLE IF NOT EXISTS lessons (id TEXT NOT NULL PRIMARY KEY, trackId TEXT NOT NULL, orderInTrack INTEGER NOT NULL, title TEXT NOT NULL, objective TEXT NOT NULL, englishSentence TEXT NOT NULL, hindiTranslation TEXT NOT NULL, gujaratiTranslation TEXT NOT NULL, explanation TEXT NOT NULL, conversationSpeakerA TEXT NOT NULL, conversationSpeakerB TEXT NOT NULL, practicePrompt TEXT NOT NULL, quizQuestion TEXT NOT NULL, quizOptionA TEXT NOT NULL, quizOptionB TEXT NOT NULL, quizOptionC TEXT NOT NULL, quizOptionD TEXT NOT NULL, quizCorrectIndex INTEGER NOT NULL, quizExplanation TEXT NOT NULL, estimatedMinutes INTEGER NOT NULL, isCompleted INTEGER NOT NULL, completedAt INTEGER, cefrLevel TEXT NOT NULL DEFAULT 'A1', skillFocus TEXT NOT NULL DEFAULT 'SPEAKING')")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS vocabulary (id TEXT NOT NULL PRIMARY KEY, word TEXT NOT NULL, phonetic TEXT NOT NULL, partOfSpeech TEXT NOT NULL, meaning TEXT NOT NULL, hindiTranslation TEXT NOT NULL, gujaratiTranslation TEXT NOT NULL, exampleSentence TEXT NOT NULL, synonyms TEXT NOT NULL, relatedWords TEXT NOT NULL, categoryId TEXT NOT NULL, isFavorite INTEGER NOT NULL, isLearned INTEGER NOT NULL, difficultyScore INTEGER NOT NULL, lastReviewedAt INTEGER, nextReviewAt INTEGER NOT NULL, repetitionCount INTEGER NOT NULL, intervalDays INTEGER NOT NULL, easeFactor REAL NOT NULL, cefrLevel TEXT NOT NULL DEFAULT 'A1', skillFocus TEXT NOT NULL DEFAULT 'VOCABULARY')")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS saved_sentences (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, englishText TEXT NOT NULL, hindiNote TEXT NOT NULL, gujaratiNote TEXT NOT NULL, sourceLabel TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS interview_questions (id TEXT NOT NULL PRIMARY KEY, categoryId TEXT NOT NULL, question TEXT NOT NULL, hindiExplanation TEXT NOT NULL, gujaratiExplanation TEXT NOT NULL, exampleAnswer TEXT NOT NULL, keyVocabulary TEXT NOT NULL, improvementTips TEXT NOT NULL, practiceCount INTEGER NOT NULL, bestScore INTEGER NOT NULL, lastPracticedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS grammar_lessons (id TEXT NOT NULL PRIMARY KEY, topicTitle TEXT NOT NULL, summaryEnglish TEXT NOT NULL, summaryHindi TEXT NOT NULL, summaryGujarati TEXT NOT NULL, keyRule TEXT NOT NULL, correctExample TEXT NOT NULL, commonMistake TEXT NOT NULL, isCompleted INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS grammar_quizzes (id TEXT NOT NULL PRIMARY KEY, grammarLessonId TEXT NOT NULL, format TEXT NOT NULL, prompt TEXT NOT NULL, optionA TEXT NOT NULL, optionB TEXT NOT NULL, optionC TEXT NOT NULL, optionD TEXT NOT NULL, correctAnswer TEXT NOT NULL, explanation TEXT NOT NULL, FOREIGN KEY(grammarLessonId) REFERENCES grammar_lessons(id) ON DELETE CASCADE)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS challenge_days (dayNumber INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, lessonTopic TEXT NOT NULL, lessonSentence TEXT NOT NULL, vocabWord TEXT NOT NULL, vocabMeaning TEXT NOT NULL, speakingPrompt TEXT NOT NULL, grammarTip TEXT NOT NULL, quizQuestion TEXT NOT NULL, quizOptionA TEXT NOT NULL, quizOptionB TEXT NOT NULL, quizOptionC TEXT NOT NULL, quizCorrectIndex INTEGER NOT NULL, quizExplanation TEXT NOT NULL, rewardBadge TEXT NOT NULL, isCompleted INTEGER NOT NULL, completedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS practice_logs (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, activityType TEXT NOT NULL, title TEXT NOT NULL, dateKey TEXT NOT NULL, durationMinutes INTEGER NOT NULL, scorePercent INTEGER, feedbackSummary TEXT NOT NULL, createdAt INTEGER NOT NULL, inputMode TEXT NOT NULL DEFAULT 'SESSION', attemptKey TEXT)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS quiz_results (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quizTitle TEXT NOT NULL, totalQuestions INTEGER NOT NULL, correctCount INTEGER NOT NULL, scorePercent INTEGER NOT NULL, dateKey TEXT NOT NULL, createdAt INTEGER NOT NULL, attemptKey TEXT)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS xp_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sourceKey TEXT NOT NULL, activityType TEXT NOT NULL, xpAmount INTEGER NOT NULL, dateKey TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS achievements (id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, badgeCategory TEXT NOT NULL, xpReward INTEGER NOT NULL, isUnlocked INTEGER NOT NULL, unlockedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS boss_results (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, bossId TEXT NOT NULL, title TEXT NOT NULL, scorePercent INTEGER NOT NULL, passed INTEGER NOT NULL, feedback TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS ai_conversation_turns (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, persona TEXT NOT NULL, scenario TEXT NOT NULL, userText TEXT NOT NULL, correctedSentence TEXT NOT NULL, whyBetter TEXT NOT NULL, hindiExplanation TEXT NOT NULL, gujaratiExplanation TEXT NOT NULL, alternatives TEXT NOT NULL, followUpQuestion TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_lessons_trackId ON lessons(trackId)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_vocabulary_categoryId ON vocabulary(categoryId)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_practice_logs_dateKey ON practice_logs(dateKey)")
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_practice_logs_attemptKey ON practice_logs(attemptKey)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_quiz_results_dateKey ON quiz_results(dateKey)")
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_quiz_results_attemptKey ON quiz_results(attemptKey)")
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_xp_events_sourceKey ON xp_events(sourceKey)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_grammar_quizzes_grammarLessonId ON grammar_quizzes(grammarLessonId)")
+
+                    db.execSQL("INSERT INTO practice_logs (activityType, title, dateKey, durationMinutes, scorePercent, feedbackSummary, createdAt, inputMode, attemptKey) VALUES ('LESSON', 'Legacy Lesson', '2026-12-01', 5, 100, 'Great', 1700000000000, 'SESSION', 'legacy_key_1')")
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+
+        FrameworkSQLiteOpenHelperFactory().create(config).apply {
+            writableDatabase.close()
+            close()
+        }
+
+        val migratedDb = Room.databaseBuilder(context, SpeakReadyDatabase::class.java, dbName)
+            .addMigrations(
+                SpeakReadyDatabase.MIGRATION_1_2,
+                SpeakReadyDatabase.MIGRATION_2_3,
+                SpeakReadyDatabase.MIGRATION_3_4,
+                SpeakReadyDatabase.MIGRATION_4_5
+            )
+            .allowMainThreadQueries()
+            .build()
+
+        val writable = migratedDb.openHelper.writableDatabase
+        assertTrue(hasIndex(writable, "skill_attempts", "index_skill_attempts_targetLanguageId"))
+        assertTrue(hasIndex(writable, "skill_attempts", "index_skill_attempts_skillType"))
+        assertTrue(hasIndex(writable, "skill_attempts", "index_skill_attempts_dateKey"))
+        assertTrue(hasIndex(writable, "skill_attempts", "index_skill_attempts_attemptKey"))
+
+        val repo = OfflineSpeakReadyRepository(migratedDb)
+        repo.ensureSeeded()
+
+        val logs = repo.observePracticeLogs().first()
+        assertTrue(logs.any { it.title == "Legacy Lesson" })
+
+        val profiles = repo.observeLanguageProfiles().first()
+        assertEquals(10, profiles.size)
+
+        repo.recordSkillAttempt(
+            targetLanguageId = "es-ES",
+            skillType = PracticeActivityType.READING,
+            itemId = "read_es_1",
+            title = "En la cafetería",
+            scorePercent = 100,
+            attemptKey = "read_es_1_test"
+        )
+        val updatedProfiles = repo.observeLanguageProfiles().first()
+        val esXp = updatedProfiles.first { it.targetLanguageId == "es-ES" }.totalXp
+        val jaXp = updatedProfiles.first { it.targetLanguageId == "ja-JP" }.totalXp
+        assertTrue("Spanish profile XP should increase", esXp > 0)
+        assertEquals("Japanese profile XP should stay isolated at 0", 0, jaXp)
+
         migratedDb.close()
         context.deleteDatabase(dbName)
     }

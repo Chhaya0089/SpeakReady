@@ -6,8 +6,11 @@ import com.example.models.AiPersona
 import com.example.models.AiScenario
 import com.example.models.AiTurnFeedback
 import com.example.models.AppLanguage
+import com.example.models.LanguageCatalog
+import com.example.models.LanguageDescriptor
 import com.example.models.ProficiencyLevel
 import com.example.models.RecentAiTurnContext
+import com.example.models.TeacherMode
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -32,12 +35,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 /**
- * Optional Firebase AI Logic Conversation Companion.
+ * Optional Firebase AI Logic Multilingual Teacher & Conversation Companion.
  * - Uses Firebase AI Logic (`Firebase.ai`) authenticated via App Check (no client API key).
- * - Requires explicit user consent (`aiCoachConsentGranted`) and respects local daily UX quota (`15` turns/day).
- *   Note: project-side Firebase quotas, billing alerts, and Play Integrity / reCAPTCHA App Check verification
- *   are required for server-side abuse control.
- * - Buffered generation: collects the full JSON payload before validating mandatory fields strictly.
+ * - Parameterized by (targetLanguage, explanationLanguage, teacherMode, proficiencyLevel, recentHistory).
+ * - Requires explicit user consent (`aiCoachConsentGranted`) and respects atomic daily UX quota (`15` turns/day).
  * - Never fabricates mock AI replies or placeholder "Clear sentence" fallbacks on failure.
  */
 object AiCompanionService {
@@ -64,24 +65,33 @@ object AiCompanionService {
 
     private val feedbackSchema = Schema.obj(
         properties = mapOf(
-            "correctedSentence" to Schema.string(description = "Natural, grammatically clean version of the learner's English sentence"),
-            "whyBetter" to Schema.string(description = "Short, supportive English explanation (1-2 sentences) of what improved"),
-            "hindiExplanation" to Schema.string(description = "Brief natural explanation in Hindi Devanagari script"),
-            "gujaratiExplanation" to Schema.string(description = "Brief natural explanation in Gujarati script"),
+            "correctedSentence" to Schema.string(description = "Natural, grammatically clean version of the learner's message in the target language"),
+            "whyBetter" to Schema.string(description = "Short, supportive explanation in the requested explanation language (1-2 sentences)"),
+            "hindiExplanation" to Schema.string(description = "Brief natural explanation in Hindi Devanagari script if helpful"),
+            "gujaratiExplanation" to Schema.string(description = "Brief natural explanation in Gujarati script if helpful"),
             "alternatives" to Schema.array(
                 items = Schema.string(),
-                description = "Two natural alternative ways to say the same idea in English"
+                description = "Two natural alternative ways to express the same idea in the target language"
             ),
-            "followUpQuestion" to Schema.string(description = "One friendly follow-up question to continue the English conversation")
+            "followUpQuestion" to Schema.string(description = "One friendly follow-up question in the target language to continue practice"),
+            "grammarErrors" to Schema.array(
+                items = Schema.string(),
+                description = "0-3 concise specific grammar or script notes"
+            ),
+            "vocabularySuggestions" to Schema.array(
+                items = Schema.string(),
+                description = "0-3 helpful vocabulary or collocation suggestions in target language"
+            ),
+            "pronunciationGuidance" to Schema.string(description = "Brief articulatory/stress tip in text (never claim audio grading)")
         )
     )
 
     private val systemPrompt = content {
         text(
-            "You are SpeakReady Coach, a supportive bilingual English speaking mentor for adults. " +
-                "Always be encouraging, practical, and concise. Never shame regional accents. " +
-                "Return valid JSON with non-empty correctedSentence, whyBetter, hindiExplanation, gujaratiExplanation, " +
-                "two natural alternatives, and a realistic followUpQuestion matching the chosen scenario."
+            "You are SpeakReady Multilingual Teacher, a supportive, respectful language mentor for adults. " +
+                "Always teach in the requested Target Language and write explanations in the requested Explanation Language. " +
+                "Be encouraging, practical, and concise. Never shame regional accents. Never fabricate acoustic audio pronunciation scores. " +
+                "Return valid JSON matching the schema with non-empty correctedSentence, whyBetter, two natural alternatives, and followUpQuestion."
         )
     }
 
@@ -158,12 +168,43 @@ object AiCompanionService {
         return primitive.contentOrNull?.trim().orEmpty()
     }
 
+    private fun extractJsonStringList(
+        obj: Map<String, kotlinx.serialization.json.JsonElement>,
+        key: String,
+        maxItems: Int = 3
+    ): List<String> {
+        val array = obj[key] as? JsonArray ?: return emptyList()
+        return buildList {
+            array.forEach { element ->
+                val primitive = element as? JsonPrimitive
+                if (primitive != null && primitive !is JsonNull) {
+                    val item = primitive.contentOrNull?.trim().orEmpty()
+                    if (item.isNotBlank() && item.length <= 240) add(item)
+                }
+            }
+        }.take(maxItems)
+    }
+
+    fun parseStructuredFeedback(rawJson: String, cleanedInput: String): Result<AiTurnFeedback> =
+        parseStructuredFeedback(
+            rawJson = rawJson,
+            cleanedInput = cleanedInput,
+            targetLanguageId = "en-IN",
+            explanationLanguageCode = "en",
+            teacherModeLabel = TeacherMode.CONVERSATION_PARTNER.label
+        )
+
     /**
      * Strictly validates the structured JSON payload returned by the model.
-     * Malformed JSON or blank mandatory fields (`correctedSentence`, `whyBetter`, `followUpQuestion`)
-     * fail cleanly instead of returning fake placeholder text like "Clear sentence." or echoing user input.
+     * Malformed JSON or blank mandatory fields fail cleanly instead of returning fake placeholders.
      */
-    fun parseStructuredFeedback(rawJson: String, cleanedInput: String): Result<AiTurnFeedback> {
+    fun parseStructuredFeedback(
+        rawJson: String,
+        cleanedInput: String,
+        targetLanguageId: String,
+        explanationLanguageCode: String,
+        teacherModeLabel: String
+    ): Result<AiTurnFeedback> {
         if (rawJson.isBlank()) {
             return Result.failure(IllegalStateException("AI Coach returned an empty response. Please try again."))
         }
@@ -174,6 +215,7 @@ object AiCompanionService {
             val followUp = extractJsonString(json, "followUpQuestion")
             val hindi = extractJsonString(json, "hindiExplanation")
             val gujarati = extractJsonString(json, "gujaratiExplanation")
+            val pronunciation = extractJsonString(json, "pronunciationGuidance")
 
             if (corrected.isBlank()) {
                 return Result.failure(
@@ -186,16 +228,9 @@ object AiCompanionService {
                 )
             }
 
-            val altArray = json["alternatives"] as? JsonArray
-            val alts = buildList {
-                altArray?.forEach { element ->
-                    val primitive = element as? JsonPrimitive
-                    if (primitive != null && primitive !is JsonNull) {
-                        val item = primitive.contentOrNull?.trim().orEmpty()
-                        if (item.isNotBlank() && item.length <= 240) add(item)
-                    }
-                }
-            }.take(3)
+            val alts = extractJsonStringList(json, "alternatives", 3)
+            val grammarErrors = extractJsonStringList(json, "grammarErrors", 3)
+            val vocabSuggestions = extractJsonStringList(json, "vocabularySuggestions", 3)
 
             Result.success(
                 AiTurnFeedback(
@@ -205,7 +240,13 @@ object AiCompanionService {
                     hindiExplanation = hindi.take(500),
                     gujaratiExplanation = gujarati.take(500),
                     alternatives = alts,
-                    followUpQuestion = followUp.take(300)
+                    followUpQuestion = followUp.take(300),
+                    targetLanguageId = targetLanguageId,
+                    explanationLanguageCode = explanationLanguageCode,
+                    grammarErrors = grammarErrors,
+                    vocabularySuggestions = vocabSuggestions,
+                    pronunciationGuidance = pronunciation.take(300),
+                    teacherModeLabel = teacherModeLabel
                 )
             )
         } catch (e: Exception) {
@@ -222,11 +263,38 @@ object AiCompanionService {
         proficiency: ProficiencyLevel,
         nativeLanguage: AppLanguage,
         recentHistory: List<RecentAiTurnContext>
+    ): String = buildMultilingualPromptText(
+        cleanedInput = cleanedInput,
+        persona = persona,
+        scenario = scenario,
+        teacherMode = TeacherMode.CONVERSATION_PARTNER,
+        targetLanguage = LanguageCatalog.byId("en-IN"),
+        explanationLanguage = nativeLanguage,
+        proficiency = proficiency,
+        recentHistory = recentHistory
+    )
+
+    fun buildMultilingualPromptText(
+        cleanedInput: String,
+        persona: AiPersona,
+        scenario: AiScenario,
+        teacherMode: TeacherMode,
+        targetLanguage: LanguageDescriptor,
+        explanationLanguage: AppLanguage,
+        proficiency: ProficiencyLevel,
+        recentHistory: List<RecentAiTurnContext>
     ): String = buildString {
+        appendLine("Target Language to Teach: ${targetLanguage.displayName} (${targetLanguage.bcp47Tag}, script ${targetLanguage.scriptCode})")
+        appendLine("Explanation Language: ${explanationLanguage.displayName} (${explanationLanguage.code})")
+        appendLine("Teacher Mode: ${teacherMode.label} — ${teacherMode.hint}")
         appendLine("Persona: ${persona.label} (${persona.instructionHint})")
         appendLine("Scenario: ${scenario.label}")
         appendLine("Learner Level: ${proficiency.label}")
-        appendLine("Learner Native Language Preference: ${nativeLanguage.displayName}")
+        appendLine(
+            "Output rule: Put correctedSentence, alternatives, and followUpQuestion in ${targetLanguage.displayName}. " +
+                "Write whyBetter in ${explanationLanguage.displayName}. " +
+                "Include brief Hindi/Gujarati glosses if helpful for the learner."
+        )
         if (recentHistory.isNotEmpty()) {
             appendLine("Recent conversation turns (role/content):")
             recentHistory.takeLast(MAX_HISTORY_TURNS).forEach { turn ->
@@ -249,6 +317,30 @@ object AiCompanionService {
         consentGranted: Boolean,
         quotaUsedToday: Int,
         recentHistory: List<RecentAiTurnContext> = emptyList()
+    ): Result<AiTurnFeedback> = evaluateMultilingualTurn(
+        userMessage = userMessage,
+        persona = persona,
+        scenario = scenario,
+        teacherMode = TeacherMode.CONVERSATION_PARTNER,
+        targetLanguage = LanguageCatalog.byId("en-IN"),
+        explanationLanguage = nativeLanguage,
+        proficiency = proficiency,
+        consentGranted = consentGranted,
+        quotaUsedToday = quotaUsedToday,
+        recentHistory = recentHistory
+    )
+
+    suspend fun evaluateMultilingualTurn(
+        userMessage: String,
+        persona: AiPersona,
+        scenario: AiScenario,
+        teacherMode: TeacherMode,
+        targetLanguage: LanguageDescriptor,
+        explanationLanguage: AppLanguage,
+        proficiency: ProficiencyLevel,
+        consentGranted: Boolean,
+        quotaUsedToday: Int,
+        recentHistory: List<RecentAiTurnContext> = emptyList()
     ): Result<AiTurnFeedback> {
         if (!BuildConfig.ENABLE_AI_COACH) {
             return Result.failure(IllegalStateException("AI Coach is disabled in this build."))
@@ -260,7 +352,7 @@ object AiCompanionService {
         }
         if (quotaUsedToday >= MAX_DAILY_TURNS) {
             return Result.failure(
-                IllegalStateException("Daily limit reached ($MAX_DAILY_TURNS/$MAX_DAILY_TURNS turns today). All offline lessons & Speaking Arena remain unlimited.")
+                IllegalStateException("Daily limit reached ($MAX_DAILY_TURNS/$MAX_DAILY_TURNS turns today). All offline lessons & practice remain unlimited.")
             )
         }
         val cleanedInput = sanitizeAndLimitInput(userMessage)
@@ -268,12 +360,14 @@ object AiCompanionService {
             return Result.failure(IllegalArgumentException("Please speak or type a message first."))
         }
 
-        val promptText = buildPromptText(
+        val promptText = buildMultilingualPromptText(
             cleanedInput = cleanedInput,
             persona = persona,
             scenario = scenario,
+            teacherMode = teacherMode,
+            targetLanguage = targetLanguage,
+            explanationLanguage = explanationLanguage,
             proficiency = proficiency,
-            nativeLanguage = nativeLanguage,
             recentHistory = recentHistory
         )
 
@@ -282,15 +376,21 @@ object AiCompanionService {
                 val response = model.generateContent(promptText)
                 response.text.orEmpty()
             }
-            parseStructuredFeedback(rawJson, cleanedInput)
+            parseStructuredFeedback(
+                rawJson = rawJson,
+                cleanedInput = cleanedInput,
+                targetLanguageId = targetLanguage.id,
+                explanationLanguageCode = explanationLanguage.code,
+                teacherModeLabel = teacherMode.label
+            )
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "AI turn timed out after fallback", e)
-            Result.failure(Exception("AI Coach timed out. Check your internet connection or continue with offline practice."))
+            Result.failure(Exception("AI Teacher timed out. Check your internet connection or continue with offline practice."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "AI turn failed", e)
-            Result.failure(Exception(e.localizedMessage ?: "AI Coach request failed. Please try again."))
+            Result.failure(Exception(e.localizedMessage ?: "AI Teacher request failed. Please try again."))
         }
     }
 }
