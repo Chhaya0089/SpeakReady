@@ -58,6 +58,7 @@ import com.example.models.EnglishVariant
 import com.example.models.LearningTrack
 import com.example.models.SpeakingComparisonResult
 import com.example.models.SpeakingMode
+import com.example.models.SpeechInputMode
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
@@ -124,7 +125,7 @@ fun SpeakingPracticeScreen(
     onStartListening: () -> Unit,
     onStopListening: () -> Unit,
     onResetSpeech: () -> Unit,
-    onEvaluateSpeaking: (String, String) -> Unit,
+    onEvaluateSpeaking: (String, String, SpeechInputMode) -> Unit,
     onClearEvaluation: () -> Unit,
     onSaveSentence: (String, String, String, String) -> Unit,
     onOpenInterview: () -> Unit,
@@ -194,10 +195,6 @@ fun SpeakingPracticeScreen(
     var typedInput by remember { mutableStateOf("") }
     var savedNote by remember { mutableStateOf(false) }
 
-    if (speechState is SpeechRecognitionState.Result && typedInput != speechState.transcript) {
-        typedInput = speechState.transcript
-    }
-
     val safeIndex = selectedIndex.coerceIn(0, (prompts.size - 1).coerceAtLeast(0))
     val currentPrompt = prompts.getOrNull(safeIndex)
 
@@ -218,7 +215,7 @@ fun SpeakingPracticeScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "8 speaking practice modes with live voice waveform & word-level clarity feedback.",
+                    text = "8 speaking practice modes with live voice waveform & ordered recognised-word coverage.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -546,7 +543,11 @@ fun SpeakingPracticeScreen(
                     onStopListening = onStopListening,
                     onSubmitAnswer = { spoken ->
                         timedRunning = false
-                        onEvaluateSpeaking(currentPrompt.english, spoken)
+                        onEvaluateSpeaking(currentPrompt.english, spoken, SpeechInputMode.TYPED)
+                    },
+                    onSubmitWithMode = { spoken, mode ->
+                        timedRunning = false
+                        onEvaluateSpeaking(currentPrompt.english, spoken, mode)
                     },
                     submitLabel = "Compare & Save Practice (+25 XP)",
                     rmsLevel = rmsLevel,
@@ -559,7 +560,7 @@ fun SpeakingPracticeScreen(
         if (lastComparison != null) {
             item {
                 val animatedPct by animateIntAsState(
-                    targetValue = lastComparison.wordOverlapPercent,
+                    targetValue = lastComparison.orderedCoveragePercent,
                     animationSpec = SpeakReadyMotion.progressSpec(reducedMotion),
                     label = "word_match_pct"
                 )
@@ -578,7 +579,7 @@ fun SpeakingPracticeScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
                                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen)
                                 Text(
-                                    text = "Word Match: $animatedPct%",
+                                    text = "Ordered Word Coverage: $animatedPct%",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -596,9 +597,16 @@ fun SpeakingPracticeScreen(
                         }
                         if (lastComparison.totalExpectedWords > 0) {
                             Text(
-                                text = "Matched ${lastComparison.matchedWordsCount} of ${lastComparison.totalExpectedWords} words from the target sentence.",
+                                text = "Matched ${lastComparison.matchedWordsCount} of ${lastComparison.totalExpectedWords} words in order.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (!lastComparison.orderPreserved) {
+                            Text(
+                                text = "Word sequence shifted compared to the prompt—try keeping phrases in order.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AmberTertiary
                             )
                         }
 
@@ -689,7 +697,7 @@ fun SpeakingPracticeScreen(
                             Text("• $tip", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Text(
-                            text = "Note: Comparison checks recognized words only and never grades regional accent.",
+                            text = lastComparison.measurementNote,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

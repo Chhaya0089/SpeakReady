@@ -102,10 +102,6 @@ fun BossChallengeScreen(
         }
     }
 
-    if (speechState is SpeechRecognitionState.Result && spokenInput != speechState.transcript) {
-        spokenInput = speechState.transcript
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -339,7 +335,7 @@ fun BossChallengeScreen(
                         onStopListening = onStopListening,
                         onSubmitAnswer = { answer ->
                             val res = EvaluationEngine.compareSpokenSentence(q.expectedSentence, answer)
-                            stepPassed = res.wordOverlapPercent >= 60
+                            stepPassed = res.orderedCoveragePercent >= 60
                             if (stepPassed && !stepChecked) {
                                 correctTotal += 1
                             }

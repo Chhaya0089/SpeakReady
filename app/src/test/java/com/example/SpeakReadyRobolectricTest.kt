@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -143,7 +144,11 @@ class SpeakReadyRobolectricTest {
         v1Helper.close()
 
         val migratedDb = Room.databaseBuilder(context, SpeakReadyDatabase::class.java, dbName)
-            .addMigrations(SpeakReadyDatabase.MIGRATION_1_2, SpeakReadyDatabase.MIGRATION_2_3)
+            .addMigrations(
+                SpeakReadyDatabase.MIGRATION_1_2,
+                SpeakReadyDatabase.MIGRATION_2_3,
+                SpeakReadyDatabase.MIGRATION_3_4
+            )
             .allowMainThreadQueries()
             .build()
 
@@ -164,7 +169,6 @@ class SpeakReadyRobolectricTest {
         assertTrue(inserted > 0L)
         migratedDb.close()
         context.deleteDatabase(dbName)
-        Unit
     }
 
     @Test
@@ -250,7 +254,7 @@ class SpeakReadyRobolectricTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_continue_learning_button").assertIsDisplayed()
-        composeRule.onNodeWithText("सीखना जारी रखें").assertIsDisplayed()
+        composeRule.onNodeWithText("आज का अभ्यास शुरू करें").assertIsDisplayed()
         composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_speak"))
         composeRule.onNodeWithTag("home_tool_speak").assertIsDisplayed()
         composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_interview"))
@@ -290,7 +294,7 @@ class SpeakReadyRobolectricTest {
                     onStartListening = {},
                     onStopListening = {},
                     onResetSpeech = {},
-                    onEvaluateSpeaking = { _, _ -> },
+                    onEvaluateSpeaking = { _, _, _ -> },
                     onClearEvaluation = {},
                     onSaveSentence = { _, _, _, _ -> },
                     onOpenInterview = {},
@@ -301,7 +305,7 @@ class SpeakReadyRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Speaking Studio").assertIsDisplayed()
         composeRule.onNodeWithTag("speaking_lazy_column").performScrollToNode(hasTestTag("speaking_comparison_card"))
-        composeRule.onNodeWithText("Word Match: ${comparison.wordOverlapPercent}%").assertIsDisplayed()
+        composeRule.onNodeWithText("Ordered Word Coverage: ${comparison.orderedCoveragePercent}%").assertIsDisplayed()
     }
 
     @Test
@@ -397,7 +401,7 @@ class SpeakReadyRobolectricTest {
                     onSpeakText = {},
                     onStartListening = {},
                     onStopListening = {},
-                    onSetAiConsent = {},
+                    onSetAiConsent = { _, _ -> },
                     onSendTurn = { _, _, _ -> }
                 )
             }
@@ -405,5 +409,40 @@ class SpeakReadyRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("AI Conversation Companion").assertIsDisplayed()
         composeRule.onNodeWithTag("ai_consent_switch").assertIsDisplayed()
+    }
+
+    @Test
+    fun `notification monochrome icon and localized reminder strings resolve cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val drawable = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.drawable.ic_notification_speakready
+        )
+        assertTrue(drawable != null)
+        AppLanguage.entries.forEach { lang ->
+            val strings = com.example.localization.AppLocalizations.forLanguage(lang)
+            assertTrue(strings.reminderChannelName.isNotBlank())
+            assertTrue(strings.reminderBodyText.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `speech input panel gates submit while partial or processing and enables on final transcript`() {
+        composeRule.setContent {
+            SpeakReadyTheme {
+                com.example.ui.components.SpeechInputPanel(
+                    speechState = SpeechRecognitionState.PartialTranscript("hello"),
+                    speechAvailable = true,
+                    typedInput = "hello",
+                    onTypedInputChange = {},
+                    onStartListening = {},
+                    onStopListening = {},
+                    onSubmitAnswer = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("speech_partial_banner").assertIsDisplayed()
+        composeRule.onNodeWithTag("submit_speaking_button").assertIsNotEnabled()
     }
 }

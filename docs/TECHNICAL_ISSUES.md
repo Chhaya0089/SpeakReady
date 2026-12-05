@@ -1,5 +1,7 @@
 # SpeakReady — Technical Issues Identified (Phase 1 Audit)
 
+> **Superseded on 2026-12-04:** Historical pre-upgrade issue log preserved for reference. Issues `1–9` and `SR-001`–`SR-028` are tracked with verified statuses in [`/docs/FINAL_PROJECT_AUDIT.md`](FINAL_PROJECT_AUDIT.md).
+
 1. **HIGH — Launcher Icon & Adaptive Monochrome Defect**
    - `res/drawable/ic_launcher_foreground.xml` references raster JPEG `@drawable/speakready_app_icon_1796273269513` with a white square background placed atop `#0E2D49` (`ic_launcher_background.xml`).
    - `res/mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` point `<monochrome>` to the same raster-wrapped foreground XML, breaking Android 13+ themed monochrome icon tinting.

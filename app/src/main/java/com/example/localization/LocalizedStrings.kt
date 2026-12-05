@@ -36,12 +36,19 @@ data class UiStrings(
     val settingsTitle: String,
     val globalEnglishTitle: String,
     val clearFilters: String,
-    val retryLabel: String
+    val retryLabel: String,
+    val reminderChannelName: String,
+    val reminderChannelDesc: String,
+    val reminderTitleTemplate: String,
+    val reminderBodyText: String
 ) {
     fun dailyGoalFor(minutes: Int): String = when {
         dailyGoalTitle.contains("{mins}") -> dailyGoalTitle.replace("{mins}", minutes.toString())
         else -> dailyGoalTitle
     }
+
+    fun reminderTitleFor(minutes: Int): String =
+        reminderTitleTemplate.replace("{mins}", minutes.toString())
 }
 
 object AppLocalizations {
@@ -56,7 +63,7 @@ object AppLocalizations {
             greetingAfternoon = "Good afternoon",
             greetingEvening = "Good evening",
             dailyGoalTitle = "Today's {mins}-Min Goal",
-            continueLearning = "Continue Journey",
+            continueLearning = "Start Today's Practice",
             dailyWordTitle = "Word of the Day",
             dailyChallengeTitle = "Daily Speaking Challenge",
             interviewOfDayTitle = "Interview Question of the Day",
@@ -76,11 +83,15 @@ object AppLocalizations {
             searchLessonsHint = "Search lessons, topics, or sentences...",
             emptySearchTitle = "No matching lessons found",
             emptySearchBody = "Try another keyword or clear your search filter.",
-            progressHeaderTitle = "Your Progress & Mastery",
+            progressHeaderTitle = "Your Progress & Practice Indicators",
             settingsTitle = "Settings",
             globalEnglishTitle = "Global English (US vs UK)",
             clearFilters = "Clear Filters",
-            retryLabel = "Retry"
+            retryLabel = "Retry",
+            reminderChannelName = "Daily Practice Reminders",
+            reminderChannelDesc = "Gentle reminders for your daily 10-minute English practice.",
+            reminderTitleTemplate = "Time for your {mins}-minute SpeakReady practice",
+            reminderBodyText = "Practise one sentence, vocabulary card, or interview answer today."
         )
 
         AppLanguage.HINDI -> UiStrings(
@@ -93,7 +104,7 @@ object AppLocalizations {
             greetingAfternoon = "नमस्कार",
             greetingEvening = "शुभ संध्या",
             dailyGoalTitle = "आज का {mins} मिनट लक्ष्य",
-            continueLearning = "सीखना जारी रखें",
+            continueLearning = "आज का अभ्यास शुरू करें",
             dailyWordTitle = "आज का शब्द",
             dailyChallengeTitle = "दैनिक बोलने की चुनौती",
             interviewOfDayTitle = "आज का इंटरव्यू प्रश्न",
@@ -113,11 +124,15 @@ object AppLocalizations {
             searchLessonsHint = "पाठ, विषय या वाक्य खोजें...",
             emptySearchTitle = "कोई मेल खाता पाठ नहीं मिला",
             emptySearchBody = "दूसरा शब्द आज़माएँ या फ़िल्टर साफ़ करें।",
-            progressHeaderTitle = "आपकी प्रगति और दक्षता",
+            progressHeaderTitle = "आपकी प्रगति और अभ्यास संकेतक",
             settingsTitle = "सेटिंग्स",
             globalEnglishTitle = "ग्लोबल इंग्लिश (US बनाम UK)",
             clearFilters = "फ़िल्टर साफ़ करें",
-            retryLabel = "पुनः प्रयास करें"
+            retryLabel = "पुनः प्रयास करें",
+            reminderChannelName = "दैनिक अभ्यास अनुस्मारक",
+            reminderChannelDesc = "आपके रोज़ के 10-मिनट अंग्रेज़ी अभ्यास के लिए सौम्य याद दिलाना।",
+            reminderTitleTemplate = "आपके {mins}-मिनट SpeakReady अभ्यास का समय",
+            reminderBodyText = "आज एक वाक्य, शब्द कार्ड या इंटरव्यू उत्तर का अभ्यास करें।"
         )
 
         AppLanguage.GUJARATI -> UiStrings(
@@ -130,7 +145,7 @@ object AppLocalizations {
             greetingAfternoon = "નમસ્તે",
             greetingEvening = "શુભ સાંજ",
             dailyGoalTitle = "આજનો {mins} મિનિટ લક્ષ્ય",
-            continueLearning = "શીખવાનું ચાલુ રાખો",
+            continueLearning = "આજનો અભ્યાસ શરૂ કરો",
             dailyWordTitle = "આજનો શબ્દ",
             dailyChallengeTitle = "દૈનિક બોલવાનો પડકાર",
             interviewOfDayTitle = "આજનો ઈન્ટરવ્યુ પ્રશ્ન",
@@ -150,11 +165,15 @@ object AppLocalizations {
             searchLessonsHint = "પાઠ, વિષય અથવા વાક્ય શોધો...",
             emptySearchTitle = "કોઈ મેળ ખાતો પાઠ મળ્યો નથી",
             emptySearchBody = "બીજો શબ્દ અજમાવો અથવા ફિલ્ટર સાફ કરો.",
-            progressHeaderTitle = "તમારી પ્રગતિ અને નિપુણતા",
+            progressHeaderTitle = "તમારી પ્રગતિ અને અભ્યાસ સૂચકાંકો",
             settingsTitle = "સેટિંગ્સ",
             globalEnglishTitle = "ગ્લોબલ અંગ્રેજી (US વિરુદ્ધ UK)",
             clearFilters = "ફિલ્ટર સાફ કરો",
-            retryLabel = "ફરી પ્રયાસ કરો"
+            retryLabel = "ફરી પ્રયાસ કરો",
+            reminderChannelName = "દૈનિક અભ્યાસ રિમાઇન્ડર",
+            reminderChannelDesc = "તમારા રોજના 10-મિનિટ અંગ્રેજી અભ્યાસ માટે સૌમ્ય યાદ અપાવનાર.",
+            reminderTitleTemplate = "તમારા {mins}-મિનિટ SpeakReady અભ્યાસનો સમય",
+            reminderBodyText = "આજે એક વાક્ય, શબ્દ કાર્ડ અથવા ઇન્ટરવ્યુ જવાબનો અભ્યાસ કરો."
         )
     }
 }

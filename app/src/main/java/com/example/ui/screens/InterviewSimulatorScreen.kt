@@ -119,10 +119,6 @@ fun InterviewSimulatorScreen(
         }
     }
 
-    if (speechState is SpeechRecognitionState.Result && typedAnswer != speechState.transcript) {
-        typedAnswer = speechState.transcript
-    }
-
     val categoryQuestions = remember(state.interviewQuestions, selectedCategory, selectedRound) {
         val byCat = state.interviewQuestions.filter { it.categoryId == selectedCategory }
         when (selectedRound) {
@@ -482,17 +478,22 @@ fun InterviewSimulatorScreen(
                     ) {
                         Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                             Text(
-                                text = "Practice Feedback Summary (${lastEvaluation.overallScore}%)",
+                                text = "Practice Feedback Indicators (${lastEvaluation.overallIndicatorPercent}%)",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            RubricBar("Relevance", lastEvaluation.relevanceScore, state.settings.reducedMotion)
-                            RubricBar("Completeness", lastEvaluation.completenessScore, state.settings.reducedMotion)
-                            RubricBar("Grammar", lastEvaluation.grammarScore, state.settings.reducedMotion)
-                            RubricBar("Vocabulary", lastEvaluation.vocabularyScore, state.settings.reducedMotion)
-                            RubricBar("Clarity", lastEvaluation.clarityScore, state.settings.reducedMotion)
-                            RubricBar("Professional Tone", lastEvaluation.professionalToneScore, state.settings.reducedMotion)
+                            RubricBar("Addresses Question", lastEvaluation.addressesQuestionScore, state.settings.reducedMotion)
+                            RubricBar("Example & Evidence", lastEvaluation.exampleEvidenceScore, state.settings.reducedMotion)
+                            RubricBar("Structure & Clarity", lastEvaluation.structureClarityScore, state.settings.reducedMotion)
+                            RubricBar("Situational Language", lastEvaluation.situationalLanguageScore, state.settings.reducedMotion)
+                            RubricBar("Grammar Slip Check", lastEvaluation.grammarSlipCheckScore, state.settings.reducedMotion)
 
+                            if (lastEvaluation.evidenceNotes.isNotEmpty()) {
+                                Text("Evidence Detected:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                                lastEvaluation.evidenceNotes.forEach { note ->
+                                    Text("• $note", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             lastEvaluation.strengths.forEach {
                                 Text("+ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                             }
@@ -508,7 +509,7 @@ fun InterviewSimulatorScreen(
                                 Text("Optional: Practise Live Follow-Up with AI Coach")
                             }
                             Text(
-                                text = "Scoring Criteria: Evaluates word relevance, answer depth (25+ words), basic sentence structure, key terms, and formal tone. Practice scores are guidance only and never guarantee real interview outcomes.",
+                                text = lastEvaluation.disclaimer,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

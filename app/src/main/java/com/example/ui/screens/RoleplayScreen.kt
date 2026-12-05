@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.domain.EvaluationEngine
 import com.example.domain.GlobalEnglishHelper
 import com.example.models.RoleplayScenario
 import com.example.speech.SpeechRecognitionState
@@ -86,10 +87,6 @@ fun RoleplayScreen(
         activeScenario = null
         stepIndex = 0
         finished = false
-    }
-
-    if (speechState is SpeechRecognitionState.Result && typedCustom != speechState.transcript) {
-        typedCustom = speechState.transcript
     }
 
     Scaffold(
@@ -361,7 +358,17 @@ fun RoleplayScreen(
                     item {
                         Button(
                             onClick = {
-                                val stepScore = if (typedCustom.length > 25 && !typedCustom.contains("bye", ignoreCase = true)) 92 else 75
+                                val matchedSuggested = step.suggestedResponses.any {
+                                    it.equals(typedCustom.trim(), ignoreCase = true)
+                                }
+                                val stepScore = if (matchedSuggested) {
+                                    90
+                                } else {
+                                    EvaluationEngine.compareSpokenSentence(
+                                        step.betterAlternative,
+                                        typedCustom
+                                    ).orderedCoveragePercent.coerceIn(60, 95)
+                                }
                                 val updatedScores = stepScores + stepScore
                                 stepScores = updatedScores
                                 if (stepIndex < scenario.steps.lastIndex) {

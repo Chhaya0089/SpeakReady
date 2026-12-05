@@ -70,7 +70,7 @@ import com.example.models.AvatarAccessory
 import com.example.models.AvatarBackground
 import com.example.models.AvatarConfig
 import com.example.models.AvatarStyle
-import com.example.models.SkillMasteryBreakdown
+import com.example.models.SkillProgressBreakdown
 import com.example.models.XpLevelInfo
 import com.example.ui.CelebrationBanner
 import com.example.ui.theme.AmberContainer
@@ -215,7 +215,7 @@ fun XpLevelBanner(
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
             Text(
-                text = "Next level at ${xpLevel.nextLevelXp} XP (Practice consistency — distinct from Skill Mastery %)",
+                text = "Next level at ${xpLevel.nextLevelXp} XP (Practice consistency — distinct from Skill Indicators)",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -366,14 +366,14 @@ fun LiveAudioWaveform(
 
 @Composable
 fun SkillRadarChart(
-    breakdown: SkillMasteryBreakdown,
+    breakdown: SkillProgressBreakdown,
     modifier: Modifier = Modifier
 ) {
     val axes = listOf(
-        "Speaking" to breakdown.speakingMatchPercent,
-        "Grammar" to breakdown.grammarQuizPercent,
-        "Vocabulary" to breakdown.vocabularyMasteryPercent,
-        "Interview" to breakdown.interviewReadinessPercent,
+        "Coverage" to breakdown.speakingCoveragePercent,
+        "Quizzes" to breakdown.grammarQuizPercent,
+        "Recall" to breakdown.recalledVocabPercent,
+        "Interview" to breakdown.interviewIndicatorPercent,
         "Lessons" to breakdown.lessonCompletionPercent
     )
     val gridColor = MaterialTheme.colorScheme.outlineVariant
@@ -389,7 +389,7 @@ fun SkillRadarChart(
         Canvas(
             modifier = Modifier
                 .size(210.dp)
-                .semantics { contentDescription = "5-axis skill mastery radar chart" }
+                .semantics { contentDescription = "5-axis learning practice indicator radar chart" }
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension * 0.4f
@@ -447,6 +447,12 @@ fun SkillRadarChart(
                 }
             }
         }
+
+        Text(
+            text = breakdown.evidenceDisclaimer,
+            style = MaterialTheme.typography.labelSmall,
+            color = labelColor
+        )
     }
 }
 

@@ -1,42 +1,31 @@
 # SpeakReady — Localization & Global English Completeness
 
+**Last Verified:** 2026-12-04
+
 ## 1. Dual-Layer Localization Architecture
 
-SpeakReady separates **UI Language** (learner's interface language) from **Target Global English Variant** (the accent, TTS voice locale, STT recognition locale, and spelling/usage notes):
+SpeakReady separates **UI Language** (`AppLanguage`: `en`, `hi`, `gu`) from **Target Global English Variant** (`EnglishVariant`: `INDIA`, `US`, `UK`):
 
-| Dimension | Supported Values | Storage & Runtime |
-| --- | --- | --- |
-| Interface Language (`AppLanguage`) | `en` (English), `hi` (Hindi / हिन्दी), `gu` (Gujarati / ગુજરાતી) | `SettingsStore.languageFlow` + `LocalizedStrings.kt` + Android `res/values{,-hi,-gu,-ar}/strings.xml` |
-| Target English Variant (`EnglishVariant`) | `INDIA` (`en-IN`), `US` (`en-US`), `UK` (`en-GB`) | `SettingsStore.englishVariantFlow` + `TtsController` + `SpeechRecognitionController` + `GlobalEnglishHelper` |
-
----
-
-## 2. Android String Resources & Pluralization Audit
-
-| Resource File | Locale | Status | Verification Notes |
+| Dimension | Supported Values | Storage & Runtime | Verification |
 | --- | --- | --- | --- |
-| `res/values/strings.xml` | Default (`en`) | Complete | App name, nav labels, content descriptions, ad labels, `lessons_completed_count`, `streak_days_count` |
-| `res/values-hi/strings.xml` | Hindi (`hi`) | Complete | Full Hindi strings & plurals matching default keys |
-| `res/values-gu/strings.xml` | Gujarati (`gu`) | Complete | Full Gujarati strings & plurals matching default keys |
-| `res/values-ar/strings.xml` | Arabic (`ar`, RTL) | Core + CLDR Plurals Complete | Full Arabic strings + all 6 CLDR plural forms (`zero`, `one`, `two`, `few`, `many`, `other`) for `lessons_completed_count` and `streak_days_count`; verified cleanly by Android Lint (`0` `MissingQuantity` errors) and Robolectric RTL test |
+| Interface Language (`AppLanguage`) | `en` (English), `hi` (Hindi / हिन्दी), `gu` (Gujarati / ગુજરાતી) | `SettingsStore.languageFlow` + `LocalizedStrings.kt` + `res/values{,-hi,-gu}/strings.xml` | **Test-verified** (`SpeakReadyRobolectricTest`, `SpeakReadyQaJourneyTest`) |
+| Target English Variant (`EnglishVariant`) | `INDIA` (`en-IN`), `US` (`en-US`), `UK` (`en-GB`) | `SettingsStore.englishVariantFlow` + `TtsController` + `SpeechRecognitionController` + `GlobalEnglishHelper` | **Source & Unit-test verified** (`SpeakReadyDomainTest`); live audio **NOT RUN** |
 
 ---
 
-## 3. Locale-Aware Formatting (`LocalizationUtils.kt` & `DateUtils.kt`)
+## 2. Android String Resources, Notifications & Pluralization
 
-- **Numbers & Percentages:** `LocalizationUtils.formatNumber()` and `LocalizationUtils.formatPercent()` use `NumberFormat.getIntegerInstance(localeFor(language))` and `NumberFormat.getPercentInstance(...)`.
-- **Short Dates:** `LocalizationUtils.formatShortDate(millis, language)` uses `DateFormat.getDateInstance(DateFormat.MEDIUM, localeFor(language))` across quiz history and progress logs.
-- **Activity Log Keys:** `DateUtils.todayKey()`, `weekKey()`, and `previousDateKey()` stay locale-independent (`Locale.US` ISO `yyyy-MM-dd`) so Room keys never break across script/numeral changes.
-- **RTL Mirroring:** `AndroidManifest.xml` enables `android:supportsRtl="true"`, directional icons use `Icons.AutoMirrored.*`, and `SpeakReadyQaJourneyTest` verifies RTL layout direction under Arabic locale.
+| Resource / Component | Locale | Status | Verification Notes |
+| --- | --- | --- | --- |
+| `res/values/strings.xml` + `AppLocalizations` | English (`en`) | Complete | Nav labels, accessibility descriptions, reminder titles/body, ad disclosures, plurals |
+| `res/values-hi/strings.xml` + `AppLocalizations` | Hindi (`hi`) | Complete | Full UI, home CTA (`"आज का अभ्यास शुरू करें"`), dialogs, reminder channel/body |
+| `res/values-gu/strings.xml` + `AppLocalizations` | Gujarati (`gu`) | Complete | Full UI, dialogs, reminder channel/body |
+| `res/values-ar/strings.xml` | Arabic (`ar`, RTL) | Core XML + CLDR Plurals Only (**Not selectable in `AppLanguage` UI**) | Intentionally excluded from user language picker until full human translation of all 65 lessons / 312 words and live RTL device QA pass (`SpeakReadyQaJourneyTest` verifies RTL XML layout cleanly) |
 
 ---
 
-## 4. Global Expansion Roadmap (`LocalizationUtils.globalRoadmap()`)
+## 3. Locale-Aware Formatting & RTL Readiness
 
-| BCP 47 | Language | RTL | UI Strings | Curriculum Status |
-| --- | --- | --- | --- | --- |
-| `en` | English | No | Complete | Complete (20+ lessons, vocab, grammar, interviews, roleplay, 30-day challenge) |
-| `hi` | Hindi (हिन्दी) | No | Complete (XML + UI) | Bilingual meanings & explanations |
-| `gu` | Gujarati (ગુજરાતી) | No | Complete (XML + UI) | Bilingual meanings & explanations |
-| `ar` | Arabic (العربية) | Yes | RTL XML Core Ready | Pending human curriculum translation |
-| `es`, `fr`, `de`, `pt`, `ja`, `ko` | Tier-2 Global Locales | No | BCP 47 Scaffold | Pending human curriculum translation |
+- **Numbers & Dates:** `LocalizationUtils.formatNumber()`, `formatPercent()`, and `formatShortDate()` adapt cleanly to `en`, `hi`, and `gu` locales.
+- **Database Date Keys:** `DateUtils.todayKey()`, `weekKey()`, and `previousDateKey()` stay strictly `Locale.US` ISO (`yyyy-MM-dd`) so Room keys remain consistent across locales.
+- **Notification Strings:** `ReminderScheduler` / `DailyReminderWorker` resolve reminder channel names and notification copy through `AppLocalizations.forLanguage(...)` rather than hardcoded English strings (`SpeakReadyRobolectricTest` verified).

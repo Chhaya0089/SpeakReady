@@ -1,5 +1,7 @@
 # SpeakReady — Phase 1 Project Audit
 
+> **Superseded on 2026-12-04:** Historical pre-upgrade baseline preserved for reference. See [`/docs/FINAL_PROJECT_AUDIT.md`](FINAL_PROJECT_AUDIT.md) for the canonical verified status (`Room v4`, `Pre-A1..C2` curriculum, `AiHistoryDatabase`, and `SR-001`–`SR-028` status).
+
 **Audit Date:** 2026-12-03  
 **Package / Application ID:** `com.example` (namespace) / `com.aistudio.speakready.kvnxmq` (`applicationId`)  
 **Version:** `1.0.0` (`versionCode = 1`)  

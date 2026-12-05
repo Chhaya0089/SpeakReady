@@ -1,21 +1,27 @@
 package com.example
 
+import com.example.ai.AiCompanionService
 import com.example.data.BossChallengeData
 import com.example.data.GrammarAndChallengeSeedData
 import com.example.data.InterviewSeedData
 import com.example.data.LessonSeedData
 import com.example.data.VocabularySeedPart1
 import com.example.data.VocabularySeedPart2
+import com.example.database.PracticeLogEntity
 import com.example.database.VocabularyEntity
 import com.example.domain.EvaluationEngine
 import com.example.domain.GamificationEngine
 import com.example.domain.LearningIntelligence
+import com.example.models.AppLanguage
+import com.example.models.CefrLevel
 import com.example.models.InterviewCategory
 import com.example.models.LearningObjective
 import com.example.models.LearningTrack
 import com.example.models.PracticeActivityType
 import com.example.models.ProficiencyLevel
 import com.example.models.ProgressSummary
+import com.example.models.RecentAiTurnContext
+import com.example.models.SpeechInputMode
 import com.example.models.VocabCategory
 import com.example.utilities.DateUtils
 import org.junit.Assert.assertEquals
@@ -70,12 +76,13 @@ class SpeakReadyDomainTest {
     }
 
     @Test
-    fun `speaking comparison calculates accurate word overlap and grammar tips`() {
+    fun `speaking comparison calculates ordered LCS coverage, handles multiplicity, contractions, and grammar tips`() {
         val perfect = EvaluationEngine.compareSpokenSentence(
             expected = "Good morning, how is your day going?",
             spoken = "good morning how is your day going"
         )
-        assertEquals(100, perfect.wordOverlapPercent)
+        assertEquals(100, perfect.orderedCoveragePercent)
+        assertTrue(perfect.orderPreserved)
         assertTrue(perfect.missingWords.isEmpty())
 
         val partial = EvaluationEngine.compareSpokenSentence(
@@ -84,8 +91,28 @@ class SpeakReadyDomainTest {
         )
         assertEquals(3, partial.matchedWordsCount)
         assertEquals(6, partial.totalExpectedWords)
-        assertEquals(50, partial.wordOverlapPercent)
+        assertEquals(50, partial.orderedCoveragePercent)
         assertTrue(partial.missingWords.contains("please"))
+
+        val reordered = EvaluationEngine.compareSpokenSentence(
+            expected = "I will send the report tomorrow",
+            spoken = "tomorrow report the send will I"
+        )
+        assertFalse(reordered.orderPreserved)
+        assertTrue(reordered.orderedCoveragePercent < 50)
+
+        val duplicateExpected = EvaluationEngine.compareSpokenSentence(
+            expected = "step by step",
+            spoken = "step"
+        )
+        assertEquals(1, duplicateExpected.matchedWordsCount)
+        assertEquals(33, duplicateExpected.orderedCoveragePercent)
+
+        val curlyApostrophe = EvaluationEngine.compareSpokenSentence(
+            expected = "I’m ready to learn today.",
+            spoken = "I'm ready to learn today"
+        )
+        assertEquals(100, curlyApostrophe.orderedCoveragePercent)
 
         val tipCheck = EvaluationEngine.compareSpokenSentence(
             expected = "I am Priya from Surat",
@@ -96,19 +123,27 @@ class SpeakReadyDomainTest {
     }
 
     @Test
-    fun `interview evaluator scores structured answers higher than brief ones`() {
+    fun `interview evaluator resists word salad padding and rewards real STAR structure`() {
         val weak = EvaluationEngine.evaluateInterviewAnswer(
             question = "Tell me about yourself.",
             answer = "Myself Ramesh bro",
             keyVocabulary = "graduate, experience, skills"
         )
+        val fillerPadding = EvaluationEngine.evaluateInterviewAnswer(
+            question = "Tell me about a time you helped a customer.",
+            answer = "good nice great very happy ok yes thank you good nice great very happy ok yes ok fine nice very",
+            keyVocabulary = "customer, calm, resolved"
+        )
         val strong = EvaluationEngine.evaluateInterviewAnswer(
             question = "Tell me about yourself.",
-            answer = "I am a commerce graduate with strong communication skills and hands-on internship experience in customer operations. I enjoy helping teams stay organized.",
+            answer = "I am a commerce graduate with strong communication skills and hands-on internship experience in customer operations. First, I helped resolve 20 daily inquiries accurately.",
             keyVocabulary = "graduate, experience, skills"
         )
-        assertTrue("Strong answer (${strong.overallScore}) should outscore weak (${weak.overallScore})", strong.overallScore > weak.overallScore)
-        assertTrue(strong.overallScore >= 75)
+        assertTrue("Strong answer (${strong.overallIndicatorPercent}) should outscore weak (${weak.overallIndicatorPercent})", strong.overallIndicatorPercent > weak.overallIndicatorPercent)
+        assertTrue("Strong answer should outscore padded filler (${fillerPadding.overallIndicatorPercent})", strong.overallIndicatorPercent > fillerPadding.overallIndicatorPercent + 15)
+        assertTrue(strong.overallIndicatorPercent >= 78)
+        assertTrue(strong.matchedKeyVocabulary.containsAll(listOf("graduate", "experience", "skills")))
+        assertTrue(strong.evidenceNotes.isNotEmpty())
     }
 
     @Test
@@ -161,7 +196,7 @@ class SpeakReadyDomainTest {
             categoryId = VocabCategory.OFFICE.id
         )
 
-        val step1 = LearningIntelligence.computeNextSm2(word, knewIt = true, nowMillis = now)
+        val step1 = LearningIntelligence.computeNextSpacedReview(word, knewIt = true, nowMillis = now)
         assertEquals(1, step1.repetitionCount)
         assertEquals(1, step1.intervalDays)
         assertTrue(step1.learned)
@@ -171,16 +206,18 @@ class SpeakReadyDomainTest {
             repetitionCount = step1.repetitionCount,
             intervalDays = step1.intervalDays,
             easeFactor = step1.easeFactor,
-            nextReviewAt = step1.nextReviewAt
+            nextReviewAt = step1.nextReviewAt,
+            lastReviewedAt = now
         )
-        val step2 = LearningIntelligence.computeNextSm2(afterStep1, knewIt = true, nowMillis = now)
+        val step2 = LearningIntelligence.computeNextSpacedReview(afterStep1, knewIt = true, nowMillis = now)
         assertEquals(2, step2.repetitionCount)
         assertEquals(6, step2.intervalDays)
 
-        val reset = LearningIntelligence.computeNextSm2(afterStep1, knewIt = false, nowMillis = now)
+        val reset = LearningIntelligence.computeNextSpacedReview(afterStep1, knewIt = false, nowMillis = now)
         assertEquals(0, reset.repetitionCount)
         assertEquals(1, reset.intervalDays)
         assertFalse(reset.learned)
+        assertTrue("Missed card should be scheduled 12h in future", reset.nextReviewAt > now)
     }
 
     @Test
@@ -211,7 +248,7 @@ class SpeakReadyDomainTest {
 
         val unlockable = GamificationEngine.evaluateUnlockableAchievementIds(
             existingAchievements = GamificationEngine.seedAchievements(),
-            progress = ProgressSummary(totalLessonsCompleted = 1, totalVocabularyLearned = 16),
+            progress = ProgressSummary(totalLessonsCompleted = 1, totalVocabularyRecalled = 16),
             grammarLessons = emptyList(),
             challengeDays = emptyList(),
             bossResults = emptyList(),
@@ -262,21 +299,21 @@ class SpeakReadyDomainTest {
     @Test
     fun `evaluation engine handles empty input and punctuation safely`() {
         val emptySpeak = EvaluationEngine.compareSpokenSentence("Hello team", "")
-        assertEquals(0, emptySpeak.wordOverlapPercent)
+        assertEquals(0, emptySpeak.orderedCoveragePercent)
         assertEquals(2, emptySpeak.missingWords.size)
 
         val punctuated = EvaluationEngine.compareSpokenSentence(
             expected = "Excuse me, could you help me?",
             spoken = "EXCUSE ME COULD YOU HELP ME!"
         )
-        assertEquals(100, punctuated.wordOverlapPercent)
+        assertEquals(100, punctuated.orderedCoveragePercent)
 
         val emptyInterview = EvaluationEngine.evaluateInterviewAnswer(
             question = "Why should we hire you?",
             answer = "   ",
             keyVocabulary = "skills, teamwork"
         )
-        assertTrue(emptyInterview.overallScore in 0..40)
+        assertEquals(0, emptyInterview.overallIndicatorPercent)
     }
 
     @Test
@@ -289,5 +326,102 @@ class SpeakReadyDomainTest {
 
         val weekKey = DateUtils.currentWeekKey(now)
         assertTrue(weekKey.matches(Regex("""\d{4}-W\d{2}""")))
+    }
+
+    @Test
+    fun `curriculum spans Pre-A1 to C2 and placement maps starter levels accurately`() {
+        val lessons = LessonSeedData.getAllLessons()
+        val vocab = VocabularySeedPart1.getWords() + VocabularySeedPart2.getWords()
+        assertTrue(lessons.any { it.cefrLevel == CefrLevel.PRE_A1.code })
+        assertTrue(lessons.any { it.cefrLevel == CefrLevel.C1.code })
+        CefrLevel.entries.forEach { cefr ->
+            assertTrue("Missing CEFR vocab ${cefr.code}", vocab.any { it.cefrLevel == cefr.code })
+        }
+
+        assertEquals(ProficiencyLevel.ZERO_START, LearningIntelligence.evaluatePlacementLevel(0))
+        assertEquals(ProficiencyLevel.BEGINNER, LearningIntelligence.evaluatePlacementLevel(2))
+        assertEquals(ProficiencyLevel.INTERMEDIATE, LearningIntelligence.evaluatePlacementLevel(3))
+        assertEquals(ProficiencyLevel.ADVANCED, LearningIntelligence.evaluatePlacementLevel(4))
+
+        val zeroRec = LearningIntelligence.recommendNextActivity(
+            objective = LearningObjective.EVERYDAY,
+            proficiency = ProficiencyLevel.ZERO_START,
+            lessons = lessons,
+            vocab = vocab,
+            grammarLessons = GrammarAndChallengeSeedData.getGrammarLessons(),
+            quizResults = emptyList(),
+            practiceLogs = emptyList(),
+            interviewQuestions = InterviewSeedData.getAllQuestions(),
+            bossResults = emptyList(),
+            todayKey = "2026-12-04"
+        )
+        assertEquals("lesson", zeroRec.targetType)
+    }
+
+    @Test
+    fun `daily speaking quest counts only VOICE_FINAL logs not TYPED logs`() {
+        val today = "2026-12-04"
+        val typedOnly = listOf(
+            PracticeLogEntity(
+                activityType = PracticeActivityType.SPEAKING.name,
+                title = "Typed Check",
+                dateKey = today,
+                durationMinutes = 1,
+                inputMode = SpeechInputMode.TYPED.name
+            )
+        )
+        val questsTyped = GamificationEngine.buildDailyQuests(typedOnly, today)
+        assertEquals(0, questsTyped.first { it.id == "quest_speak_2" }.currentCount)
+
+        val voiceLogs = typedOnly + PracticeLogEntity(
+            activityType = PracticeActivityType.SPEAKING.name,
+            title = "Voice Check",
+            dateKey = today,
+            durationMinutes = 1,
+            inputMode = SpeechInputMode.VOICE_FINAL.name
+        )
+        val questsVoice = GamificationEngine.buildDailyQuests(voiceLogs, today)
+        assertEquals(1, questsVoice.first { it.id == "quest_speak_2" }.currentCount)
+    }
+
+    @Test
+    fun `ai companion rejects malformed JSON or blank required fields and includes bounded history`() {
+        val missingCorrected = """{"correctedSentence":"   ","whyBetter":"x","followUpQuestion":"y"}"""
+        assertTrue(AiCompanionService.parseStructuredFeedback(missingCorrected, "hello").isFailure)
+
+        val missingFollowUp = """{"correctedSentence":"Hello.","whyBetter":"Clear.","followUpQuestion":""}"""
+        assertTrue(AiCompanionService.parseStructuredFeedback(missingFollowUp, "hello").isFailure)
+
+        val malformed = "{not valid json"
+        assertTrue(AiCompanionService.parseStructuredFeedback(malformed, "hello").isFailure)
+
+        val valid = """
+            {
+              "correctedSentence": "Hello, how are you?",
+              "whyBetter": "Natural greeting.",
+              "hindiExplanation": "नमस्ते, आप कैसे हैं?",
+              "gujaratiExplanation": "નમસ્તે, તમે કેમ છો?",
+              "alternatives": ["Hi there, how is your day?"],
+              "followUpQuestion": "What did you work on today?"
+            }
+        """.trimIndent()
+        val parsed = AiCompanionService.parseStructuredFeedback(valid, "hello how are you")
+        assertTrue(parsed.isSuccess)
+        assertEquals("Hello, how are you?", parsed.getOrThrow().correctedSentence)
+
+        val history = (1..5).map { idx ->
+            RecentAiTurnContext("turn $idx", "fixed $idx", "why $idx", "q $idx")
+        }
+        val prompt = AiCompanionService.buildPromptText(
+            cleanedInput = "latest turn",
+            persona = com.example.models.AiPersona.FRIENDLY,
+            scenario = com.example.models.AiScenario.EVERYDAY,
+            proficiency = ProficiencyLevel.BEGINNER,
+            nativeLanguage = AppLanguage.ENGLISH,
+            recentHistory = history
+        )
+        assertFalse(prompt.contains("turn 1"))
+        assertTrue(prompt.contains("turn 3"))
+        assertTrue(prompt.contains("turn 5"))
     }
 }

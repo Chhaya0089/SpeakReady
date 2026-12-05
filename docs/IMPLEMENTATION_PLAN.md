@@ -1,5 +1,7 @@
 # SpeakReady — Implementation Plan (Phases 2–23)
 
+> **Superseded on 2026-12-04:** Historical implementation plan completed and followed by the `SR-001`–`SR-028` upgrade. See [`/docs/IMPLEMENTATION_CHANGELOG.md`](IMPLEMENTATION_CHANGELOG.md) and [`/docs/FINAL_PROJECT_AUDIT.md`](FINAL_PROJECT_AUDIT.md) for what actually shipped.
+
 ## Phase 3: Original Brand Identity & Assets
 1. **SVG Sources (`/docs/brand_assets/`):** Create clean vector SVGs for Primary Horizontal Logo, Square Brand Mark, Adaptive Foreground, Adaptive Background, Monochrome Icon, Light/Dark/Transparent Logos, Splash Mark, Social Mark, and App Store Feature Graphic using `#191B3A`, `#7568F5`, `#55D6B0`, `#FFFFFF`, `#F6F6FB`.
 2. **Android VectorDrawables & Launcher Icons:**

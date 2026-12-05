@@ -14,6 +14,7 @@ import com.example.models.AvatarStyle
 import com.example.models.DailyQuest
 import com.example.models.PracticeActivityType
 import com.example.models.ProgressSummary
+import com.example.models.SpeechInputMode
 import com.example.models.WeeklyChallenge
 import com.example.models.XpLevelInfo
 
@@ -43,14 +44,14 @@ object GamificationEngine {
     private data class LevelTier(val minXp: Int, val title: String)
 
     private val levelTiers = listOf(
-        LevelTier(0, "Beginner Explorer"),
+        LevelTier(0, "Starter Explorer"),
         LevelTier(100, "Daily Learner"),
         LevelTier(250, "Sentence Builder"),
         LevelTier(450, "Active Speaker"),
-        LevelTier(750, "Workplace Ready"),
+        LevelTier(750, "Workplace Communicator"),
         LevelTier(1150, "Interview Challenger"),
         LevelTier(1650, "Confident Speaker"),
-        LevelTier(2300, "Fluent Communicator")
+        LevelTier(2300, "Global Communicator")
     )
 
     fun computeLevelInfo(totalXp: Int): XpLevelInfo {
@@ -85,13 +86,13 @@ object GamificationEngine {
         AchievementEntity("first_lesson", "First Step", "Complete your first micro-lesson", "Lessons", 25),
         AchievementEntity("streak_3", "3-Day Momentum", "Build a 3-day learning streak", "Consistency", 35),
         AchievementEntity("streak_7", "Weekly Champion", "Reach a 7-day learning streak", "Consistency", 60),
-        AchievementEntity("vocab_15", "Word Collector", "Learn 15 vocabulary words", "Vocabulary", 30),
-        AchievementEntity("vocab_50", "Lexicon Builder", "Learn 50 vocabulary words", "Vocabulary", 70),
+        AchievementEntity("vocab_15", "Word Collector", "Mark 15 vocabulary words as known", "Vocabulary", 30),
+        AchievementEntity("vocab_50", "Lexicon Builder", "Mark 50 vocabulary words as known", "Vocabulary", 70),
         AchievementEntity("speaking_5", "Voice Rising", "Complete 5 speaking exercises", "Speaking", 40),
-        AchievementEntity("interview_3", "Interview Ready", "Complete 3 interview simulations", "Career", 45),
+        AchievementEntity("interview_3", "Interview Explorer", "Complete 3 interview practice sessions", "Career", 45),
         AchievementEntity("grammar_3", "Grammar Explorer", "Complete 3 grammar modules", "Grammar", 35),
         AchievementEntity("challenge_5", "Challenge Starter", "Complete 5 days of 30-Day Plan", "Challenge", 40),
-        AchievementEntity("boss_first", "Boss Conqueror", "Pass your first Boss Challenge", "Mastery", 75),
+        AchievementEntity("boss_first", "Checkpoint Conqueror", "Pass your first Track Checkpoint", "Milestones", 75),
         AchievementEntity("ai_starter", "AI Conversationalist", "Practise a turn with AI Companion", "Speaking", 30),
         AchievementEntity("xp_500", "Halfway Hero", "Earn 500 total practice XP", "Growth", 50)
     )
@@ -127,15 +128,19 @@ object GamificationEngine {
         return candidates.filter { it !in unlockedAlready }
     }
 
+    /**
+     * "Speak 2 Sentences Aloud" requires finalised voice-recognised utterances
+     * (`PracticeActivityType.SPEAKING` with `inputMode == SpeechInputMode.VOICE_FINAL`).
+     * Typed AI chats, partial STT transcripts, and typed speaking drills never inflate aloud progress.
+     */
     fun buildDailyQuests(
         todayLogs: List<PracticeLogEntity>,
         todayKey: String
     ): List<DailyQuest> {
         val logsToday = todayLogs.filter { it.dateKey == todayKey }
-        val speakCount = logsToday.count {
-            it.activityType == PracticeActivityType.SPEAKING.name ||
-                it.activityType == PracticeActivityType.ROLEPLAY.name ||
-                it.activityType == PracticeActivityType.AI_COMPANION.name
+        val spokenAloudCount = logsToday.count {
+            it.activityType == PracticeActivityType.SPEAKING.name &&
+                it.inputMode == SpeechInputMode.VOICE_FINAL.name
         }
         val vocabCount = logsToday.count { it.activityType == PracticeActivityType.VOCAB_REVISION.name }
         val lessonOrGrammarCount = logsToday.count {
@@ -151,8 +156,8 @@ object GamificationEngine {
             DailyQuest(
                 id = "quest_speak_2",
                 title = "Speak 2 Sentences Aloud",
-                subtitle = "Speaking Arena, Roleplay, or AI Chat",
-                currentCount = speakCount.coerceAtMost(2),
+                subtitle = "Finalised voice turns in Speaking Practice (typing excluded)",
+                currentCount = spokenAloudCount.coerceAtMost(2),
                 targetCount = 2,
                 xpReward = XP_QUEST_BONUS,
                 actionRouteKey = "speak"
@@ -160,7 +165,7 @@ object GamificationEngine {
             DailyQuest(
                 id = "quest_vocab_3",
                 title = "Review 3 Vocabulary Words",
-                subtitle = "Smart spaced repetition cards",
+                subtitle = "Smart spaced-review cards",
                 currentCount = vocabCount.coerceAtMost(3),
                 targetCount = 3,
                 xpReward = XP_QUEST_BONUS,
@@ -177,7 +182,7 @@ object GamificationEngine {
             ),
             DailyQuest(
                 id = "quest_career_1",
-                title = "1 Career Answer or Boss Round",
+                title = "1 Career Answer or Checkpoint",
                 subtitle = "Build workplace & interview confidence",
                 currentCount = interviewOrBossCount.coerceAtMost(1),
                 targetCount = 1,
@@ -209,14 +214,14 @@ object GamificationEngine {
             WeeklyChallenge(
                 id = "wk_active_days",
                 title = "5 Active Days This Week",
-                subtitle = "10 minutes a day builds steady fluency",
+                subtitle = "10 minutes a day builds steady habits",
                 currentCount = activeDaysThisWeek.coerceAtMost(5),
                 targetCount = 5,
                 xpReward = 50
             ),
             WeeklyChallenge(
                 id = "wk_speaking_7",
-                title = "7 Spoken Practice Sessions",
+                title = "7 Communication Sessions",
                 subtitle = "Speaking Arena, Interview, or Roleplay",
                 currentCount = weekSpeaking.coerceAtMost(7),
                 targetCount = 7,
@@ -232,8 +237,8 @@ object GamificationEngine {
             ),
             WeeklyChallenge(
                 id = "wk_boss_1",
-                title = "Pass 1 Boss Checkpoint",
-                subtitle = "Verify mastery on a track Boss Challenge",
+                title = "Pass 1 Track Checkpoint",
+                subtitle = "Check recall in a mixed Boss Checkpoint",
                 currentCount = passedBosses.coerceAtMost(1),
                 targetCount = 1,
                 xpReward = 60

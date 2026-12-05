@@ -183,8 +183,8 @@ class SpeakReadyQaJourneyTest {
                     onStartListening = {},
                     onStopListening = {},
                     onSaveSentence = { _, _, _, _ -> },
-                    onRecordQuizResult = { _, _, _ -> },
-                    onMarkCompleted = { completed = true }
+                    onRecordQuizResult = { _, _, _, _ -> },
+                    onMarkCompleted = { _, _ -> completed = true }
                 )
             }
         }
@@ -245,8 +245,8 @@ class SpeakReadyQaJourneyTest {
                     ),
                     onBack = {},
                     onSpeakText = {},
-                    onCompleteLesson = {},
-                    onRecordQuizResult = { _, _, _ -> quizRecorded = true }
+                    onCompleteLesson = { _, _ -> },
+                    onRecordQuizResult = { _, _, _, _ -> quizRecorded = true }
                 )
             }
         }
@@ -273,7 +273,7 @@ class SpeakReadyQaJourneyTest {
                     state = MainDashboardState(challengeDays = days, isSettingsLoaded = true),
                     onBack = {},
                     onSpeakText = {},
-                    onCompleteDay = { completedDay = true }
+                    onCompleteDay = { _, _ -> completedDay = true }
                 )
             }
         }
@@ -332,7 +332,9 @@ class SpeakReadyQaJourneyTest {
                     onSpeakText = {},
                     onStartListening = {},
                     onStopListening = {},
-                    onSetAiConsent = {},
+                    onSetAiConsent = { _, _ -> },
+                    onClearAiHistory = {},
+                    onCancelAiRequest = {},
                     onSendTurn = { _, _, _ -> }
                 )
             }
@@ -369,7 +371,8 @@ class SpeakReadyQaJourneyTest {
                     onSetSpeechSpeed = {},
                     onSetSoundEffects = {},
                     onUpdateReminder = { _, _, _, _ -> },
-                    onSetAiConsent = {},
+                    onSetAiConsent = { _, _ -> },
+                    onClearAiHistory = {},
                     onClearLearningData = { cleared = true },
                     onOpenInfo = {}
                 )

@@ -23,8 +23,14 @@ interface LessonDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLessons(lessons: List<LessonEntity>)
 
+    @Query("UPDATE lessons SET cefrLevel = :cefrLevel, skillFocus = :skillFocus WHERE id = :lessonId")
+    suspend fun updateCurriculumMetadata(lessonId: String, cefrLevel: String, skillFocus: String)
+
     @Query("UPDATE lessons SET isCompleted = 1, completedAt = :timestamp WHERE id = :lessonId")
     suspend fun markLessonCompleted(lessonId: String, timestamp: Long = System.currentTimeMillis())
+
+    @Query("UPDATE lessons SET isCompleted = 1, completedAt = :timestamp WHERE id = :lessonId AND isCompleted = 0")
+    suspend fun markLessonCompletedIfPending(lessonId: String, timestamp: Long = System.currentTimeMillis()): Int
 
     @Query("UPDATE lessons SET isCompleted = 0, completedAt = NULL")
     suspend fun resetAllProgress()
@@ -38,7 +44,22 @@ interface VocabularyDao {
     @Query("SELECT * FROM vocabulary WHERE isFavorite = 1 ORDER BY word ASC")
     fun observeFavorites(): Flow<List<VocabularyEntity>>
 
-    @Query("SELECT * FROM vocabulary ORDER BY (CASE WHEN nextReviewAt <= :nowMillis AND lastReviewedAt IS NOT NULL THEN 0 ELSE 1 END), difficultyScore DESC, isLearned ASC LIMIT :limit")
+    @Query(
+        """
+        SELECT * FROM vocabulary
+        ORDER BY
+          CASE
+            WHEN lastReviewedAt IS NOT NULL AND nextReviewAt <= :nowMillis THEN 0
+            WHEN lastReviewedAt IS NULL THEN 1
+            ELSE 2
+          END ASC,
+          difficultyScore DESC,
+          isLearned ASC,
+          nextReviewAt ASC,
+          word ASC
+        LIMIT :limit
+        """
+    )
     fun observeRevisionQueue(limit: Int = 30, nowMillis: Long = System.currentTimeMillis()): Flow<List<VocabularyEntity>>
 
     @Query("SELECT * FROM vocabulary WHERE id = :wordId")
@@ -49,6 +70,9 @@ interface VocabularyDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVocabulary(words: List<VocabularyEntity>)
+
+    @Query("UPDATE vocabulary SET cefrLevel = :cefrLevel, skillFocus = :skillFocus WHERE id = :wordId")
+    suspend fun updateCurriculumMetadata(wordId: String, cefrLevel: String, skillFocus: String)
 
     @Query("UPDATE vocabulary SET isFavorite = :favorite WHERE id = :wordId")
     suspend fun setFavorite(wordId: String, favorite: Boolean)
@@ -122,6 +146,9 @@ interface GrammarDao {
     @Query("UPDATE grammar_lessons SET isCompleted = 1 WHERE id = :id")
     suspend fun markGrammarCompleted(id: String)
 
+    @Query("UPDATE grammar_lessons SET isCompleted = 1 WHERE id = :id AND isCompleted = 0")
+    suspend fun markGrammarCompletedIfPending(id: String): Int
+
     @Query("UPDATE grammar_lessons SET isCompleted = 0")
     suspend fun resetAllProgress()
 }
@@ -140,6 +167,9 @@ interface ChallengeDao {
     @Query("UPDATE challenge_days SET isCompleted = 1, completedAt = :timestamp WHERE dayNumber = :dayNumber")
     suspend fun completeDay(dayNumber: Int, timestamp: Long = System.currentTimeMillis())
 
+    @Query("UPDATE challenge_days SET isCompleted = 1, completedAt = :timestamp WHERE dayNumber = :dayNumber AND isCompleted = 0")
+    suspend fun completeDayIfPending(dayNumber: Int, timestamp: Long = System.currentTimeMillis()): Int
+
     @Query("UPDATE challenge_days SET isCompleted = 0, completedAt = NULL")
     suspend fun resetAllProgress()
 }
@@ -155,8 +185,14 @@ interface ActivityDao {
     @Insert
     suspend fun insertPracticeLog(log: PracticeLogEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertPracticeLogIfNew(log: PracticeLogEntity): Long
+
     @Insert
     suspend fun insertQuizResult(result: QuizResultEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertQuizResultIfNew(result: QuizResultEntity): Long
 
     @Query("DELETE FROM practice_logs")
     suspend fun clearPracticeLogs()
@@ -209,8 +245,14 @@ interface AiConversationDao {
     @Query("SELECT * FROM ai_conversation_turns ORDER BY createdAt DESC LIMIT 50")
     fun observeRecentTurns(): Flow<List<AiConversationTurnEntity>>
 
+    @Query("SELECT * FROM ai_conversation_turns ORDER BY createdAt ASC")
+    suspend fun getAllTurnsOnce(): List<AiConversationTurnEntity>
+
     @Insert
     suspend fun insertTurn(turn: AiConversationTurnEntity)
+
+    @Insert
+    suspend fun insertTurns(turns: List<AiConversationTurnEntity>)
 
     @Query("DELETE FROM ai_conversation_turns")
     suspend fun clearTurns()

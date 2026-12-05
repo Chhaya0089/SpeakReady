@@ -29,7 +29,10 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "speakready_settings")
 
-class SettingsStore(private val context: Context) {
+class SettingsStore(
+    private val context: Context,
+    private val nowMillisProvider: () -> Long = { System.currentTimeMillis() }
+) {
 
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
@@ -58,10 +61,11 @@ class SettingsStore(private val context: Context) {
         val AI_QUOTA_DATE = stringPreferencesKey("ai_quota_date")
         val ENGLISH_VARIANT = stringPreferencesKey("english_variant")
         val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
+        val PLACEMENT_COMPLETED = booleanPreferencesKey("placement_completed")
     }
 
     val settingsFlow: Flow<UserSettingsState> = context.dataStore.data.map { prefs ->
-        val today = DateUtils.todayKey()
+        val today = DateUtils.todayKey(nowMillisProvider())
         val storedQuotaDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
         val dailyQuotaUsed = if (storedQuotaDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0
 
@@ -111,7 +115,8 @@ class SettingsStore(private val context: Context) {
             englishVariant = prefs[Keys.ENGLISH_VARIANT]?.let { n ->
                 EnglishVariant.entries.firstOrNull { it.name == n }
             } ?: EnglishVariant.INDIA,
-            useDynamicColor = prefs[Keys.USE_DYNAMIC_COLOR] ?: false
+            useDynamicColor = prefs[Keys.USE_DYNAMIC_COLOR] ?: false,
+            placementCompleted = prefs[Keys.PLACEMENT_COMPLETED] ?: false
         )
     }
 
@@ -142,6 +147,13 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setProficiency(level: ProficiencyLevel) {
         context.dataStore.edit { it[Keys.PROFICIENCY] = level.name }
+    }
+
+    suspend fun setPlacementCompleted(level: ProficiencyLevel) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PROFICIENCY] = level.name
+            prefs[Keys.PLACEMENT_COMPLETED] = true
+        }
     }
 
     suspend fun setDailyGoal(minutes: Int) {
@@ -214,7 +226,7 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun incrementAiDailyQuota() {
-        val today = DateUtils.todayKey()
+        val today = DateUtils.todayKey(nowMillisProvider())
         context.dataStore.edit { prefs ->
             val currentDate = prefs[Keys.AI_QUOTA_DATE] ?: ""
             val currentCount = if (currentDate == today) prefs[Keys.AI_QUOTA_USED] ?: 0 else 0

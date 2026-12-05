@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import com.example.database.AiHistoryDatabase
 import com.example.database.PracticeLogEntity
 import com.example.database.SpeakReadyDatabase
 import com.example.models.PracticeActivityType
@@ -72,7 +73,11 @@ class SpeakReadyDatabaseMigrationTest {
         v1Helper.close()
 
         val migratedDb = Room.databaseBuilder(context, SpeakReadyDatabase::class.java, dbName)
-            .addMigrations(SpeakReadyDatabase.MIGRATION_1_2, SpeakReadyDatabase.MIGRATION_2_3)
+            .addMigrations(
+                SpeakReadyDatabase.MIGRATION_1_2,
+                SpeakReadyDatabase.MIGRATION_2_3,
+                SpeakReadyDatabase.MIGRATION_3_4
+            )
             .allowMainThreadQueries()
             .build()
 
@@ -110,11 +115,10 @@ class SpeakReadyDatabaseMigrationTest {
 
         migratedDb.close()
         context.deleteDatabase(dbName)
-        Unit
     }
 
     @Test
-    fun `transaction rolls back atomically on failure and repository resets all user progress`() = runBlocking {
+    fun `transaction rolls back atomically on failure and repository resets all user progress`(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, SpeakReadyDatabase::class.java)
             .allowMainThreadQueries()
@@ -157,6 +161,107 @@ class SpeakReadyDatabaseMigrationTest {
         assertFalse(repo.observeLessons().first().any { it.isCompleted })
 
         db.close()
+    }
+
+    @Test
+    fun `migration 3 to 4 adds curriculum columns and idempotent replay keys`(): Unit = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbName = "migration_3_to_4_test.db"
+        context.deleteDatabase(dbName)
+
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL("CREATE TABLE IF NOT EXISTS lessons (id TEXT NOT NULL PRIMARY KEY, trackId TEXT NOT NULL, orderInTrack INTEGER NOT NULL, title TEXT NOT NULL, objective TEXT NOT NULL, englishSentence TEXT NOT NULL, hindiTranslation TEXT NOT NULL, gujaratiTranslation TEXT NOT NULL, explanation TEXT NOT NULL, conversationSpeakerA TEXT NOT NULL, conversationSpeakerB TEXT NOT NULL, practicePrompt TEXT NOT NULL, quizQuestion TEXT NOT NULL, quizOptionA TEXT NOT NULL, quizOptionB TEXT NOT NULL, quizOptionC TEXT NOT NULL, quizOptionD TEXT NOT NULL, quizCorrectIndex INTEGER NOT NULL, quizExplanation TEXT NOT NULL, estimatedMinutes INTEGER NOT NULL, isCompleted INTEGER NOT NULL, completedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS vocabulary (id TEXT NOT NULL PRIMARY KEY, word TEXT NOT NULL, phonetic TEXT NOT NULL, partOfSpeech TEXT NOT NULL, meaning TEXT NOT NULL, hindiTranslation TEXT NOT NULL, gujaratiTranslation TEXT NOT NULL, exampleSentence TEXT NOT NULL, synonyms TEXT NOT NULL, relatedWords TEXT NOT NULL, categoryId TEXT NOT NULL, isFavorite INTEGER NOT NULL, isLearned INTEGER NOT NULL, difficultyScore INTEGER NOT NULL, lastReviewedAt INTEGER, nextReviewAt INTEGER NOT NULL, repetitionCount INTEGER NOT NULL, intervalDays INTEGER NOT NULL, easeFactor REAL NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS saved_sentences (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, englishText TEXT NOT NULL, hindiNote TEXT NOT NULL, gujaratiNote TEXT NOT NULL, sourceLabel TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS interview_questions (id TEXT NOT NULL PRIMARY KEY, categoryId TEXT NOT NULL, question TEXT NOT NULL, hindiExplanation TEXT NOT NULL, gujaratiExplanation TEXT NOT NULL, exampleAnswer TEXT NOT NULL, keyVocabulary TEXT NOT NULL, improvementTips TEXT NOT NULL, practiceCount INTEGER NOT NULL, bestScore INTEGER NOT NULL, lastPracticedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS grammar_lessons (id TEXT NOT NULL PRIMARY KEY, topicTitle TEXT NOT NULL, summaryEnglish TEXT NOT NULL, summaryHindi TEXT NOT NULL, summaryGujarati TEXT NOT NULL, keyRule TEXT NOT NULL, correctExample TEXT NOT NULL, commonMistake TEXT NOT NULL, isCompleted INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS grammar_quizzes (id TEXT NOT NULL PRIMARY KEY, grammarLessonId TEXT NOT NULL, format TEXT NOT NULL, prompt TEXT NOT NULL, optionA TEXT NOT NULL, optionB TEXT NOT NULL, optionC TEXT NOT NULL, optionD TEXT NOT NULL, correctAnswer TEXT NOT NULL, explanation TEXT NOT NULL, FOREIGN KEY(grammarLessonId) REFERENCES grammar_lessons(id) ON DELETE CASCADE)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS challenge_days (dayNumber INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, lessonTopic TEXT NOT NULL, lessonSentence TEXT NOT NULL, vocabWord TEXT NOT NULL, vocabMeaning TEXT NOT NULL, speakingPrompt TEXT NOT NULL, grammarTip TEXT NOT NULL, quizQuestion TEXT NOT NULL, quizOptionA TEXT NOT NULL, quizOptionB TEXT NOT NULL, quizOptionC TEXT NOT NULL, quizCorrectIndex INTEGER NOT NULL, quizExplanation TEXT NOT NULL, rewardBadge TEXT NOT NULL, isCompleted INTEGER NOT NULL, completedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS practice_logs (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, activityType TEXT NOT NULL, title TEXT NOT NULL, dateKey TEXT NOT NULL, durationMinutes INTEGER NOT NULL, scorePercent INTEGER, feedbackSummary TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS quiz_results (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quizTitle TEXT NOT NULL, totalQuestions INTEGER NOT NULL, correctCount INTEGER NOT NULL, scorePercent INTEGER NOT NULL, dateKey TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS xp_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sourceKey TEXT NOT NULL, activityType TEXT NOT NULL, xpAmount INTEGER NOT NULL, dateKey TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS achievements (id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, badgeCategory TEXT NOT NULL, xpReward INTEGER NOT NULL, isUnlocked INTEGER NOT NULL, unlockedAt INTEGER)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS boss_results (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, bossId TEXT NOT NULL, title TEXT NOT NULL, scorePercent INTEGER NOT NULL, passed INTEGER NOT NULL, feedback TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE TABLE IF NOT EXISTS ai_conversation_turns (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, persona TEXT NOT NULL, scenario TEXT NOT NULL, userText TEXT NOT NULL, correctedSentence TEXT NOT NULL, whyBetter TEXT NOT NULL, hindiExplanation TEXT NOT NULL, gujaratiExplanation TEXT NOT NULL, alternatives TEXT NOT NULL, followUpQuestion TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_lessons_trackId ON lessons(trackId)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_vocabulary_categoryId ON vocabulary(categoryId)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_practice_logs_dateKey ON practice_logs(dateKey)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_quiz_results_dateKey ON quiz_results(dateKey)")
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_xp_events_sourceKey ON xp_events(sourceKey)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_grammar_quizzes_grammarLessonId ON grammar_quizzes(grammarLessonId)")
+
+                    db.execSQL("INSERT INTO lessons VALUES ('b1', 'basics', 1, 'Polite Greetings', 'Greet', 'Hello', 'नमस्ते', 'નમસ્તે', 'Exp', 'A', 'B', 'Hello', 'Q?', 'A', 'B', 'C', 'D', 0, 'Exp', 4, 1, 1700000000000)")
+                    db.execSQL("INSERT INTO vocabulary VALUES ('v_01', 'Clarity', '/kl/', 'Noun', 'Clearness', 'स्पष्टता', 'સ્પષ્ટતા', 'Clarity helps.', 'clear', 'focus', 'everyday', 1, 1, 0, 1700000000000, 1700086400000, 2, 6, 2.58)")
+                    db.execSQL("INSERT INTO ai_conversation_turns (persona, scenario, userText, correctedSentence, whyBetter, hindiExplanation, gujaratiExplanation, alternatives, followUpQuestion, createdAt) VALUES ('friendly', 'everyday', 'hi', 'Hello!', 'Warm', 'h', 'g', 'Hi there!', 'How are you?', 1700000000000)")
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+
+        FrameworkSQLiteOpenHelperFactory().create(config).apply {
+            writableDatabase.close()
+            close()
+        }
+
+        val migratedDb = Room.databaseBuilder(context, SpeakReadyDatabase::class.java, dbName)
+            .addMigrations(
+                SpeakReadyDatabase.MIGRATION_1_2,
+                SpeakReadyDatabase.MIGRATION_2_3,
+                SpeakReadyDatabase.MIGRATION_3_4
+            )
+            .allowMainThreadQueries()
+            .build()
+        val aiDb = Room.inMemoryDatabaseBuilder(context, AiHistoryDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+
+        val repo = OfflineSpeakReadyRepository(migratedDb, aiHistoryDb = aiDb)
+        repo.ensureSeeded()
+
+        val allLessons = repo.observeLessons().first()
+        assertTrue("Additive seed adds missing Pre-A1..C2 lessons", allLessons.size >= 65)
+        val existingLesson = allLessons.first { it.id == "b1" }
+        assertTrue("Existing completion preserved", existingLesson.isCompleted)
+
+        val existingWord = repo.observeVocabulary().first().first { it.id == "v_01" }
+        assertTrue("Existing favourite preserved", existingWord.isFavorite)
+        assertEquals(2, existingWord.repetitionCount)
+
+        // Legacy AI turn migrated to isolated AiHistoryDatabase and wiped from main DB
+        assertEquals(1, aiDb.aiConversationDao().getAllTurnsOnce().size)
+        assertTrue(migratedDb.aiConversationDao().getAllTurnsOnce().isEmpty())
+
+        // Replay logging & double-tap idempotency
+        val firstReplayXp = repo.completeLesson("b1", "Polite Greetings", 4, replayAttemptKey = "r1")
+        assertEquals(0, firstReplayXp)
+        assertEquals(1, repo.observePracticeLogs().first().count { it.attemptKey == "replay:lesson:b1:r1" })
+        repo.completeLesson("b1", "Polite Greetings", 4, replayAttemptKey = "r1")
+        assertEquals(1, repo.observePracticeLogs().first().count { it.attemptKey == "replay:lesson:b1:r1" })
+
+        // Quiz validation & deduplication
+        repo.recordQuizResult("Daily Quiz", 5, 4, attemptKey = "q_attempt_1")
+        repo.recordQuizResult("Daily Quiz", 5, 4, attemptKey = "q_attempt_1")
+        assertEquals(1, repo.observeQuizResults().first().size)
+
+        var invalidRejected = false
+        try {
+            repo.recordQuizResult("Bad Quiz", 0, 0)
+        } catch (_: IllegalArgumentException) {
+            invalidRejected = true
+        }
+        assertTrue(invalidRejected)
+
+        // Independent AI history wipe
+        repo.clearAiHistory()
+        assertTrue(aiDb.aiConversationDao().getAllTurnsOnce().isEmpty())
+
+        aiDb.close()
+        migratedDb.close()
+        context.deleteDatabase(dbName)
     }
 
     private fun hasIndex(db: SupportSQLiteDatabase, table: String, indexName: String): Boolean {

@@ -192,7 +192,7 @@ fun ProfileScreen(
                 ProfileStatBox("${state.xpLevel.totalXp}", "Total XP", Modifier.weight(1f))
                 ProfileStatBox("${state.progress.currentStreakDays}d", "Streak", Modifier.weight(1f))
                 ProfileStatBox("${state.progress.totalLessonsCompleted}/${state.lessons.size}", "Lessons", Modifier.weight(1f))
-                ProfileStatBox("${state.progress.totalVocabularyLearned}", "Words", Modifier.weight(1f))
+                ProfileStatBox("${state.progress.totalVocabularyRecalled}", "Recalled", Modifier.weight(1f))
             }
         }
 
@@ -449,7 +449,8 @@ fun SettingsScreen(
     onSetSpeechSpeed: (Float) -> Unit,
     onSetSoundEffects: (Boolean) -> Unit,
     onUpdateReminder: (Boolean, Int, Int, ReminderFrequency) -> Unit,
-    onSetAiConsent: (Boolean) -> Unit,
+    onSetAiConsent: (Boolean, Boolean) -> Unit,
+    onClearAiHistory: () -> Unit = {},
     onClearLearningData: () -> Unit,
     onOpenInfo: (String) -> Unit
 ) {
@@ -460,6 +461,8 @@ fun SettingsScreen(
     val s = state.settings
     var nameDraft by remember(s.userName) { mutableStateOf(s.userName) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showDeleteAiDialog by remember { mutableStateOf(false) }
+    var showRevokeAiConsentDialog by remember { mutableStateOf(false) }
     val adConfigError by AdManager.configurationError.collectAsStateWithLifecycle()
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -479,6 +482,38 @@ fun SettingsScreen(
                 showResetDialog = false
             },
             onDismiss = { showResetDialog = false }
+        )
+    }
+
+    if (showDeleteAiDialog) {
+        SpeakReadyConfirmationDialog(
+            title = "Delete AI conversation history?",
+            body = "Permanently deletes all ${state.aiTurns.size} saved AI coaching turns stored locally on this device.",
+            confirmLabel = "Delete AI History",
+            destructive = true,
+            onConfirm = {
+                onClearAiHistory()
+                showDeleteAiDialog = false
+            },
+            onDismiss = { showDeleteAiDialog = false }
+        )
+    }
+
+    if (showRevokeAiConsentDialog) {
+        SpeakReadyConfirmationDialog(
+            title = "Turn off AI Coach?",
+            body = "AI requests will stop immediately. Would you also like to delete your ${state.aiTurns.size} saved AI conversation turns?",
+            confirmLabel = "Delete History & Turn Off",
+            dismissLabel = "Keep History & Turn Off",
+            destructive = true,
+            onConfirm = {
+                onSetAiConsent(false, true)
+                showRevokeAiConsentDialog = false
+            },
+            onDismiss = {
+                onSetAiConsent(false, false)
+                showRevokeAiConsentDialog = false
+            }
         )
     }
 
@@ -720,7 +755,7 @@ fun SettingsScreen(
                         )
                     }
 
-                    Text("Preferred Time", style = MaterialTheme.typography.labelMedium)
+                    Text("Preferred Window (OS WorkManager scheduling)", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(8 to "8:00 AM", 13 to "1:00 PM", 20 to "8:00 PM").forEach { (hr, lbl) ->
                             FilterChip(
@@ -756,12 +791,30 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Consent for Optional Text AI Feedback", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = "Sends text transcripts to Gemini via Firebase AI Logic + App Check only when you tap Send (${s.aiCoachDailyQuotaUsed}/${AiCompanionService.MAX_DAILY_TURNS} turns used today).",
+                                text = "Sends your prompt + up to 3 recent scenario turns via Firebase AI Logic + App Check only when you tap Send (${s.aiCoachDailyQuotaUsed}/${AiCompanionService.MAX_DAILY_TURNS} turns used today).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(checked = s.aiCoachConsentGranted, onCheckedChange = onSetAiConsent)
+                        Switch(
+                            checked = s.aiCoachConsentGranted,
+                            onCheckedChange = { checked ->
+                                if (!checked && state.aiTurns.isNotEmpty()) {
+                                    showRevokeAiConsentDialog = true
+                                } else {
+                                    onSetAiConsent(checked, false)
+                                }
+                            }
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { showDeleteAiDialog = true },
+                        enabled = state.aiTurns.isNotEmpty(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_delete_ai_history_button")
+                    ) {
+                        Text("Delete AI Conversation History (${state.aiTurns.size})")
                     }
                     OutlinedButton(
                         onClick = {
@@ -808,31 +861,31 @@ fun InfoPageScreen(
         "privacy" -> "Privacy Policy" to """
 SpeakReady – English Speaking & Interview Practice
 
-1. Local-First Storage & Data Minimization
-Your lessons, SM-2 vocabulary mastery, XP, achievements, boss results, saved sentences, quiz scores, streaks, and preferences are stored locally on your device using Android Room (SQLite) and Jetpack DataStore. No user account or cloud login is required, and SpeakReady excludes personal history from cloud auto-backup in release builds.
+1. Local-First Storage & Auto-Backup Isolation
+Your lessons, SM-2-inspired vocabulary progress, XP, achievements, boss results, saved sentences, quiz scores, streaks, and preferences are stored locally on your device using Android Room (SQLite) and Jetpack DataStore. Personal AI coaching turns reside in a separate local store (speakready_ai_history_db) excluded from Android cloud auto-backup and device-to-device transfer rules. No user account or login is required.
 
 2. Microphone & Speech Processing
 Microphone access (RECORD_AUDIO) is requested just-in-time only when you tap the microphone button in Speaking Studio, Lesson Practice, Interview Simulator, Roleplay, Boss Checkpoints, or AI Companion. Audio streams go directly to your device's Android SpeechRecognizer service; SpeakReady never stores or uploads raw audio recordings, and manual typing is always available.
 
 3. Optional Firebase AI Logic Coach (Explicit Opt-In)
-If you explicitly enable AI Coach consent in AI Companion or Settings, only your current text prompt and selected learning scenario are sent over TLS to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. Offline lessons, interviews, vocabulary, and drills remain unlimited without AI.
+If you explicitly enable AI Coach consent in AI Companion or Settings, only your current text prompt, up to 3 recent coaching turns for context, and selected scenario are sent over TLS to Gemini via Firebase AI Logic (protected by Firebase App Check), capped at ${AiCompanionService.MAX_DAILY_TURNS} turns per day. You can delete saved AI history independently anytime, and offline lessons, interviews, vocabulary, and drills remain unlimited without AI.
 
 4. Advertising & Consent (Google Mobile Ads + UMP)
 This ad-supported app uses the Google Mobile Ads Next-Gen SDK with Google User Messaging Platform (UMP) consent. Banners are hidden in Focus Mode and Minimal Mode, and ads are never displayed during onboarding, active voice capture, Boss Challenges, or AI Companion sessions.
 
 5. Regional Privacy Rights (India DPDP Act 2023 • EU/UK GDPR • US State Privacy)
 • India Digital Personal Data Protection (DPDP) Act 2023: You have the right to clear notice, explicit consent (separate toggles for AI Coaching and Ad Consent), access, erasure, and grievance redressal.
-• EU/UK GDPR & US State Laws (CCPA/CPRA): You can review, modify, or withdraw ad personalization consent anytime via Settings -> Manage Ad Consent Preferences, and permanently erase all local learning records via Settings -> Clear Local Learning Data.
+• EU/UK GDPR & US State Laws (CCPA/CPRA): You can review, modify, or withdraw ad personalization consent anytime via Settings -> Manage Ad Consent Preferences, erase AI turns separately, or erase all local learning records via Settings -> Clear Local Learning Data.
         """.trimIndent()
 
         "terms" -> "Terms & Conditions" to """
 SpeakReady Terms of Use
 
 1. Educational Purpose
-SpeakReady provides structured English lessons, vocabulary, grammar exercises, speaking prompts, Boss checkpoints, optional AI coaching, and mock interview practice for adults aged 18 and above.
+SpeakReady provides structured English lessons (Pre-A1 to C2), vocabulary, grammar exercises, speaking prompts, Boss checkpoints, optional AI coaching, and mock interview practice for adults aged 18 and above.
 
-2. No Placement or Fluency Guarantees
-Automated speaking comparisons, skill mastery radar charts, and interview practice rubrics are self-study guidance tools. SpeakReady does not guarantee job placement, interview selection, or certified exam scores.
+2. No Placement, Accent, or Fluency Certification
+Automated ordered word coverage checks, practice skill indicators, and interview practice rubrics are self-study guidance tools only. SpeakReady never grades regional accents and does not guarantee job placement, interview selection, or formal CEFR certification.
 
 3. Acceptable Use
 All built-in learning modules are provided for personal educational use.
@@ -842,7 +895,7 @@ All built-in learning modules are provided for personal educational use.
 Need help with SpeakReady?
 
 • Speech recognition unavailable? Ensure Google Speech Services is enabled or use the built-in typing input in Speaking, Interview, Boss, and AI screens.
-• Offline mode: All 60+ lessons, 300+ vocabulary words, 52 interview questions, grammar quizzes, Boss challenges, and 30-day challenge work without internet.
+• Offline mode: All 65 lessons across Pre-A1 to C2, 312+ vocabulary cards, 52 interview questions, grammar quizzes, Boss challenges, and 30-day challenge work without internet.
 
 Support Contact Placeholder:
 Email: support@speakready-app.example (Update with your official support email before Google Play release)
@@ -854,15 +907,15 @@ SpeakReady – Daily English & Career Practice Guide
 1. Your 10-Minute Daily Routine
 • Home Dashboard: Follow "Your Next Best Activity" and your Daily Quests, or switch between Play Mode, Focus Mode, and Minimal Mode anytime.
 • Rest-Day Shield: Practise consistently with 1 optional Rest-Day Shield per week so one busy day never erases your streak.
-• Works Offline: All 60+ lessons across 6 tracks, 300+ SM-2 vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 roleplays, 5 Boss Challenges, and the 30-day challenge run offline.
+• Works Offline: All 65 lessons across 6 tracks (Pre-A1 to C2), 312+ SM-2-inspired vocabulary words, 52 interview Q&As, 9 grammar modules, 15 quizzes, 7 roleplays, 5 Boss Challenges, and the 30-day challenge run offline.
 
 2. Bilingual Support & Global English Variants
-• Switch your explanation language anytime in Settings (English, Hindi, Gujarati, plus RTL layout readiness).
+• Switch your explanation language anytime in Settings (English, Hindi, Gujarati; Arabic RTL XML scaffold tracked on roadmap).
 • Choose Indian English (en-IN), US English (en-US), or UK English (en-GB) in Speaking Studio or Settings, and explore US vs UK spelling/pronunciation comparisons in lessons & vocabulary.
 
 3. Speaking Arena & Career Interview Rounds
 • Tap Listen (0.75x / 1.0x / 1.2x) to hear natural pronunciation via Android TextToSpeech.
-• Practise across 8 Speaking Modes with a live audio waveform and transparent word-level matching (never grading regional accent).
+• Practise across 8 Speaking Modes with a live audio waveform and sequence-aware ordered word coverage (never grading regional accent).
 • Complete progressive Career Interview Rounds and optional Boss Checkpoints to unlock Avatar styles and achievements.
         """.trimIndent()
 

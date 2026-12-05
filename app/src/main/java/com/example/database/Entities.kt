@@ -31,7 +31,9 @@ data class LessonEntity(
     val quizExplanation: String,
     val estimatedMinutes: Int = 4,
     val isCompleted: Boolean = false,
-    val completedAt: Long? = null
+    val completedAt: Long? = null,
+    val cefrLevel: String = "A1",
+    val skillFocus: String = "SPEAKING"
 )
 
 @Entity(
@@ -57,7 +59,9 @@ data class VocabularyEntity(
     val nextReviewAt: Long = 0L,
     val repetitionCount: Int = 0,
     val intervalDays: Int = 1,
-    val easeFactor: Float = 2.5f
+    val easeFactor: Float = 2.5f,
+    val cefrLevel: String = "A1",
+    val skillFocus: String = "VOCABULARY"
 )
 
 @Entity(tableName = "saved_sentences")
@@ -146,7 +150,10 @@ data class ChallengeDayEntity(
 
 @Entity(
     tableName = "practice_logs",
-    indices = [Index(value = ["dateKey"])]
+    indices = [
+        Index(value = ["dateKey"]),
+        Index(value = ["attemptKey"], unique = true)
+    ]
 )
 data class PracticeLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -156,12 +163,17 @@ data class PracticeLogEntity(
     val durationMinutes: Int,
     val scorePercent: Int? = null,
     val feedbackSummary: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val inputMode: String = "SESSION",
+    val attemptKey: String? = null
 )
 
 @Entity(
     tableName = "quiz_results",
-    indices = [Index(value = ["dateKey"])]
+    indices = [
+        Index(value = ["dateKey"]),
+        Index(value = ["attemptKey"], unique = true)
+    ]
 )
 data class QuizResultEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -170,7 +182,8 @@ data class QuizResultEntity(
     val correctCount: Int,
     val scorePercent: Int,
     val dateKey: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val attemptKey: String? = null
 )
 
 @Entity(

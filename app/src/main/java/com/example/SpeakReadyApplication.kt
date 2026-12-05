@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import com.example.database.AiHistoryDatabase
 import com.example.database.SpeakReadyDatabase
 import com.example.notifications.ReminderScheduler
 import com.example.repositories.OfflineSpeakReadyRepository
@@ -18,8 +19,12 @@ class SpeakReadyApplication : Application() {
         SpeakReadyDatabase.getInstance(this)
     }
 
+    val aiHistoryDatabase: AiHistoryDatabase by lazy {
+        AiHistoryDatabase.getInstance(this)
+    }
+
     val repository: SpeakReadyRepository by lazy {
-        OfflineSpeakReadyRepository(database)
+        OfflineSpeakReadyRepository(database, aiHistoryDatabase)
     }
 
     val settingsStore: SettingsStore by lazy {

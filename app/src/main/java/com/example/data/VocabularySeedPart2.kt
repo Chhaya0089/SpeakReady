@@ -4,7 +4,17 @@ import com.example.data.VocabularySeedPart1.SeedWord
 import com.example.database.VocabularyEntity
 
 object VocabularySeedPart2 {
-    fun getWords(): List<VocabularyEntity> = VocabularySeedPart1.toEntities(rawWords, 150)
+    fun getWords(): List<VocabularyEntity> =
+        VocabularySeedPart1.toEntities(rawWords, 150) + VocabularySeedPart1.toEntities(c2MasteryWords, 950)
+
+    private val c2MasteryWords = listOf(
+        SeedWord("Equivocal", "/ɪˈkwɪvəkəl/", "adj", "Deliberately unclear or open to conflicting interpretations.", "संदिग्ध / द्व्यर्थी", "સંદિગ્ધ / દ્વિઅર્થી", "Avoid equivocal promises in client service agreements.", "ambiguous, evasive", "clarity, explicit", "professional", explicitId = "voc_c2_1"),
+        SeedWord("Cogent", "/ˈkəʊdʒənt/", "adj", "Clear, logical, and deeply convincing.", "तर्कसंगत और प्रभावशाली", "તર્કસંગત અને અસરકારક", "She presented a cogent argument backed by audit metrics.", "compelling, persuasive", "logic, reasoned", "professional", explicitId = "voc_c2_2"),
+        SeedWord("Unprecedented", "/ʌnˈpresɪdentɪd/", "adj", "Never done or experienced before.", "अभूतपूर्व", "અભૂતપૂર્વ", "Remote work created unprecedented collaboration shifts.", "unmatched, novel", "precedent, rare", "professional", explicitId = "voc_c2_3"),
+        SeedWord("Disseminate", "/dɪˈsemɪneɪt/", "verb", "To distribute information widely and accurately.", "प्रसारित करना", "પ્રસારિત કરવું", "HR disseminated the revised policy before onboarding.", "circulate, share", "communicate, broadcast", "professional", explicitId = "voc_c2_4"),
+        SeedWord("Eloquence", "/ˈeləkwəns/", "noun", "Fluent, expressive, and persuasive speaking or writing.", "वाक्पटुता", "વાક્પટુતા", "Calm pacing adds natural eloquence to your talk.", "fluency, expressiveness", "articulate, poise", "professional", explicitId = "voc_c2_5"),
+        SeedWord("Circumspect", "/ˈsɜːkəmspekt/", "adj", "Careful to consider all risks before acting or speaking.", "सावधान और दूरदर्शी", "સાવચેત અને વિચારશીલ", "Remain circumspect when quoting unverified forecasts.", "cautious, prudent", "prudent, careful", "professional", explicitId = "voc_c2_6")
+    )
 
     private val rawWords = listOf(
         // INTERVIEW ENGLISH CONTINUED (30 -> total 60)

@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.domain.LearningIntelligence
 import com.example.models.AppLanguage
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
@@ -76,6 +77,7 @@ import com.example.ui.theme.SpeakReadySpacing
 
 @Composable
 fun OnboardingScreen(
+    onSubmitPlacementCheck: (Int) -> ProficiencyLevel = { LearningIntelligence.evaluatePlacementLevel(it) },
     onFinishOnboarding: (
         name: String,
         language: AppLanguage,
@@ -91,6 +93,10 @@ fun OnboardingScreen(
     var name by remember { mutableStateOf("") }
     var language by remember { mutableStateOf(AppLanguage.ENGLISH) }
     var proficiency by remember { mutableStateOf(ProficiencyLevel.BEGINNER) }
+    var showPlacementCheck by remember { mutableStateOf(false) }
+    var placementIndex by remember { mutableIntStateOf(0) }
+    var placementCorrect by remember { mutableIntStateOf(0) }
+    var placementDone by remember { mutableStateOf(false) }
     var objective by remember { mutableStateOf(LearningObjective.EVERYDAY) }
     var dailyMinutes by remember { mutableIntStateOf(10) }
     var reminderEnabled by remember { mutableStateOf(false) }
@@ -249,9 +255,10 @@ fun OnboardingScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             val descriptions = mapOf(
-                                ProficiencyLevel.BEGINNER to "Starting with greetings, daily sentences, and basic grammar.",
-                                ProficiencyLevel.INTERMEDIATE to "Comfortable with basics; ready for workplace & interviews.",
-                                ProficiencyLevel.ADVANCED to "Focused on presentations, negotiations, and executive clarity."
+                                ProficiencyLevel.ZERO_START to "Starting from sounds, letters, numbers, and basic everyday words (Pre-A1).",
+                                ProficiencyLevel.BEGINNER to "Starting with greetings, daily sentences, and basic grammar (A1–A2).",
+                                ProficiencyLevel.INTERMEDIATE to "Comfortable with basics; ready for workplace & interviews (B1).",
+                                ProficiencyLevel.ADVANCED to "Focused on presentations, negotiations, and executive clarity (B2–C2)."
                             )
                             ProficiencyLevel.entries.forEach { level ->
                                 SelectionOptionCard(
@@ -261,6 +268,83 @@ fun OnboardingScreen(
                                     onClick = { proficiency = level },
                                     testTag = "level_${level.name}"
                                 )
+                            }
+
+                            val placementQuestions = remember { LearningIntelligence.placementQuestions() }
+                            OutlinedButton(
+                                onClick = {
+                                    showPlacementCheck = !showPlacementCheck
+                                    placementIndex = 0
+                                    placementCorrect = 0
+                                    placementDone = false
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("placement_check_toggle"),
+                                shape = SpeakReadyRadii.buttonShape
+                            ) {
+                                Text(
+                                    if (showPlacementCheck) "Hide Quick 4-Question Check"
+                                    else "Unsure? Try 4-Question Level Check (Optional)"
+                                )
+                            }
+
+                            if (showPlacementCheck) {
+                                Card(
+                                    shape = SpeakReadyRadii.cardShape,
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    ),
+                                    modifier = Modifier.testTag("placement_check_card")
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                                        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
+                                    ) {
+                                        if (placementDone) {
+                                            Text(
+                                                text = "Suggested level: ${proficiency.label} ($placementCorrect/${placementQuestions.size})",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = "We selected this level above, and you can switch anytime in Settings.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        } else {
+                                            val q = placementQuestions[placementIndex]
+                                            Text(
+                                                text = "Check ${placementIndex + 1} of ${placementQuestions.size} (${q.targetCefr.code})",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                            Text(q.prompt, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                            q.options.forEachIndexed { idx, opt ->
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        val updatedCorrect = placementCorrect + if (idx == q.correctIndex) 1 else 0
+                                                        placementCorrect = updatedCorrect
+                                                        if (placementIndex < placementQuestions.lastIndex) {
+                                                            placementIndex += 1
+                                                        } else {
+                                                            proficiency = onSubmitPlacementCheck(updatedCorrect)
+                                                            placementDone = true
+                                                        }
+                                                    },
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .minimumInteractiveComponentSize(),
+                                                    shape = SpeakReadyRadii.buttonShape
+                                                ) {
+                                                    Text(opt)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -337,7 +421,7 @@ fun OnboardingScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Get one gentle evening nudge at 8:00 PM. Includes 1 weekly Rest-Day Shield so missing one busy day never breaks your momentum.",
+                                text = "Get one gentle evening reminder around 8:00 PM (delivery varies slightly with Android battery settings). Includes 1 weekly Rest-Day Shield so missing one busy day never breaks your momentum.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -365,11 +449,11 @@ fun OnboardingScreen(
                                         Spacer(modifier = Modifier.width(SpeakReadySpacing.md))
                                         Column {
                                             Text(
-                                                text = "Daily 8:00 PM Reminder",
+                                                text = "Daily Reminder (around 8:00 PM)",
                                                 style = MaterialTheme.typography.titleMedium
                                             )
                                             Text(
-                                                text = "You can adjust or disable this anytime in Settings.",
+                                                text = "Offline speech tools never capture audio unless you tap Mic.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

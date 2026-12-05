@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -130,6 +132,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     val celebrationBanner by viewModel.celebrationBanner.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshDayBoundary()
+    }
     LaunchedEffect(state.isSettingsLoaded, state.settings.onboardingCompleted) {
         if (state.isSettingsLoaded && state.settings.onboardingCompleted) {
             (context as? Activity)?.let { AdManager.requestConsentAndInitialize(it) }
@@ -161,6 +166,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
 
     if (!state.settings.onboardingCompleted) {
         OnboardingScreen(
+            onSubmitPlacementCheck = { correctCount -> viewModel.submitPlacementCheck(correctCount) },
             onFinishOnboarding = { name, lang, level, obj, mins, reminder, uiMode ->
                 viewModel.completeOnboarding(name, lang, level, obj, mins, reminder, uiMode)
             }
@@ -321,7 +327,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onStartListening = { viewModel.startSpeechRecognition() },
                                 onStopListening = { viewModel.stopSpeechRecognition() },
                                 onResetSpeech = { viewModel.resetSpeechRecognition() },
-                                onEvaluateSpeaking = { expected, spoken -> viewModel.evaluateSpeaking(expected, spoken) },
+                                onEvaluateSpeaking = { expected, spoken, mode ->
+                                    viewModel.evaluateSpeaking(expected, spoken, inputMode = mode)
+                                },
                                 onClearEvaluation = { viewModel.clearSpeakingEvaluation() },
                                 onSaveSentence = { en, src, hi, gu -> viewModel.saveCustomSentence(en, src, hi, gu) },
                                 onOpenInterview = { navController.navigate(SpeakReadyRoute.Interview) },
@@ -364,8 +372,12 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onStartListening = { viewModel.startSpeechRecognition() },
                                 onStopListening = { viewModel.stopSpeechRecognition() },
                                 onSaveSentence = { en, src, hi, gu -> viewModel.saveCustomSentence(en, src, hi, gu) },
-                                onRecordQuizResult = { title, total, correct -> viewModel.recordQuizResult(title, total, correct) },
-                                onMarkCompleted = { completed -> viewModel.completeLesson(completed) },
+                                onRecordQuizResult = { title, total, correct, attemptKey ->
+                                    viewModel.recordQuizResult(title, total, correct, attemptKey)
+                                },
+                                onMarkCompleted = { completed, replayKey ->
+                                    viewModel.completeLesson(completed, replayKey)
+                                },
                                 onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) }
                             )
                         }
@@ -386,8 +398,10 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 state = state,
                                 onBack = { navController.popBackStack() },
                                 onSpeakText = { text -> viewModel.speakText(text) },
-                                onCompleteLesson = { lesson -> viewModel.completeGrammarLesson(lesson) },
-                                onRecordQuizResult = { title, total, correct -> viewModel.recordQuizResult(title, total, correct) }
+                                onCompleteLesson = { lesson, replayKey -> viewModel.completeGrammarLesson(lesson, replayKey) },
+                                onRecordQuizResult = { title, total, correct, attemptKey ->
+                                    viewModel.recordQuizResult(title, total, correct, attemptKey)
+                                }
                             )
                         }
 
@@ -431,7 +445,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 state = state,
                                 onBack = { navController.popBackStack() },
                                 onSpeakText = { text -> viewModel.speakText(text) },
-                                onCompleteDay = { day -> viewModel.completeChallengeDay(day) }
+                                onCompleteDay = { day, replayKey -> viewModel.completeChallengeDay(day, replayKey) }
                             )
                         }
 
@@ -446,7 +460,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onSpeakText = { text -> viewModel.speakText(text) },
                                 onStartListening = { viewModel.startSpeechRecognition() },
                                 onStopListening = { viewModel.stopSpeechRecognition() },
-                                onSetAiConsent = { granted -> viewModel.setAiConsent(granted) },
+                                onSetAiConsent = { granted, deleteHistory -> viewModel.setAiConsent(granted, deleteHistory) },
+                                onClearAiHistory = { viewModel.clearAiHistory() },
+                                onCancelAiRequest = { viewModel.cancelAiRequest() },
                                 onSendTurn = { msg, persona, scenario ->
                                     viewModel.askAiCompanion(msg, persona, scenario)
                                 }
@@ -499,7 +515,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onSetSpeechSpeed = { viewModel.setSpeechSpeed(it) },
                                 onSetSoundEffects = { viewModel.setSoundEffects(it) },
                                 onUpdateReminder = { en, hr, min, freq -> viewModel.updateReminder(en, hr, min, freq) },
-                                onSetAiConsent = { viewModel.setAiConsent(it) },
+                                onSetAiConsent = { granted, deleteHistory -> viewModel.setAiConsent(granted, deleteHistory) },
+                                onClearAiHistory = { viewModel.clearAiHistory() },
                                 onClearLearningData = { viewModel.clearAllLearningData() },
                                 onOpenInfo = { section -> navController.navigate(SpeakReadyRoute.InfoPage(section)) }
                             )

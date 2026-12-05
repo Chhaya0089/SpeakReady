@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Whitelist only user learning DB and preferences; GMS/AdMob/Firebase internals remain excluded. -->
+        <!-- Whitelist only user learning DB and preferences; speakready_ai_history_db and GMS/AdMob/Firebase internals remain excluded. -->
         <include domain="database" path="speakready_database" />
         <include domain="file" path="datastore/speakready_settings.preferences_pb" />
     </cloud-backup>
     <device-transfer>
+        <!-- speakready_ai_history_db is deliberately omitted from device transfer. -->
         <include domain="database" path="speakready_database" />
         <include domain="file" path="datastore/speakready_settings.preferences_pb" />
     </device-transfer>

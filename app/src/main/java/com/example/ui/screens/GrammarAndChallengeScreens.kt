@@ -59,6 +59,7 @@ import com.example.ui.MainDashboardState
 import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.SpeakReadyCard
+import java.util.UUID
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.OnAmberContainer
@@ -73,14 +74,15 @@ fun GrammarScreen(
     state: MainDashboardState,
     onBack: () -> Unit,
     onSpeakText: (String) -> Unit,
-    onCompleteLesson: (GrammarLessonEntity) -> Unit,
-    onRecordQuizResult: (String, Int, Int) -> Unit
+    onCompleteLesson: (GrammarLessonEntity, String?) -> Unit,
+    onRecordQuizResult: (String, Int, Int, String?) -> Unit
 ) {
     var quizMode by remember { mutableStateOf(false) }
     var quizIndex by remember { mutableIntStateOf(0) }
     var selectedAnswer by remember { mutableStateOf<String?>(null) }
     var correctCount by remember { mutableIntStateOf(0) }
     var quizFinished by remember { mutableStateOf(false) }
+    var quizAttemptNonce by remember { mutableIntStateOf(0) }
     val reducedMotion = state.settings.reducedMotion
 
     val dailyQuizzes = remember(state.grammarQuizzes) { state.grammarQuizzes.take(10) }
@@ -155,6 +157,7 @@ fun GrammarScreen(
                             selectedAnswer = null
                             correctCount = 0
                             quizFinished = false
+                            quizAttemptNonce += 1
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = SpeakReadyRadii.buttonShape
@@ -239,7 +242,12 @@ fun GrammarScreen(
                                     quizIndex += 1
                                     selectedAnswer = null
                                 } else {
-                                    onRecordQuizResult("Daily Grammar Quiz", dailyQuizzes.size, correctCount)
+                                    onRecordQuizResult(
+                                        "Daily Grammar Quiz",
+                                        dailyQuizzes.size,
+                                        correctCount,
+                                        "grammar_quiz_$quizAttemptNonce"
+                                    )
                                     quizFinished = true
                                 }
                             },
@@ -299,8 +307,11 @@ fun GrammarScreen(
                                         Spacer(modifier = Modifier.width(SpeakReadySpacing.xxs))
                                         Text("Listen")
                                     }
-                                    Button(onClick = { onCompleteLesson(lesson) }) {
-                                        Text(if (lesson.isCompleted) "Reviewed" else "Mark Learned")
+                                    Button(onClick = {
+                                        val replayKey = if (lesson.isCompleted) UUID.randomUUID().toString() else null
+                                        onCompleteLesson(lesson, replayKey)
+                                    }) {
+                                        Text(if (lesson.isCompleted) "Replay Review" else "Mark Learned")
                                     }
                                 }
                             }
@@ -318,7 +329,7 @@ fun Challenge30DayScreen(
     state: MainDashboardState,
     onBack: () -> Unit,
     onSpeakText: (String) -> Unit,
-    onCompleteDay: (ChallengeDayEntity) -> Unit
+    onCompleteDay: (ChallengeDayEntity, String?) -> Unit
 ) {
     val completedDaysCount = state.challengeDays.count { it.isCompleted }
     val highestCompletedDay = state.challengeDays.filter { it.isCompleted }.maxOfOrNull { it.dayNumber } ?: 0
@@ -517,13 +528,17 @@ fun Challenge30DayScreen(
                 item {
                     Button(
                         onClick = {
-                            onCompleteDay(day)
+                            val replayKey = if (day.isCompleted) UUID.randomUUID().toString() else null
+                            onCompleteDay(day, replayKey)
                             activeDay = null
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = SpeakReadyRadii.buttonShape
                     ) {
-                        Text("Claim \"${day.rewardBadge}\" & Complete Day ${day.dayNumber}")
+                        Text(
+                            if (day.isCompleted) "Replay Day ${day.dayNumber} Practice"
+                            else "Claim \"${day.rewardBadge}\" & Complete Day ${day.dayNumber}"
+                        )
                     }
                 }
             }

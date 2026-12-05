@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +86,7 @@ import com.example.R
 import com.example.domain.EnglishVariantNote
 import com.example.models.AppLanguage
 import com.example.models.EnglishVariant
+import com.example.models.SpeechInputMode
 import com.example.speech.SpeechRecognitionState
 import com.example.ui.theme.AmberContainer
 import com.example.ui.theme.AmberTertiary
@@ -201,6 +203,8 @@ fun SpeakReadyCard(
 fun LoadingStateCard(
     title: String,
     subtitle: String = "",
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -209,26 +213,42 @@ fun LoadingStateCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(SpeakReadyBorders.hairline, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(SpeakReadySpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
+            verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)
         ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(26.dp),
-                color = ElectricViolet,
-                strokeWidth = 3.dp
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.md)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(26.dp),
+                    color = ElectricViolet,
+                    strokeWidth = 3.dp
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (!actionLabel.isNullOrBlank() && onAction != null) {
+                OutlinedButton(
+                    onClick = onAction,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("loading_cancel_button"),
+                    shape = SpeakReadyRadii.buttonShape
+                ) {
+                    Text(actionLabel)
                 }
             }
         }
@@ -608,6 +628,7 @@ fun BilingualMeaningCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .clickable { showBoth = !showBoth }
                         .padding(SpeakReadySpacing.xs)
                 )
@@ -644,11 +665,22 @@ fun SpeechInputPanel(
     rmsLevel: Float = 0f,
     reducedMotion: Boolean = false,
     soundFeedbackEnabled: Boolean = true,
+    onSubmitWithMode: ((String, SpeechInputMode) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var showPermissionDeniedBanner by remember { mutableStateOf(false) }
+    var activeInputMode by remember { mutableStateOf(SpeechInputMode.TYPED) }
+
+    LaunchedEffect(speechState) {
+        if (speechState is SpeechRecognitionState.FinalTranscript) {
+            activeInputMode = SpeechInputMode.VOICE_FINAL
+            if (typedInput != speechState.transcript) {
+                onTypedInputChange(speechState.transcript)
+            }
+        }
+    }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -661,7 +693,9 @@ fun SpeechInputPanel(
         }
     }
 
-    val isListening = speechState is SpeechRecognitionState.Listening
+    val isListening = speechState is SpeechRecognitionState.Listening ||
+        speechState is SpeechRecognitionState.PartialTranscript
+    val isProcessing = speechState is SpeechRecognitionState.Processing
     val micStartDesc = stringResource(R.string.cd_mic_start)
     val micStopDesc = stringResource(R.string.cd_mic_stop)
 
@@ -673,8 +707,8 @@ fun SpeechInputPanel(
             shape = SpeakReadyRadii.cardShape,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
             border = BorderStroke(
-                width = if (isListening) SpeakReadyBorders.focused else SpeakReadyBorders.hairline,
-                color = if (isListening) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+                width = if (isListening || isProcessing) SpeakReadyBorders.focused else SpeakReadyBorders.hairline,
+                color = if (isListening || isProcessing) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
             )
         ) {
             Column(
@@ -688,7 +722,11 @@ fun SpeechInputPanel(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isListening) "Listening... speak clearly" else "Voice Practice or Typing",
+                            text = when {
+                                isListening -> "Listening... speak clearly"
+                                isProcessing -> "Finalizing speech transcript..."
+                                else -> "Voice Practice or Typing"
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -755,6 +793,27 @@ fun SpeechInputPanel(
                     )
                 }
 
+                if (speechState is SpeechRecognitionState.PartialTranscript) {
+                    Surface(
+                        shape = RoundedCornerShape(SpeakReadyRadii.sm),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        modifier = Modifier.testTag("speech_partial_banner")
+                    ) {
+                        Text(
+                            text = "Listening (provisional — waiting for final phrase): \"${speechState.transcript}\"",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(SpeakReadySpacing.sm)
+                        )
+                    }
+                } else if (isProcessing) {
+                    Text(
+                        text = "Processing voice transcript...",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+
                 AnimatedVisibility(visible = showPermissionDeniedBanner) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -784,11 +843,22 @@ fun SpeechInputPanel(
 
                 OutlinedTextField(
                     value = typedInput,
-                    onValueChange = onTypedInputChange,
+                    onValueChange = { next ->
+                        activeInputMode = SpeechInputMode.TYPED
+                        onTypedInputChange(next)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("speech_text_fallback_input"),
-                    label = { Text("Recognized / Typed English") },
+                    label = {
+                        Text(
+                            if (activeInputMode == SpeechInputMode.VOICE_FINAL) {
+                                "Final Voice Transcript (Editable)"
+                            } else {
+                                "Recognized / Typed English"
+                            }
+                        )
+                    },
                     placeholder = { Text("Tap mic or type your English sentence here...") },
                     leadingIcon = { Icon(Icons.Filled.Keyboard, contentDescription = null) },
                     minLines = 2,
@@ -801,9 +871,13 @@ fun SpeechInputPanel(
                         if (soundFeedbackEnabled) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
-                        onSubmitAnswer(typedInput)
+                        if (onSubmitWithMode != null) {
+                            onSubmitWithMode(typedInput, activeInputMode)
+                        } else {
+                            onSubmitAnswer(typedInput)
+                        }
                     },
-                    enabled = typedInput.isNotBlank(),
+                    enabled = typedInput.isNotBlank() && !isListening && !isProcessing,
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()

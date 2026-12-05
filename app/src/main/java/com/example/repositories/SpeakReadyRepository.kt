@@ -8,6 +8,7 @@ import com.example.data.VocabularySeedPart1
 import com.example.data.VocabularySeedPart2
 import com.example.database.AchievementEntity
 import com.example.database.AiConversationTurnEntity
+import com.example.database.AiHistoryDatabase
 import com.example.database.BossResultEntity
 import com.example.database.ChallengeDayEntity
 import com.example.database.GrammarLessonEntity
@@ -22,11 +23,14 @@ import com.example.database.VocabularyEntity
 import com.example.database.XpEventEntity
 import com.example.domain.GamificationEngine
 import com.example.domain.LearningIntelligence
+import com.example.domain.SpacedReviewUpdateResult
 import com.example.models.AiTurnFeedback
 import com.example.models.PracticeActivityType
 import com.example.models.RoleplayScenario
+import com.example.models.SpeechInputMode
 import com.example.utilities.DateUtils
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface SpeakReadyRepository {
     suspend fun ensureSeeded()
@@ -54,46 +58,106 @@ interface SpeakReadyRepository {
     ): Int
 
     suspend fun unlockAchievements(achievementIds: List<String>): Int
-    suspend fun completeLesson(lessonId: String, title: String, minutes: Int): Int
+
+    suspend fun completeLesson(
+        lessonId: String,
+        title: String,
+        minutes: Int,
+        replayAttemptKey: String? = null
+    ): Int
+
     suspend fun toggleVocabularyFavorite(wordId: String, favorite: Boolean)
     suspend fun recordVocabularyReview(wordId: String, knewIt: Boolean): Int
     suspend fun saveSentence(englishText: String, sourceLabel: String, hindiNote: String = "", gujaratiNote: String = "")
     suspend fun deleteSavedSentence(id: Long)
-    suspend fun recordSpeakingPractice(title: String, minutes: Int, matchPercent: Int, feedback: String): Int
+
+    suspend fun recordSpeakingPractice(
+        title: String,
+        minutes: Int,
+        matchPercent: Int,
+        feedback: String,
+        inputMode: SpeechInputMode = SpeechInputMode.SESSION,
+        attemptKey: String? = null
+    ): Int
+
     suspend fun recordInterviewPractice(questionId: String, title: String, scorePercent: Int, minutes: Int, feedback: String): Int
     suspend fun recordRoleplayCompletion(title: String, scorePercent: Int, minutes: Int): Int
-    suspend fun completeGrammarLesson(id: String, title: String): Int
-    suspend fun recordQuizResult(quizTitle: String, totalQuestions: Int, correctCount: Int): Int
-    suspend fun completeChallengeDay(dayNumber: Int, title: String): Int
+
+    suspend fun completeGrammarLesson(
+        id: String,
+        title: String,
+        replayAttemptKey: String? = null
+    ): Int
+
+    suspend fun recordQuizResult(
+        quizTitle: String,
+        totalQuestions: Int,
+        correctCount: Int,
+        attemptKey: String? = null
+    ): Int
+
+    suspend fun completeChallengeDay(
+        dayNumber: Int,
+        title: String,
+        replayAttemptKey: String? = null
+    ): Int
+
     suspend fun recordBossResult(bossId: String, title: String, scorePercent: Int, passed: Boolean, feedback: String): Int
     suspend fun saveAiTurn(persona: String, scenario: String, feedback: AiTurnFeedback): Int
+    suspend fun clearAiHistory()
     suspend fun clearAllUserProgress()
 }
 
 class OfflineSpeakReadyRepository(
-    private val db: SpeakReadyDatabase
+    private val db: SpeakReadyDatabase,
+    private val aiHistoryDb: AiHistoryDatabase? = null,
+    private val nowMillisProvider: () -> Long = { System.currentTimeMillis() }
 ) : SpeakReadyRepository {
 
+    private val aiDao get() = (aiHistoryDb?.aiConversationDao() ?: db.aiConversationDao())
+
+    /**
+     * Unconditionally applies additive seed content (`OnConflictStrategy.IGNORE`) so existing
+     * upgraded installations receive new Pre-A1/C2 items and metadata without ever overwriting
+     * user progress, favourites, spaced-review state, or best scores.
+     */
     override suspend fun ensureSeeded() {
+        val allLessons = LessonSeedData.getAllLessons()
+        val allWords = VocabularySeedPart1.getWords() + VocabularySeedPart2.getWords()
         db.withTransaction {
-            if (db.lessonDao().getLessonCount() == 0) {
-                db.lessonDao().insertLessons(LessonSeedData.getAllLessons())
+            db.lessonDao().insertLessons(allLessons)
+            db.vocabularyDao().insertVocabulary(allWords)
+            db.interviewDao().insertQuestions(InterviewSeedData.getAllQuestions())
+            db.grammarDao().insertGrammarLessons(GrammarAndChallengeSeedData.getGrammarLessons())
+            db.grammarDao().insertGrammarQuizzes(GrammarAndChallengeSeedData.getGrammarQuizzes())
+            db.challengeDao().insertChallengeDays(GrammarAndChallengeSeedData.getChallengeDays())
+            db.gamificationDao().insertAchievements(GamificationEngine.seedAchievements())
+
+            val existingLessons = db.lessonDao().observeAllLessons().first()
+            val lessonMeta = LessonSeedData.curriculumMetadata()
+            existingLessons.forEach { row ->
+                val meta = lessonMeta[row.id]
+                if (meta != null && (row.cefrLevel != meta.first || row.skillFocus != meta.second)) {
+                    db.lessonDao().updateCurriculumMetadata(row.id, meta.first, meta.second)
+                }
             }
-            if (db.vocabularyDao().getVocabularyCount() == 0) {
-                db.vocabularyDao().insertVocabulary(VocabularySeedPart1.getWords() + VocabularySeedPart2.getWords())
+
+            val existingWords = db.vocabularyDao().observeAllVocabulary().first()
+            val vocabMeta = VocabularySeedPart1.curriculumMetadata()
+            existingWords.forEach { row ->
+                val meta = vocabMeta[row.id]
+                if (meta != null && (row.cefrLevel != meta.first || row.skillFocus != meta.second)) {
+                    db.vocabularyDao().updateCurriculumMetadata(row.id, meta.first, meta.second)
+                }
             }
-            if (db.interviewDao().getQuestionCount() == 0) {
-                db.interviewDao().insertQuestions(InterviewSeedData.getAllQuestions())
-            }
-            if (db.grammarDao().getGrammarCount() == 0) {
-                db.grammarDao().insertGrammarLessons(GrammarAndChallengeSeedData.getGrammarLessons())
-                db.grammarDao().insertGrammarQuizzes(GrammarAndChallengeSeedData.getGrammarQuizzes())
-            }
-            if (db.challengeDao().getChallengeCount() == 0) {
-                db.challengeDao().insertChallengeDays(GrammarAndChallengeSeedData.getChallengeDays())
-            }
-            if (db.gamificationDao().getAchievementCount() == 0) {
-                db.gamificationDao().insertAchievements(GamificationEngine.seedAchievements())
+        }
+
+        // Move any pre-v4 AI turns out of backed-up speakready_database into unbacked speakready_ai_history_db
+        if (aiHistoryDb != null) {
+            val legacyTurns = db.aiConversationDao().getAllTurnsOnce()
+            if (legacyTurns.isNotEmpty()) {
+                aiHistoryDb.aiConversationDao().insertTurns(legacyTurns)
+                db.aiConversationDao().clearTurns()
             }
         }
     }
@@ -102,7 +166,7 @@ class OfflineSpeakReadyRepository(
     override fun observeVocabulary(): Flow<List<VocabularyEntity>> = db.vocabularyDao().observeAllVocabulary()
     override fun observeFavoriteVocabulary(): Flow<List<VocabularyEntity>> = db.vocabularyDao().observeFavorites()
     override fun observeRevisionQueue(limit: Int): Flow<List<VocabularyEntity>> =
-        db.vocabularyDao().observeRevisionQueue(limit, System.currentTimeMillis())
+        db.vocabularyDao().observeRevisionQueue(limit, nowMillisProvider())
 
     override fun observeSavedSentences(): Flow<List<SavedSentenceEntity>> = db.savedSentenceDao().observeSavedSentences()
     override fun observeInterviewQuestions(): Flow<List<InterviewQuestionEntity>> = db.interviewDao().observeAllQuestions()
@@ -114,7 +178,7 @@ class OfflineSpeakReadyRepository(
     override fun observeXpEvents(): Flow<List<XpEventEntity>> = db.gamificationDao().observeXpEvents()
     override fun observeAchievements(): Flow<List<AchievementEntity>> = db.gamificationDao().observeAchievements()
     override fun observeBossResults(): Flow<List<BossResultEntity>> = db.gamificationDao().observeBossResults()
-    override fun observeAiTurns(): Flow<List<AiConversationTurnEntity>> = db.aiConversationDao().observeRecentTurns()
+    override fun observeAiTurns(): Flow<List<AiConversationTurnEntity>> = aiDao.observeRecentTurns()
     override fun getRoleplayScenarios(): List<RoleplayScenario> = GrammarAndChallengeSeedData.getRoleplayScenarios()
 
     override suspend fun awardXpIfEligible(
@@ -123,7 +187,8 @@ class OfflineSpeakReadyRepository(
         xpAmount: Int
     ): Int {
         if (xpAmount <= 0) return 0
-        val today = DateUtils.todayKey()
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         val dailyCount = db.gamificationDao().countDailyXpEventsByType(today, activityType.name)
         if (dailyCount >= GamificationEngine.dailyCapFor(activityType)) {
             return 0
@@ -133,7 +198,8 @@ class OfflineSpeakReadyRepository(
                 sourceKey = sourceKey,
                 activityType = activityType.name,
                 xpAmount = xpAmount,
-                dateKey = today
+                dateKey = today,
+                createdAt = now
             )
         )
         return if (insertedId != -1L) xpAmount else 0
@@ -141,12 +207,13 @@ class OfflineSpeakReadyRepository(
 
     override suspend fun unlockAchievements(achievementIds: List<String>): Int {
         if (achievementIds.isEmpty()) return 0
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         return db.withTransaction {
             var totalBonus = 0
             val seedsById = GamificationEngine.seedAchievements().associateBy { it.id }
-            val today = DateUtils.todayKey()
             achievementIds.forEach { id ->
-                val updated = db.gamificationDao().unlockAchievementIfLocked(id)
+                val updated = db.gamificationDao().unlockAchievementIfLocked(id, now)
                 if (updated > 0) {
                     val reward = seedsById[id]?.xpReward ?: 25
                     val inserted = db.gamificationDao().insertXpEventIfNew(
@@ -154,7 +221,8 @@ class OfflineSpeakReadyRepository(
                             sourceKey = "achievement:$id",
                             activityType = PracticeActivityType.CHALLENGE.name,
                             xpAmount = reward,
-                            dateKey = today
+                            dateKey = today,
+                            createdAt = now
                         )
                     )
                     if (inserted != -1L) totalBonus += reward
@@ -164,20 +232,49 @@ class OfflineSpeakReadyRepository(
         }
     }
 
-    override suspend fun completeLesson(lessonId: String, title: String, minutes: Int): Int {
+    override suspend fun completeLesson(
+        lessonId: String,
+        title: String,
+        minutes: Int,
+        replayAttemptKey: String?
+    ): Int {
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         return db.withTransaction {
-            db.lessonDao().markLessonCompleted(lessonId)
-            db.activityDao().insertPracticeLog(
-                PracticeLogEntity(
-                    activityType = PracticeActivityType.LESSON.name,
-                    title = title,
-                    dateKey = DateUtils.todayKey(),
-                    durationMinutes = minutes.coerceAtLeast(1),
-                    scorePercent = 100,
-                    feedbackSummary = "Completed micro-lesson & check"
+            val newlyCompleted = db.lessonDao().markLessonCompletedIfPending(lessonId, now)
+            if (newlyCompleted > 0) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.LESSON.name,
+                        title = title,
+                        dateKey = today,
+                        durationMinutes = minutes.coerceAtLeast(1),
+                        scorePercent = 100,
+                        feedbackSummary = "Completed micro-lesson & check",
+                        createdAt = now,
+                        inputMode = SpeechInputMode.SESSION.name,
+                        attemptKey = "first:lesson:$lessonId"
+                    )
                 )
-            )
-            awardXpIfEligible("lesson:$lessonId", PracticeActivityType.LESSON, GamificationEngine.XP_LESSON)
+                awardXpIfEligible("lesson:$lessonId", PracticeActivityType.LESSON, GamificationEngine.XP_LESSON)
+            } else if (!replayAttemptKey.isNullOrBlank()) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.LESSON.name,
+                        title = "Replay: $title",
+                        dateKey = today,
+                        durationMinutes = minutes.coerceAtLeast(1),
+                        scorePercent = 100,
+                        feedbackSummary = "Lesson replay review",
+                        createdAt = now,
+                        inputMode = SpeechInputMode.REPLAY.name,
+                        attemptKey = "replay:lesson:$lessonId:$replayAttemptKey"
+                    )
+                )
+                0
+            } else {
+                0
+            }
         }
     }
 
@@ -186,13 +283,14 @@ class OfflineSpeakReadyRepository(
     }
 
     override suspend fun recordVocabularyReview(wordId: String, knewIt: Boolean): Int {
-        val now = System.currentTimeMillis()
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         return db.withTransaction {
             val word = db.vocabularyDao().getWordById(wordId)
-            val sm2 = if (word != null) {
-                LearningIntelligence.computeNextSm2(word, knewIt, now)
+            val review = if (word != null) {
+                LearningIntelligence.computeNextSpacedReview(word, knewIt, now)
             } else {
-                com.example.domain.Sm2UpdateResult(
+                SpacedReviewUpdateResult(
                     learned = knewIt,
                     difficultyScore = if (knewIt) 0 else 2,
                     nextReviewAt = now + 86_400_000L,
@@ -204,24 +302,25 @@ class OfflineSpeakReadyRepository(
 
             db.vocabularyDao().updateSpacedRepetitionStatus(
                 wordId = wordId,
-                learned = sm2.learned,
-                difficulty = sm2.difficultyScore,
+                learned = review.learned,
+                difficulty = review.difficultyScore,
                 timestamp = now,
-                nextReviewAt = sm2.nextReviewAt,
-                repetitionCount = sm2.repetitionCount,
-                intervalDays = sm2.intervalDays,
-                easeFactor = sm2.easeFactor
+                nextReviewAt = review.nextReviewAt,
+                repetitionCount = review.repetitionCount,
+                intervalDays = review.intervalDays,
+                easeFactor = review.easeFactor
             )
             db.activityDao().insertPracticeLog(
                 PracticeLogEntity(
                     activityType = PracticeActivityType.VOCAB_REVISION.name,
-                    title = if (knewIt) "Vocabulary mastered (next in ${sm2.intervalDays}d)" else "Word queued for revision",
-                    dateKey = DateUtils.todayKey(),
+                    title = if (knewIt) "Vocabulary reviewed (next in ${review.intervalDays}d)" else "Word scheduled for 12h retry",
+                    dateKey = today,
                     durationMinutes = 1,
-                    scorePercent = if (knewIt) 100 else 50
+                    scorePercent = if (knewIt) 100 else 50,
+                    createdAt = now,
+                    inputMode = SpeechInputMode.SESSION.name
                 )
             )
-            val today = DateUtils.todayKey()
             awardXpIfEligible(
                 sourceKey = "vocab:$wordId:$today",
                 activityType = PracticeActivityType.VOCAB_REVISION,
@@ -242,7 +341,8 @@ class OfflineSpeakReadyRepository(
                 englishText = englishText.trim(),
                 hindiNote = hindiNote,
                 gujaratiNote = gujaratiNote,
-                sourceLabel = sourceLabel
+                sourceLabel = sourceLabel,
+                createdAt = nowMillisProvider()
             )
         )
     }
@@ -251,19 +351,48 @@ class OfflineSpeakReadyRepository(
         db.savedSentenceDao().deleteSentence(id)
     }
 
-    override suspend fun recordSpeakingPractice(title: String, minutes: Int, matchPercent: Int, feedback: String): Int {
-        val today = DateUtils.todayKey()
+    override suspend fun recordSpeakingPractice(
+        title: String,
+        minutes: Int,
+        matchPercent: Int,
+        feedback: String,
+        inputMode: SpeechInputMode,
+        attemptKey: String?
+    ): Int {
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
+        val clampedPercent = matchPercent.coerceIn(0, 100)
         return db.withTransaction {
-            db.activityDao().insertPracticeLog(
-                PracticeLogEntity(
-                    activityType = PracticeActivityType.SPEAKING.name,
-                    title = title,
-                    dateKey = today,
-                    durationMinutes = minutes.coerceAtLeast(1),
-                    scorePercent = matchPercent,
-                    feedbackSummary = feedback
+            val inserted = if (!attemptKey.isNullOrBlank()) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.SPEAKING.name,
+                        title = title,
+                        dateKey = today,
+                        durationMinutes = minutes.coerceAtLeast(1),
+                        scorePercent = clampedPercent,
+                        feedbackSummary = feedback,
+                        createdAt = now,
+                        inputMode = inputMode.name,
+                        attemptKey = "speak:$attemptKey"
+                    )
                 )
-            )
+            } else {
+                db.activityDao().insertPracticeLog(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.SPEAKING.name,
+                        title = title,
+                        dateKey = today,
+                        durationMinutes = minutes.coerceAtLeast(1),
+                        scorePercent = clampedPercent,
+                        feedbackSummary = feedback,
+                        createdAt = now,
+                        inputMode = inputMode.name
+                    )
+                )
+                1L
+            }
+            if (inserted == -1L) return@withTransaction 0
             awardXpIfEligible(
                 sourceKey = "speak:${title.hashCode()}:$today",
                 activityType = PracticeActivityType.SPEAKING,
@@ -279,17 +408,21 @@ class OfflineSpeakReadyRepository(
         minutes: Int,
         feedback: String
     ): Int {
-        val today = DateUtils.todayKey()
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
+        val clamped = scorePercent.coerceIn(0, 100)
         return db.withTransaction {
-            db.interviewDao().recordPractice(questionId, scorePercent)
+            db.interviewDao().recordPractice(questionId, clamped, now)
             db.activityDao().insertPracticeLog(
                 PracticeLogEntity(
                     activityType = PracticeActivityType.INTERVIEW.name,
                     title = title,
                     dateKey = today,
                     durationMinutes = minutes.coerceAtLeast(2),
-                    scorePercent = scorePercent,
-                    feedbackSummary = feedback
+                    scorePercent = clamped,
+                    feedbackSummary = feedback,
+                    createdAt = now,
+                    inputMode = SpeechInputMode.SESSION.name
                 )
             )
             awardXpIfEligible(
@@ -301,7 +434,8 @@ class OfflineSpeakReadyRepository(
     }
 
     override suspend fun recordRoleplayCompletion(title: String, scorePercent: Int, minutes: Int): Int {
-        val today = DateUtils.todayKey()
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         return db.withTransaction {
             db.activityDao().insertPracticeLog(
                 PracticeLogEntity(
@@ -309,8 +443,10 @@ class OfflineSpeakReadyRepository(
                     title = title,
                     dateKey = today,
                     durationMinutes = minutes.coerceAtLeast(2),
-                    scorePercent = scorePercent,
-                    feedbackSummary = "Completed workplace roleplay"
+                    scorePercent = scorePercent.coerceIn(0, 100),
+                    feedbackSummary = "Completed workplace roleplay",
+                    createdAt = now,
+                    inputMode = SpeechInputMode.SESSION.name
                 )
             )
             awardXpIfEligible(
@@ -321,47 +457,108 @@ class OfflineSpeakReadyRepository(
         }
     }
 
-    override suspend fun completeGrammarLesson(id: String, title: String): Int {
+    override suspend fun completeGrammarLesson(
+        id: String,
+        title: String,
+        replayAttemptKey: String?
+    ): Int {
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         return db.withTransaction {
-            db.grammarDao().markGrammarCompleted(id)
-            db.activityDao().insertPracticeLog(
-                PracticeLogEntity(
-                    activityType = PracticeActivityType.GRAMMAR_QUIZ.name,
-                    title = title,
-                    dateKey = DateUtils.todayKey(),
-                    durationMinutes = 3,
-                    scorePercent = 100
+            val newlyCompleted = db.grammarDao().markGrammarCompletedIfPending(id)
+            if (newlyCompleted > 0) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.GRAMMAR_QUIZ.name,
+                        title = title,
+                        dateKey = today,
+                        durationMinutes = 3,
+                        scorePercent = 100,
+                        createdAt = now,
+                        inputMode = SpeechInputMode.SESSION.name,
+                        attemptKey = "first:grammar:$id"
+                    )
                 )
-            )
-            awardXpIfEligible(
-                sourceKey = "grammar:$id",
-                activityType = PracticeActivityType.GRAMMAR_QUIZ,
-                xpAmount = GamificationEngine.XP_GRAMMAR
-            )
+                awardXpIfEligible(
+                    sourceKey = "grammar:$id",
+                    activityType = PracticeActivityType.GRAMMAR_QUIZ,
+                    xpAmount = GamificationEngine.XP_GRAMMAR
+                )
+            } else if (!replayAttemptKey.isNullOrBlank()) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.GRAMMAR_QUIZ.name,
+                        title = "Replay: $title",
+                        dateKey = today,
+                        durationMinutes = 3,
+                        scorePercent = 100,
+                        feedbackSummary = "Grammar topic review",
+                        createdAt = now,
+                        inputMode = SpeechInputMode.REPLAY.name,
+                        attemptKey = "replay:grammar:$id:$replayAttemptKey"
+                    )
+                )
+                0
+            } else {
+                0
+            }
         }
     }
 
-    override suspend fun recordQuizResult(quizTitle: String, totalQuestions: Int, correctCount: Int): Int {
-        val percent = if (totalQuestions > 0) (correctCount * 100) / totalQuestions else 0
-        val today = DateUtils.todayKey()
+    override suspend fun recordQuizResult(
+        quizTitle: String,
+        totalQuestions: Int,
+        correctCount: Int,
+        attemptKey: String?
+    ): Int {
+        require(totalQuestions > 0) { "totalQuestions must be positive (was $totalQuestions)" }
+        require(correctCount in 0..totalQuestions) {
+            "correctCount ($correctCount) must be between 0 and totalQuestions ($totalQuestions)"
+        }
+        val percent = ((correctCount.toLong() * 100L) / totalQuestions.toLong()).toInt().coerceIn(0, 100)
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
+        val normalizedAttemptKey = attemptKey?.takeIf { it.isNotBlank() }?.let { "quiz:$it" }
+
         return db.withTransaction {
-            db.activityDao().insertQuizResult(
-                QuizResultEntity(
-                    quizTitle = quizTitle,
-                    totalQuestions = totalQuestions,
-                    correctCount = correctCount,
-                    scorePercent = percent,
-                    dateKey = today
+            val resultId = if (normalizedAttemptKey != null) {
+                db.activityDao().insertQuizResultIfNew(
+                    QuizResultEntity(
+                        quizTitle = quizTitle,
+                        totalQuestions = totalQuestions,
+                        correctCount = correctCount,
+                        scorePercent = percent,
+                        dateKey = today,
+                        createdAt = now,
+                        attemptKey = normalizedAttemptKey
+                    )
                 )
-            )
-            db.activityDao().insertPracticeLog(
+            } else {
+                db.activityDao().insertQuizResult(
+                    QuizResultEntity(
+                        quizTitle = quizTitle,
+                        totalQuestions = totalQuestions,
+                        correctCount = correctCount,
+                        scorePercent = percent,
+                        dateKey = today,
+                        createdAt = now
+                    )
+                )
+                1L
+            }
+            if (resultId == -1L) return@withTransaction 0
+
+            db.activityDao().insertPracticeLogIfNew(
                 PracticeLogEntity(
                     activityType = PracticeActivityType.GRAMMAR_QUIZ.name,
                     title = quizTitle,
                     dateKey = today,
                     durationMinutes = 3,
                     scorePercent = percent,
-                    feedbackSummary = "$correctCount/$totalQuestions correct"
+                    feedbackSummary = "$correctCount/$totalQuestions correct",
+                    createdAt = now,
+                    inputMode = SpeechInputMode.SESSION.name,
+                    attemptKey = normalizedAttemptKey
                 )
             )
             awardXpIfEligible(
@@ -372,25 +569,52 @@ class OfflineSpeakReadyRepository(
         }
     }
 
-    override suspend fun completeChallengeDay(dayNumber: Int, title: String): Int {
-        val today = DateUtils.todayKey()
+    override suspend fun completeChallengeDay(
+        dayNumber: Int,
+        title: String,
+        replayAttemptKey: String?
+    ): Int {
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
         return db.withTransaction {
-            db.challengeDao().completeDay(dayNumber)
-            db.activityDao().insertPracticeLog(
-                PracticeLogEntity(
-                    activityType = PracticeActivityType.CHALLENGE.name,
-                    title = "30-Day Challenge Day $dayNumber: $title",
-                    dateKey = today,
-                    durationMinutes = 5,
-                    scorePercent = 100,
-                    feedbackSummary = "Daily challenge badge earned"
+            val newlyCompleted = db.challengeDao().completeDayIfPending(dayNumber, now)
+            if (newlyCompleted > 0) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.CHALLENGE.name,
+                        title = "30-Day Challenge Day $dayNumber: $title",
+                        dateKey = today,
+                        durationMinutes = 5,
+                        scorePercent = 100,
+                        feedbackSummary = "Daily challenge badge earned",
+                        createdAt = now,
+                        inputMode = SpeechInputMode.SESSION.name,
+                        attemptKey = "first:challenge:$dayNumber"
+                    )
                 )
-            )
-            awardXpIfEligible(
-                sourceKey = "challenge_day:$dayNumber",
-                activityType = PracticeActivityType.CHALLENGE,
-                xpAmount = GamificationEngine.XP_SPEAKING
-            )
+                awardXpIfEligible(
+                    sourceKey = "challenge_day:$dayNumber",
+                    activityType = PracticeActivityType.CHALLENGE,
+                    xpAmount = GamificationEngine.XP_SPEAKING
+                )
+            } else if (!replayAttemptKey.isNullOrBlank()) {
+                db.activityDao().insertPracticeLogIfNew(
+                    PracticeLogEntity(
+                        activityType = PracticeActivityType.CHALLENGE.name,
+                        title = "Replay Day $dayNumber: $title",
+                        dateKey = today,
+                        durationMinutes = 5,
+                        scorePercent = 100,
+                        feedbackSummary = "Daily challenge practice replay",
+                        createdAt = now,
+                        inputMode = SpeechInputMode.REPLAY.name,
+                        attemptKey = "replay:challenge:$dayNumber:$replayAttemptKey"
+                    )
+                )
+                0
+            } else {
+                0
+            }
         }
     }
 
@@ -401,15 +625,18 @@ class OfflineSpeakReadyRepository(
         passed: Boolean,
         feedback: String
     ): Int {
-        val today = DateUtils.todayKey()
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
+        val clamped = scorePercent.coerceIn(0, 100)
         return db.withTransaction {
             db.gamificationDao().insertBossResult(
                 BossResultEntity(
                     bossId = bossId,
                     title = title,
-                    scorePercent = scorePercent,
+                    scorePercent = clamped,
                     passed = passed,
-                    feedback = feedback
+                    feedback = feedback,
+                    createdAt = now
                 )
             )
             db.activityDao().insertPracticeLog(
@@ -418,8 +645,10 @@ class OfflineSpeakReadyRepository(
                     title = title,
                     dateKey = today,
                     durationMinutes = 5,
-                    scorePercent = scorePercent,
-                    feedbackSummary = feedback
+                    scorePercent = clamped,
+                    feedbackSummary = feedback,
+                    createdAt = now,
+                    inputMode = SpeechInputMode.SESSION.name
                 )
             )
             if (passed) {
@@ -439,29 +668,33 @@ class OfflineSpeakReadyRepository(
     }
 
     override suspend fun saveAiTurn(persona: String, scenario: String, feedback: AiTurnFeedback): Int {
-        val today = DateUtils.todayKey()
-        return db.withTransaction {
-            db.aiConversationDao().insertTurn(
-                AiConversationTurnEntity(
-                    persona = persona,
-                    scenario = scenario,
-                    userText = feedback.userSaid,
-                    correctedSentence = feedback.correctedSentence,
-                    whyBetter = feedback.whyBetter,
-                    hindiExplanation = feedback.hindiExplanation,
-                    gujaratiExplanation = feedback.gujaratiExplanation,
-                    alternatives = feedback.alternatives.joinToString(" | "),
-                    followUpQuestion = feedback.followUpQuestion
-                )
+        val now = nowMillisProvider()
+        val today = DateUtils.todayKey(now)
+        aiDao.insertTurn(
+            AiConversationTurnEntity(
+                persona = persona,
+                scenario = scenario,
+                userText = feedback.userSaid,
+                correctedSentence = feedback.correctedSentence,
+                whyBetter = feedback.whyBetter,
+                hindiExplanation = feedback.hindiExplanation,
+                gujaratiExplanation = feedback.gujaratiExplanation,
+                alternatives = feedback.alternatives.joinToString(" | "),
+                followUpQuestion = feedback.followUpQuestion,
+                createdAt = now
             )
+        )
+        return db.withTransaction {
             db.activityDao().insertPracticeLog(
                 PracticeLogEntity(
                     activityType = PracticeActivityType.AI_COMPANION.name,
                     title = "AI Coach: $scenario",
                     dateKey = today,
                     durationMinutes = 2,
-                    scorePercent = 100,
-                    feedbackSummary = feedback.whyBetter.take(80)
+                    scorePercent = null,
+                    feedbackSummary = feedback.whyBetter.take(80),
+                    createdAt = now,
+                    inputMode = SpeechInputMode.TYPED.name
                 )
             )
             awardXpIfEligible(
@@ -472,7 +705,13 @@ class OfflineSpeakReadyRepository(
         }
     }
 
+    override suspend fun clearAiHistory() {
+        aiHistoryDb?.aiConversationDao()?.clearTurns()
+        db.aiConversationDao().clearTurns()
+    }
+
     override suspend fun clearAllUserProgress() {
+        clearAiHistory()
         db.withTransaction {
             db.lessonDao().resetAllProgress()
             db.vocabularyDao().resetAllProgress()
@@ -485,7 +724,6 @@ class OfflineSpeakReadyRepository(
             db.gamificationDao().clearXpEvents()
             db.gamificationDao().resetAchievements()
             db.gamificationDao().clearBossResults()
-            db.aiConversationDao().clearTurns()
         }
     }
 }

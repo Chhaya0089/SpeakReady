@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BossResultEntity::class,
         AiConversationTurnEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SpeakReadyDatabase : RoomDatabase() {
@@ -148,6 +148,20 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE lessons ADD COLUMN cefrLevel TEXT NOT NULL DEFAULT 'A1'")
+                db.execSQL("ALTER TABLE lessons ADD COLUMN skillFocus TEXT NOT NULL DEFAULT 'SPEAKING'")
+                db.execSQL("ALTER TABLE vocabulary ADD COLUMN cefrLevel TEXT NOT NULL DEFAULT 'A1'")
+                db.execSQL("ALTER TABLE vocabulary ADD COLUMN skillFocus TEXT NOT NULL DEFAULT 'VOCABULARY'")
+                db.execSQL("ALTER TABLE practice_logs ADD COLUMN inputMode TEXT NOT NULL DEFAULT 'SESSION'")
+                db.execSQL("ALTER TABLE practice_logs ADD COLUMN attemptKey TEXT")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_practice_logs_attemptKey ON practice_logs(attemptKey)")
+                db.execSQL("ALTER TABLE quiz_results ADD COLUMN attemptKey TEXT")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_quiz_results_attemptKey ON quiz_results(attemptKey)")
+            }
+        }
+
         fun getInstance(context: Context): SpeakReadyDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -155,7 +169,7 @@ abstract class SpeakReadyDatabase : RoomDatabase() {
                     SpeakReadyDatabase::class.java,
                     "speakready_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance

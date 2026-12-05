@@ -82,9 +82,11 @@ import com.example.domain.EvaluationEngine
 import com.example.domain.GlobalEnglishHelper
 import com.example.models.EnglishVariant
 import com.example.models.LearningTrack
+import com.example.models.SkillFocus
 import com.example.models.SpeakingComparisonResult
 import com.example.models.UiExperienceMode
 import com.example.speech.SpeechRecognitionState
+import java.util.UUID
 import com.example.ui.MainDashboardState
 import com.example.ui.components.AudioPlaybackBar
 import com.example.ui.components.BilingualMeaningCard
@@ -462,7 +464,12 @@ private fun JourneySteppingNodeCard(
                         }
                     }
                     Text(
-                        text = "${lesson.objective} • ${lesson.estimatedMinutes}m • +15 XP",
+                        text = "${lesson.cefrLevel} • ${SkillFocus.fromId(lesson.skillFocus).label} • ~${lesson.estimatedMinutes} min • +15 XP",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Text(
+                        text = lesson.objective,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -521,8 +528,8 @@ fun LessonDetailScreen(
     onStartListening: () -> Unit,
     onStopListening: () -> Unit,
     onSaveSentence: (String, String, String, String) -> Unit,
-    onRecordQuizResult: (String, Int, Int) -> Unit = { _, _, _ -> },
-    onMarkCompleted: (LessonEntity) -> Unit,
+    onRecordQuizResult: (String, Int, Int, String?) -> Unit = { _, _, _, _ -> },
+    onMarkCompleted: (LessonEntity, String?) -> Unit,
     onSetEnglishVariant: (EnglishVariant) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -558,13 +565,10 @@ fun LessonDetailScreen(
 
     var selectedQuizOption by remember(lesson.id) { mutableIntStateOf(-1) }
     var quizSubmitted by remember(lesson.id) { mutableStateOf(false) }
+    var quizAttemptNonce by remember(lesson.id) { mutableIntStateOf(0) }
     var typedPractice by remember(lesson.id) { mutableStateOf("") }
     var practiceResult by remember(lesson.id) { mutableStateOf<SpeakingComparisonResult?>(null) }
     var savedBanner by remember(lesson.id) { mutableStateOf(false) }
-
-    if (speechState is SpeechRecognitionState.Result && typedPractice != speechState.transcript) {
-        typedPractice = speechState.transcript
-    }
 
     val variantNote = remember(lesson.id) {
         GlobalEnglishHelper.findForText("${lesson.englishSentence} ${lesson.practicePrompt} ${lesson.explanation}")
@@ -616,6 +620,22 @@ fun LessonDetailScreen(
             // Objective + Key Sentence
             SpeakReadyCard(reducedMotion = reducedMotion) {
                 Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${lesson.cefrLevel} • ${SkillFocus.fromId(lesson.skillFocus).label}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = "~${lesson.estimatedMinutes} min offline",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
                         text = "Objective: ${lesson.objective}",
                         style = MaterialTheme.typography.labelLarge,
@@ -715,11 +735,18 @@ fun LessonDetailScreen(
                         ) {
                             Column(modifier = Modifier.padding(SpeakReadySpacing.md), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                                 Text(
-                                    text = "Matched ${res.matchedWordsCount}/${res.totalExpectedWords} key words (${res.wordOverlapPercent}%)",
+                                    text = "Ordered Word Coverage: ${res.matchedWordsCount}/${res.totalExpectedWords} (${res.orderedCoveragePercent}%)",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                if (!res.orderPreserved) {
+                                    Text(
+                                        text = "Word order shifted compared to the prompt—try keeping the phrase sequence.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AmberTertiary
+                                    )
+                                }
                                 if (matchedWords.isNotEmpty() || res.missingWords.isNotEmpty()) {
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs),
@@ -756,6 +783,11 @@ fun LessonDetailScreen(
                                 res.suggestions.firstOrNull()?.let { tip ->
                                     Text(tip, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                Text(
+                                    text = res.measurementNote,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -807,7 +839,12 @@ fun LessonDetailScreen(
                             onClick = {
                                 quizSubmitted = true
                                 val gotCorrect = selectedQuizOption == lesson.quizCorrectIndex
-                                onRecordQuizResult("${lesson.title} Check", 1, if (gotCorrect) 1 else 0)
+                                onRecordQuizResult(
+                                    "${lesson.title} Check",
+                                    1,
+                                    if (gotCorrect) 1 else 0,
+                                    "${lesson.id}_check_$quizAttemptNonce"
+                                )
                             },
                             enabled = selectedQuizOption >= 0,
                             modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
@@ -821,13 +858,24 @@ fun LessonDetailScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = if (gotCorrect) SuccessGreen else MaterialTheme.colorScheme.primary
                         )
+                        OutlinedButton(
+                            onClick = {
+                                quizSubmitted = false
+                                selectedQuizOption = -1
+                                quizAttemptNonce += 1
+                            },
+                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                        ) {
+                            Text("Try Check Again")
+                        }
                     }
                 }
             }
 
             Button(
                 onClick = {
-                    onMarkCompleted(lesson)
+                    val replayKey = if (lesson.isCompleted) UUID.randomUUID().toString() else null
+                    onMarkCompleted(lesson, replayKey)
                     AdManager.onLessonCompletedNaturalTransition(activity, state.settings.uiExperienceMode)
                     onBack()
                 },
@@ -839,7 +887,7 @@ fun LessonDetailScreen(
             ) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null)
                 Spacer(modifier = Modifier.width(SpeakReadySpacing.sm))
-                Text(if (lesson.isCompleted) "Completed (Practice Again)" else "Mark Lesson Completed (+15 XP)")
+                Text(if (lesson.isCompleted) "Replay Lesson (Save Review)" else "Mark Lesson Completed (+15 XP)")
             }
 
             Spacer(modifier = Modifier.height(SpeakReadySpacing.lg))

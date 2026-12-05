@@ -60,6 +60,7 @@ import com.example.ads.SpeakReadyBannerAd
 import com.example.database.VocabularyEntity
 import com.example.domain.GlobalEnglishHelper
 import com.example.domain.LearningIntelligence
+import com.example.models.CefrLevel
 import com.example.models.EnglishVariant
 import com.example.models.VocabCategory
 import com.example.ui.MainDashboardState
@@ -107,10 +108,19 @@ fun VocabularyScreen(
     }
 
     val words = remember(state.vocabulary, selectedFilter, searchQuery) {
-        val base = when (selectedFilter) {
-            "favorites" -> state.vocabulary.filter { it.isFavorite }
-            "difficult" -> state.vocabulary.sortedByDescending { it.difficultyScore }
-            "all" -> state.vocabulary
+        val now = System.currentTimeMillis()
+        val base = when {
+            selectedFilter == "favorites" -> state.vocabulary.filter { it.isFavorite }
+            selectedFilter == "due" -> state.vocabulary.filter { LearningIntelligence.isDueNow(it, now) }
+            selectedFilter == "new" -> state.vocabulary.filter { LearningIntelligence.isNewUnreviewed(it) }
+            selectedFilter == "difficult" -> state.vocabulary
+                .filter { LearningIntelligence.isDifficultPending(it) }
+                .sortedByDescending { it.difficultyScore }
+            selectedFilter.startsWith("cefr:") -> {
+                val cefrCode = selectedFilter.removePrefix("cefr:")
+                state.vocabulary.filter { it.cefrLevel.equals(cefrCode, ignoreCase = true) }
+            }
+            selectedFilter == "all" -> state.vocabulary
             else -> state.vocabulary.filter { it.categoryId == selectedFilter }
         }
         if (searchQuery.isBlank()) base
@@ -168,7 +178,7 @@ fun VocabularyScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (revisionBoostUnlocked) "Boosted SM-2 Deck" else "SM-2 Smart Revision",
+                        text = if (revisionBoostUnlocked) "Boosted Spaced Review" else "SM-2-Inspired Smart Revision",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -331,15 +341,15 @@ fun VocabularyScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "${state.progress.totalVocabularyLearned} / ${state.vocabulary.size} mastered",
+                                        text = "${state.progress.totalVocabularyRecalled} recalled • ${state.progress.totalVocabularyFamiliar} known (of ${state.vocabulary.size})",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "${state.progress.dueSpacedRepetitionCount} cards due for SM-2 spaced review",
+                                        text = "${state.progress.dueSpacedRepetitionCount} due now (${state.progress.overdueSpacedRepetitionCount} overdue) • SM-2-inspired schedule",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
@@ -354,21 +364,26 @@ fun VocabularyScreen(
                             }
 
                             if (cefrBreakdown.isNotEmpty()) {
-                                Row(
+                                LazyRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
                                 ) {
-                                    cefrBreakdown.forEach { tier ->
+                                    items(cefrBreakdown, key = { it.tier }) { tier ->
                                         Surface(
+                                            onClick = { selectedFilter = "cefr:${tier.tier}" },
                                             shape = RoundedCornerShape(10.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                            color = if (selectedFilter == "cefr:${tier.tier}") {
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                            }
                                         ) {
                                             Column(
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
                                                 Text(tier.tier, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = FreshMint)
-                                                Text("${tier.learnedCount}/${tier.count}", style = MaterialTheme.typography.labelSmall)
+                                                Text("${tier.recalledCount}/${tier.count}", style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -432,6 +447,20 @@ fun VocabularyScreen(
                         }
                         item {
                             FilterChip(
+                                selected = selectedFilter == "due",
+                                onClick = { selectedFilter = "due" },
+                                label = { Text("Due Now (${state.progress.dueSpacedRepetitionCount})") }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = selectedFilter == "new",
+                                onClick = { selectedFilter = "new" },
+                                label = { Text("New") }
+                            )
+                        }
+                        item {
+                            FilterChip(
                                 selected = selectedFilter == "favorites",
                                 onClick = { selectedFilter = "favorites" },
                                 label = { Text("Favourites (${state.favoriteVocabulary.size})") }
@@ -441,7 +470,7 @@ fun VocabularyScreen(
                             FilterChip(
                                 selected = selectedFilter == "difficult",
                                 onClick = { selectedFilter = "difficult" },
-                                label = { Text("Needs Revision") }
+                                label = { Text("Tricky (${state.progress.difficultVocabularyCount})") }
                             )
                         }
                         items(VocabCategory.entries, key = { it.id }) { cat ->
@@ -449,6 +478,14 @@ fun VocabularyScreen(
                                 selected = selectedFilter == cat.id,
                                 onClick = { selectedFilter = cat.id },
                                 label = { Text(cat.label) }
+                            )
+                        }
+                        items(CefrLevel.entries, key = { it.code }) { level ->
+                            val key = "cefr:${level.code}"
+                            FilterChip(
+                                selected = selectedFilter == key,
+                                onClick = { selectedFilter = key },
+                                label = { Text(level.code) }
                             )
                         }
                     }
@@ -501,7 +538,7 @@ fun VocabularyScreen(
                                             ""
                                         }
                                         Text(
-                                            text = "${word.partOfSpeech} • ${word.categoryId.replaceFirstChar { it.uppercase() }}$intervalTag",
+                                            text = "${word.cefrLevel} • ${word.partOfSpeech} • ${word.categoryId.replaceFirstChar { it.uppercase() }}$intervalTag",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

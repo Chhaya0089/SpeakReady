@@ -1,6 +1,8 @@
 package com.example.data
 
 import com.example.database.VocabularyEntity
+import com.example.models.CefrLevel
+import com.example.models.SkillFocus
 
 object VocabularySeedPart1 {
     data class SeedWord(
@@ -13,13 +15,81 @@ object VocabularySeedPart1 {
         val example: String,
         val synonyms: String,
         val related: String,
-        val cat: String
+        val cat: String,
+        val explicitId: String? = null
     )
+
+    private val reviewedCefrByWord: Map<String, CefrLevel> = mapOf(
+        // Pre-A1 Starter
+        "Hello" to CefrLevel.PRE_A1, "Thank you" to CefrLevel.PRE_A1, "Please" to CefrLevel.PRE_A1,
+        "Name" to CefrLevel.PRE_A1, "Water" to CefrLevel.PRE_A1, "Sorry" to CefrLevel.PRE_A1,
+        // Everyday A1-B1
+        "Calm" to CefrLevel.A1, "Common" to CefrLevel.A1, "Decide" to CefrLevel.A1,
+        "Example" to CefrLevel.A1, "Excited" to CefrLevel.A1, "Excuse" to CefrLevel.A1,
+        "Explain" to CefrLevel.A1, "Focus" to CefrLevel.A1, "Friendly" to CefrLevel.A1,
+        "Habit" to CefrLevel.A1, "Honest" to CefrLevel.A1, "Improve" to CefrLevel.A1,
+        "Listen" to CefrLevel.A1, "Manage" to CefrLevel.A1, "Polite" to CefrLevel.A1,
+        "Practise" to CefrLevel.A1,
+        "Arrange" to CefrLevel.A2, "Available" to CefrLevel.A2, "Avoid" to CefrLevel.A2,
+        "Bargain" to CefrLevel.A2, "Brief" to CefrLevel.A2, "Comfortable" to CefrLevel.A2,
+        "Compare" to CefrLevel.A2, "Complain" to CefrLevel.A2, "Confirm" to CefrLevel.A2,
+        "Consider" to CefrLevel.A2, "Convenient" to CefrLevel.A2, "Delay" to CefrLevel.A2,
+        "Describe" to CefrLevel.A2, "Difference" to CefrLevel.A2, "Difficult" to CefrLevel.A2,
+        "Discuss" to CefrLevel.A2, "Effort" to CefrLevel.A2, "Encourage" to CefrLevel.A2,
+        "Everyday" to CefrLevel.A2, "Expect" to CefrLevel.A2, "Familiar" to CefrLevel.A2,
+        "Grateful" to CefrLevel.A2, "Include" to CefrLevel.A2, "Inform" to CefrLevel.A2,
+        "Notice" to CefrLevel.A2, "Patient" to CefrLevel.A2,
+        "Acknowledge" to CefrLevel.B1, "Apparent" to CefrLevel.B1, "Appreciate" to CefrLevel.B1,
+        "Assure" to CefrLevel.B1, "Clarify" to CefrLevel.B1, "Concern" to CefrLevel.B1,
+        "Courteous" to CefrLevel.B1, "Curious" to CefrLevel.B1, "Dependable" to CefrLevel.B1,
+        "Determine" to CefrLevel.B1, "Eager" to CefrLevel.B1, "Effective" to CefrLevel.B1,
+        "Essential" to CefrLevel.B1, "Flexible" to CefrLevel.B1, "Fluent" to CefrLevel.B1,
+        "Genuine" to CefrLevel.B1, "Gradual" to CefrLevel.B1, "Hesitate" to CefrLevel.B1,
+        // Business B1-C1
+        "Budget" to CefrLevel.B1, "Client" to CefrLevel.B1, "Demand" to CefrLevel.B1,
+        "Feedback" to CefrLevel.B1, "Goal" to CefrLevel.B1, "Growth" to CefrLevel.B1,
+        "Impact" to CefrLevel.B1, "Policy" to CefrLevel.B1, "Priority" to CefrLevel.B1,
+        "Quality" to CefrLevel.B1, "Risk" to CefrLevel.B1, "Target" to CefrLevel.B1,
+        "Compliance" to CefrLevel.C1, "Consensus" to CefrLevel.C1, "Cost-effective" to CefrLevel.C1,
+        // Interview B1-C1
+        "Background" to CefrLevel.B1, "Candidate" to CefrLevel.B1, "Career" to CefrLevel.B1,
+        "Challenge" to CefrLevel.B1, "Confident" to CefrLevel.B1, "Experience" to CefrLevel.B1,
+        "Fresher" to CefrLevel.B1, "Opportunity" to CefrLevel.B1, "Preparation" to CefrLevel.B1,
+        "Qualification" to CefrLevel.B1, "Reliable" to CefrLevel.B1, "Responsibility" to CefrLevel.B1,
+        "Resume" to CefrLevel.B1, "Role" to CefrLevel.B1, "Strength" to CefrLevel.B1,
+        "Teamwork" to CefrLevel.B1, "Weakness" to CefrLevel.B1,
+        "Articulate" to CefrLevel.C1, "Aspire" to CefrLevel.C1, "Composure" to CefrLevel.C1,
+        "Perseverance" to CefrLevel.C1, "Poise" to CefrLevel.C1, "Potential" to CefrLevel.C1,
+        "Resilience" to CefrLevel.C1,
+        // Office A2-B2
+        "Calendar" to CefrLevel.A2, "Colleague" to CefrLevel.A2, "Desk" to CefrLevel.A2,
+        "Inbox" to CefrLevel.A2, "Leave" to CefrLevel.A2, "Meeting" to CefrLevel.A2,
+        "Mute" to CefrLevel.A2, "Printer" to CefrLevel.A2, "Reminder" to CefrLevel.A2,
+        "Report" to CefrLevel.A2, "Schedule" to CefrLevel.A2,
+        "Correspondence" to CefrLevel.B2, "Etiquette" to CefrLevel.B2, "Extension" to CefrLevel.B2,
+        "Notice period" to CefrLevel.B2, "Resolution" to CefrLevel.B2, "Turnaround" to CefrLevel.B2,
+        // Professional B2-C2
+        "Accuracy" to CefrLevel.B2, "Clarity" to CefrLevel.B2, "Constructive" to CefrLevel.B2,
+        "Inclusive" to CefrLevel.B2, "Transparent" to CefrLevel.B2, "Validate" to CefrLevel.B2,
+        "Empirical" to CefrLevel.C2, "Nuance" to CefrLevel.C2, "Paradigm" to CefrLevel.C2,
+        "Precedent" to CefrLevel.C2, "Substantiate" to CefrLevel.C2, "Synergy" to CefrLevel.C2,
+        "Equivocal" to CefrLevel.C2, "Cogent" to CefrLevel.C2, "Unprecedented" to CefrLevel.C2,
+        "Disseminate" to CefrLevel.C2, "Eloquence" to CefrLevel.C2, "Circumspect" to CefrLevel.C2
+    )
+
+    fun cefrForWord(word: String, categoryId: String): CefrLevel =
+        reviewedCefrByWord[word] ?: when (categoryId) {
+            "everyday" -> CefrLevel.A2
+            "office" -> CefrLevel.B1
+            "business", "interview" -> CefrLevel.B2
+            "professional" -> CefrLevel.C1
+            else -> CefrLevel.B1
+        }
 
     fun toEntities(list: List<SeedWord>, offset: Int): List<VocabularyEntity> =
         list.mapIndexed { idx, w ->
             VocabularyEntity(
-                id = "voc_${offset + idx + 1}",
+                id = w.explicitId ?: "voc_${offset + idx + 1}",
                 word = w.word,
                 phonetic = w.phonetic,
                 partOfSpeech = w.pos,
@@ -29,11 +99,25 @@ object VocabularySeedPart1 {
                 exampleSentence = w.example,
                 synonyms = w.synonyms,
                 relatedWords = w.related,
-                categoryId = w.cat
+                categoryId = w.cat,
+                cefrLevel = cefrForWord(w.word, w.cat).code,
+                skillFocus = SkillFocus.VOCABULARY.id
             )
         }
 
-    fun getWords(): List<VocabularyEntity> = toEntities(rawWords, 0)
+    fun getWords(): List<VocabularyEntity> = toEntities(rawWords, 0) + toEntities(preA1StarterWords, 900)
+
+    fun curriculumMetadata(): Map<String, Pair<String, String>> =
+        (getWords() + VocabularySeedPart2.getWords()).associate { it.id to (it.cefrLevel to it.skillFocus) }
+
+    private val preA1StarterWords = listOf(
+        SeedWord("Hello", "/həˈləʊ/", "interj", "A simple polite greeting when meeting someone.", "नमस्ते", "નમસ્તે", "Hello! Nice to meet you.", "hi, greetings", "welcome, morning", "everyday", explicitId = "voc_pre_1"),
+        SeedWord("Thank you", "/ˈθæŋk juː/", "phrase", "Words used to show gratitude politely.", "धन्यवाद", "આભાર", "Thank you for your help today.", "thanks, grateful", "please, welcome", "everyday", explicitId = "voc_pre_2"),
+        SeedWord("Please", "/pliːz/", "adverb", "A polite word used when asking for something.", "कृपया", "કૃપા કરીને", "One glass of water, please.", "kindly", "thank you, polite", "everyday", explicitId = "voc_pre_3"),
+        SeedWord("Name", "/neɪm/", "noun", "The word someone or something is called by.", "नाम", "નામ", "My name is Meera.", "title, identity", "introduce, spell", "everyday", explicitId = "voc_pre_4"),
+        SeedWord("Water", "/ˈwɔːtər/", "noun", "Clean liquid we drink every day.", "पानी", "પાણી", "Could I have a glass of water, please?", "drink", "bottle, glass", "everyday", explicitId = "voc_pre_5"),
+        SeedWord("Sorry", "/ˈsɒri/", "adj", "A polite word said when apologizing or asking to repeat.", "माफ़ कीजिए", "માફ કરશો", "Sorry, could you say that again?", "apology, excuse me", "pardon, mistake", "everyday", explicitId = "voc_pre_6")
+    )
 
     private val rawWords = listOf(
         // EVERYDAY ENGLISH (60)

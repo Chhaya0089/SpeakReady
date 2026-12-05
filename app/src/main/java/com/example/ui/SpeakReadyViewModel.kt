@@ -39,10 +39,12 @@ import com.example.models.LearningRecommendation
 import com.example.models.PracticeActivityType
 import com.example.models.ProficiencyLevel
 import com.example.models.ProgressSummary
+import com.example.models.RecentAiTurnContext
 import com.example.models.ReminderFrequency
 import com.example.models.RoleplayScenario
-import com.example.models.SkillMasteryBreakdown
+import com.example.models.SkillProgressBreakdown
 import com.example.models.SpeakingComparisonResult
+import com.example.models.SpeechInputMode
 import com.example.models.TextSizePreference
 import com.example.models.ThemeMode
 import com.example.models.UiExperienceMode
@@ -56,13 +58,18 @@ import com.example.speech.SpeechRecognitionController
 import com.example.speech.SpeechRecognitionState
 import com.example.speech.TtsController
 import com.example.utilities.DateUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface AiChatUiState {
     data object Idle : AiChatUiState
@@ -99,7 +106,7 @@ data class MainDashboardState(
     val xpLevel: XpLevelInfo = GamificationEngine.computeLevelInfo(0),
     val dailyQuests: List<DailyQuest> = emptyList(),
     val weeklyChallenges: List<WeeklyChallenge> = emptyList(),
-    val skillMastery: SkillMasteryBreakdown = SkillMasteryBreakdown(0, 0, 0, 0, 0),
+    val skillProgress: SkillProgressBreakdown = SkillProgressBreakdown(0, 0, 0, 0, 0, 0),
     val recommendation: LearningRecommendation? = null,
     val progress: ProgressSummary = ProgressSummary(),
     val bonusMockUnlocked: Boolean = false,
@@ -115,6 +122,8 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     val speechController = SpeechRecognitionController(application)
 
     private val _bonusUnlocked = MutableStateFlow(false)
+    private val _dayTick = MutableStateFlow(DateUtils.todayKey())
+
     private val _lastSpeakingResult = MutableStateFlow<SpeakingComparisonResult?>(null)
     val lastSpeakingResult: StateFlow<SpeakingComparisonResult?> = _lastSpeakingResult.asStateFlow()
 
@@ -127,16 +136,29 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     private val _celebrationBanner = MutableStateFlow<CelebrationBanner?>(null)
     val celebrationBanner: StateFlow<CelebrationBanner?> = _celebrationBanner.asStateFlow()
 
+    private val aiRequestMutex = Mutex()
+    private var activeAiJob: Job? = null
+
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
         }
         viewModelScope.launch {
             combine(ttsController.isSpeaking, speechController.state) { ttsActive, srState ->
-                ttsActive || srState is SpeechRecognitionState.Listening
+                ttsActive ||
+                    srState is SpeechRecognitionState.Listening ||
+                    srState is SpeechRecognitionState.PartialTranscript ||
+                    srState is SpeechRecognitionState.Processing
             }.collect { active ->
                 AdManager.setSpeechOrAudioActive(active)
             }
+        }
+    }
+
+    fun refreshDayBoundary() {
+        val currentKey = DateUtils.todayKey()
+        if (_dayTick.value != currentKey) {
+            _dayTick.value = currentKey
         }
     }
 
@@ -170,14 +192,21 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         listOf(quizResults, xpEvents, achievements, bossResults, aiTurns)
     }
 
+    private val settingsAndFlagsFlow = combine(
+        settingsStore.settingsFlow,
+        _bonusUnlocked,
+        _dayTick
+    ) { settings, bonus, dayKey ->
+        Triple(settings, bonus, dayKey)
+    }
+
     @Suppress("UNCHECKED_CAST")
     val uiState: StateFlow<MainDashboardState> = combine(
-        settingsStore.settingsFlow,
+        settingsAndFlagsFlow,
         contentFlow,
         practiceFlow,
-        gamificationFlow,
-        _bonusUnlocked
-    ) { settings, content, practice, gamification, bonus ->
+        gamificationFlow
+    ) { (settings, bonus, _), content, practice, gamification ->
         val lessons = content[0] as List<LessonEntity>
         val vocab = content[1] as List<VocabularyEntity>
         val favVocab = content[2] as List<VocabularyEntity>
@@ -236,12 +265,19 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                 it.activityType == PracticeActivityType.AI_COMPANION.name
         }
         val dueVocabCount = LearningIntelligence.countDueForRevision(vocab, now)
+        val overdueVocabCount = LearningIntelligence.countOverdueForRevision(vocab, now)
+        val difficultVocabCount = LearningIntelligence.countDifficultWords(vocab)
+        val familiarOnlyVocab = vocab.count { it.isLearned && it.repetitionCount < 2 }
+        val recalledVocab = vocab.count { it.isLearned && it.repetitionCount >= 2 }
 
         val progress = ProgressSummary(
             totalLessonsCompleted = lessons.count { it.isCompleted },
             totalPracticeSessions = logs.size,
-            totalVocabularyLearned = vocab.count { it.isLearned },
+            totalVocabularyFamiliar = familiarOnlyVocab,
+            totalVocabularyRecalled = recalledVocab,
             dueSpacedRepetitionCount = dueVocabCount,
+            overdueSpacedRepetitionCount = overdueVocabCount,
+            difficultVocabularyCount = difficultVocabCount,
             favoriteVocabularyCount = favVocab.size,
             currentStreakDays = streakStatus.currentStreakDays,
             longestStreakDays = streakStatus.longestStreakDays,
@@ -268,7 +304,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
             vocab = vocab,
             bossResults = bossResults
         )
-        val skillMastery = LearningIntelligence.computeSkillMasteryBreakdown(
+        val skillProgress = LearningIntelligence.computeSkillProgressBreakdown(
             lessons = lessons,
             vocab = vocab,
             grammarLessons = grammarLessons,
@@ -312,7 +348,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
             xpLevel = xpLevel,
             dailyQuests = dailyQuests,
             weeklyChallenges = weeklyChallenges,
-            skillMastery = skillMastery,
+            skillProgress = skillProgress,
             recommendation = recommendation,
             progress = progress,
             bonusMockUnlocked = bonus,
@@ -378,7 +414,14 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     fun stopSpeechRecognition() = speechController.stopListening()
     fun resetSpeechRecognition() = speechController.resetState()
 
-    fun evaluateSpeaking(expected: String, spoken: String, saveToLog: Boolean = true): SpeakingComparisonResult {
+    fun evaluateSpeaking(
+        expected: String,
+        spoken: String,
+        saveToLog: Boolean = true,
+        inputMode: SpeechInputMode = SpeechInputMode.TYPED,
+        attemptKey: String? = null
+    ): SpeakingComparisonResult {
+        refreshDayBoundary()
         val result = EvaluationEngine.compareSpokenSentence(expected, spoken)
         _lastSpeakingResult.value = result
         if (saveToLog && spoken.isNotBlank()) {
@@ -386,8 +429,10 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                 val xp = repository.recordSpeakingPractice(
                     title = expected.ifBlank { spoken }.take(48),
                     minutes = 2,
-                    matchPercent = result.wordOverlapPercent,
-                    feedback = result.suggestions.firstOrNull().orEmpty()
+                    matchPercent = result.orderedCoveragePercent,
+                    feedback = result.suggestions.firstOrNull().orEmpty(),
+                    inputMode = inputMode,
+                    attemptKey = attemptKey
                 )
                 checkAndUnlockMilestones(xp, "Speaking Practice Complete")
             }
@@ -400,6 +445,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun evaluateInterviewResponse(question: InterviewQuestionEntity, answer: String): InterviewEvaluation {
+        refreshDayBoundary()
         val eval = EvaluationEngine.evaluateInterviewAnswer(
             question = question.question,
             answer = answer,
@@ -411,7 +457,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                 val xp = repository.recordInterviewPractice(
                     questionId = question.id,
                     title = question.question.take(50),
-                    scorePercent = eval.overallScore,
+                    scorePercent = eval.overallIndicatorPercent,
                     minutes = 3,
                     feedback = eval.improvements.firstOrNull() ?: "Clear structured answer"
                 )
@@ -430,42 +476,76 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         persona: AiPersona,
         scenario: AiScenario
     ) {
-        val currentSettings = uiState.value.settings
-        val recentPairs = uiState.value.aiTurns
-            .take(3)
-            .reversed()
-            .map { it.userText to it.followUpQuestion }
+        refreshDayBoundary()
+        if (activeAiJob?.isActive == true) return
+        activeAiJob = viewModelScope.launch {
+            aiRequestMutex.withLock {
+                try {
+                    _aiUiState.value = AiChatUiState.Loading
+                    val latestSettings = settingsStore.settingsFlow.first()
+                    val todayKey = DateUtils.todayKey()
+                    val freshQuotaUsed = if (latestSettings.aiCoachQuotaDate == todayKey) {
+                        latestSettings.aiCoachDailyQuotaUsed
+                    } else {
+                        0
+                    }
+                    val recentHistory = uiState.value.aiTurns
+                        .take(AiCompanionService.MAX_HISTORY_TURNS)
+                        .reversed()
+                        .map { turn ->
+                            RecentAiTurnContext(
+                                userText = turn.userText,
+                                correctedSentence = turn.correctedSentence,
+                                whyBetter = turn.whyBetter,
+                                followUpQuestion = turn.followUpQuestion
+                            )
+                        }
 
-        viewModelScope.launch {
-            _aiUiState.value = AiChatUiState.Loading
-            val result = AiCompanionService.evaluateConversationTurn(
-                userMessage = userMessage,
-                persona = persona,
-                scenario = scenario,
-                proficiency = currentSettings.proficiencyLevel,
-                nativeLanguage = currentSettings.nativeLanguage,
-                consentGranted = currentSettings.aiCoachConsentGranted,
-                quotaUsedToday = currentSettings.aiCoachDailyQuotaUsed,
-                recentHistoryPairs = recentPairs
-            )
-            result.fold(
-                onSuccess = { feedback ->
-                    settingsStore.incrementAiDailyQuota()
-                    val xp = repository.saveAiTurn(persona.label, scenario.label, feedback)
-                    checkAndUnlockMilestones(xp, "AI Coaching Turn")
-                    _aiUiState.value = AiChatUiState.Success(feedback, xp)
-                },
-                onFailure = { error ->
-                    _aiUiState.value = AiChatUiState.Error(
-                        error.localizedMessage ?: "AI Coach is unavailable right now."
+                    val result = AiCompanionService.evaluateConversationTurn(
+                        userMessage = userMessage,
+                        persona = persona,
+                        scenario = scenario,
+                        proficiency = latestSettings.proficiencyLevel,
+                        nativeLanguage = latestSettings.nativeLanguage,
+                        consentGranted = latestSettings.aiCoachConsentGranted,
+                        quotaUsedToday = freshQuotaUsed,
+                        recentHistory = recentHistory
                     )
+                    result.fold(
+                        onSuccess = { feedback ->
+                            settingsStore.incrementAiDailyQuota()
+                            val xp = repository.saveAiTurn(persona.label, scenario.label, feedback)
+                            checkAndUnlockMilestones(xp, "AI Coaching Turn")
+                            _aiUiState.value = AiChatUiState.Success(feedback, xp)
+                        },
+                        onFailure = { error ->
+                            _aiUiState.value = AiChatUiState.Error(
+                                error.localizedMessage ?: "AI Coach is unavailable right now."
+                            )
+                        }
+                    )
+                } catch (_: CancellationException) {
+                    _aiUiState.value = AiChatUiState.Idle
                 }
-            )
+            }
         }
+    }
+
+    fun cancelAiRequest() {
+        activeAiJob?.cancel()
+        activeAiJob = null
+        _aiUiState.value = AiChatUiState.Idle
     }
 
     fun resetAiState() {
         _aiUiState.value = AiChatUiState.Idle
+    }
+
+    fun clearAiHistory() {
+        viewModelScope.launch {
+            repository.clearAiHistory()
+            _aiUiState.value = AiChatUiState.Idle
+        }
     }
 
     fun completeOnboarding(
@@ -497,10 +577,20 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun completeLesson(lesson: LessonEntity) {
+    fun submitPlacementCheck(correctCount: Int): ProficiencyLevel {
+        val suggested = LearningIntelligence.evaluatePlacementLevel(correctCount)
         viewModelScope.launch {
-            val xp = repository.completeLesson(lesson.id, lesson.title, lesson.estimatedMinutes)
-            checkAndUnlockMilestones(xp, "Lesson Complete: ${lesson.title}")
+            settingsStore.setPlacementCompleted(suggested)
+        }
+        return suggested
+    }
+
+    fun completeLesson(lesson: LessonEntity, replayAttemptKey: String? = null) {
+        refreshDayBoundary()
+        viewModelScope.launch {
+            val xp = repository.completeLesson(lesson.id, lesson.title, lesson.estimatedMinutes, replayAttemptKey)
+            val label = if (replayAttemptKey != null) "Lesson Replayed: ${lesson.title}" else "Lesson Complete: ${lesson.title}"
+            checkAndUnlockMilestones(xp, label)
         }
     }
 
@@ -511,6 +601,7 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun recordVocabReview(word: VocabularyEntity, knewIt: Boolean) {
+        refreshDayBoundary()
         viewModelScope.launch {
             val xp = repository.recordVocabularyReview(word.id, knewIt)
             checkAndUnlockMilestones(xp, "Vocabulary Review")
@@ -529,35 +620,42 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun completeGrammarLesson(lesson: GrammarLessonEntity) {
+    fun completeGrammarLesson(lesson: GrammarLessonEntity, replayAttemptKey: String? = null) {
+        refreshDayBoundary()
         viewModelScope.launch {
-            val xp = repository.completeGrammarLesson(lesson.id, lesson.topicTitle)
-            checkAndUnlockMilestones(xp, "Grammar Mastery: ${lesson.topicTitle}")
+            val xp = repository.completeGrammarLesson(lesson.id, lesson.topicTitle, replayAttemptKey)
+            val label = if (replayAttemptKey != null) "Grammar Reviewed: ${lesson.topicTitle}" else "Grammar Mastery: ${lesson.topicTitle}"
+            checkAndUnlockMilestones(xp, label)
         }
     }
 
-    fun recordQuizResult(title: String, total: Int, correct: Int) {
+    fun recordQuizResult(title: String, total: Int, correct: Int, attemptKey: String? = null) {
+        refreshDayBoundary()
         viewModelScope.launch {
-            val xp = repository.recordQuizResult(title, total, correct)
+            val xp = repository.recordQuizResult(title, total, correct, attemptKey)
             checkAndUnlockMilestones(xp, "Quiz Finished")
         }
     }
 
     fun completeRoleplay(scenarioTitle: String, score: Int) {
+        refreshDayBoundary()
         viewModelScope.launch {
             val xp = repository.recordRoleplayCompletion(scenarioTitle, score, 3)
             checkAndUnlockMilestones(xp, "Roleplay Complete")
         }
     }
 
-    fun completeChallengeDay(day: ChallengeDayEntity) {
+    fun completeChallengeDay(day: ChallengeDayEntity, replayAttemptKey: String? = null) {
+        refreshDayBoundary()
         viewModelScope.launch {
-            val xp = repository.completeChallengeDay(day.dayNumber, day.title)
-            checkAndUnlockMilestones(xp, "Day ${day.dayNumber} Badge Earned")
+            val xp = repository.completeChallengeDay(day.dayNumber, day.title, replayAttemptKey)
+            val label = if (replayAttemptKey != null) "Day ${day.dayNumber} Replayed" else "Day ${day.dayNumber} Badge Earned"
+            checkAndUnlockMilestones(xp, label)
         }
     }
 
     fun recordBossChallengeResult(boss: BossChallengeSpec, scorePercent: Int, passed: Boolean) {
+        refreshDayBoundary()
         viewModelScope.launch {
             val feedback = if (passed) {
                 "Passed ${boss.title} with $scorePercent%!"
@@ -647,8 +745,14 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setAiConsent(granted: Boolean) {
-        viewModelScope.launch { settingsStore.setAiConsent(granted) }
+    fun setAiConsent(granted: Boolean, deleteHistory: Boolean = false) {
+        viewModelScope.launch {
+            settingsStore.setAiConsent(granted)
+            if (!granted && deleteHistory) {
+                repository.clearAiHistory()
+                _aiUiState.value = AiChatUiState.Idle
+            }
+        }
     }
 
     fun clearAllLearningData() {

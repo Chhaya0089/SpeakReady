@@ -67,7 +67,9 @@ import com.example.domain.GlobalEnglishHelper
 import com.example.localization.AppLocalizations
 import com.example.localization.LocalizationUtils
 import com.example.models.AppLanguage
+import com.example.models.CefrLevel
 import com.example.models.LearningObjective
+import com.example.models.ProficiencyLevel
 import com.example.models.UiExperienceMode
 import com.example.ui.CelebrationBanner
 import com.example.ui.MainDashboardState
@@ -121,16 +123,22 @@ fun HomeScreen(
         }
     }
 
-    val nextLesson = remember(state.lessons, state.settings.learningObjective) {
-        val preferredTrack = when (state.settings.learningObjective) {
-            LearningObjective.INTERVIEWS -> "interview"
-            LearningObjective.WORKPLACE -> "workplace"
-            LearningObjective.EVERYDAY -> "daily"
-            else -> "basics"
+    val nextLesson = remember(state.lessons, state.settings.learningObjective, state.settings.proficiencyLevel) {
+        if (state.settings.proficiencyLevel == ProficiencyLevel.ZERO_START) {
+            state.lessons.firstOrNull {
+                !it.isCompleted && it.cefrLevel.equals(CefrLevel.PRE_A1.code, ignoreCase = true)
+            } ?: state.lessons.firstOrNull { !it.isCompleted } ?: state.lessons.firstOrNull()
+        } else {
+            val preferredTrack = when (state.settings.learningObjective) {
+                LearningObjective.INTERVIEWS -> "interview"
+                LearningObjective.WORKPLACE -> "workplace"
+                LearningObjective.EVERYDAY -> "daily"
+                else -> "basics"
+            }
+            state.lessons.firstOrNull { !it.isCompleted && it.trackId == preferredTrack }
+                ?: state.lessons.firstOrNull { !it.isCompleted }
+                ?: state.lessons.firstOrNull()
         }
-        state.lessons.firstOrNull { !it.isCompleted && it.trackId == preferredTrack }
-            ?: state.lessons.firstOrNull { !it.isCompleted }
-            ?: state.lessons.firstOrNull()
     }
 
     val dayOfYear = remember { Calendar.getInstance().get(Calendar.DAY_OF_YEAR) }
@@ -299,7 +307,7 @@ fun HomeScreen(
                             if (nextLesson != null) {
                                 Spacer(modifier = Modifier.height(SpeakReadySpacing.sm))
                                 Text(
-                                    text = "Up next: ${nextLesson.title}",
+                                    text = "Up next (${nextLesson.cefrLevel} • ~${nextLesson.estimatedMinutes} min): ${nextLesson.title}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color(0xFFA7F3D0),
                                     fontWeight = FontWeight.SemiBold,
@@ -349,6 +357,24 @@ fun HomeScreen(
             }
         }
 
+        // Gentle welcome-back note when returning after missed days (never shames user)
+        if (uiMode != UiExperienceMode.MINIMAL && state.practiceLogs.isNotEmpty() && state.progress.currentStreakDays == 0) {
+            item {
+                SpeakReadyCard(
+                    reducedMotion = reducedMotion,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Welcome back! Ready to restart gently today? Even 5 minutes builds fresh momentum—your previous lessons and saved words stay right where you left them.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            }
+        }
+
         // Adaptive "Your Next Best Activity" Smart Recommender
         state.recommendation?.let { rec ->
             item {
@@ -379,7 +405,7 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.surface
                             ) {
                                 Text(
-                                    text = rec.difficultyLabel,
+                                    text = "${rec.targetSkill.label} • ${rec.difficultyLabel}",
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = SpeakReadySpacing.sm, vertical = 3.dp)
                                 )
@@ -394,6 +420,11 @@ fun HomeScreen(
                             text = rec.subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = rec.whyRecommended,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
                         )
                         Button(
                             onClick = {
@@ -557,9 +588,9 @@ fun HomeScreen(
                     QuickToolTile(
                         title = "Vocabulary",
                         subtitle = if (state.progress.dueSpacedRepetitionCount > 0) {
-                            "${state.progress.dueSpacedRepetitionCount} due • ${state.vocabulary.size} total"
+                            "${state.progress.dueSpacedRepetitionCount} due now • ${state.vocabulary.size} total"
                         } else {
-                            "${state.vocabulary.size} smart words"
+                            "${state.progress.totalVocabularyRecalled} recalled • ${state.vocabulary.size} words"
                         },
                         icon = Icons.AutoMirrored.Filled.MenuBook,
                         reducedMotion = reducedMotion,

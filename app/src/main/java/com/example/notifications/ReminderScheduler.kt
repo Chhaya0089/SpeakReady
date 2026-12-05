@@ -18,6 +18,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.MainActivity
 import com.example.R
+import com.example.localization.AppLocalizations
 import com.example.models.ReminderFrequency
 import com.example.settings.SettingsStore
 import kotlinx.coroutines.flow.first
@@ -66,14 +67,18 @@ object ReminderScheduler {
         )
     }
 
-    fun ensureNotificationChannel(context: Context) {
+    fun ensureNotificationChannel(
+        context: Context,
+        channelName: String = "Daily Practice Reminders",
+        channelDescription: String = "Gentle reminders for your daily 10-minute English practice."
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Daily Practice Reminders",
+                channelName,
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Gentle reminders for your daily 10-minute English practice."
+                description = channelDescription
             }
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -105,7 +110,12 @@ class DailyReminderWorker(
             if (!granted) return Result.success()
         }
 
-        ReminderScheduler.ensureNotificationChannel(applicationContext)
+        val strings = AppLocalizations.forLanguage(settings.nativeLanguage)
+        ReminderScheduler.ensureNotificationChannel(
+            context = applicationContext,
+            channelName = strings.reminderChannelName,
+            channelDescription = strings.reminderChannelDesc
+        )
 
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -118,9 +128,9 @@ class DailyReminderWorker(
         )
 
         val notification = NotificationCompat.Builder(applicationContext, ReminderScheduler.CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentTitle("Time for your ${settings.dailyGoalMinutes}-minute SpeakReady practice")
-            .setContentText("Practise one sentence or interview answer today to keep your streak growing.")
+            .setSmallIcon(R.drawable.ic_notification_speakready)
+            .setContentTitle(strings.reminderTitleFor(settings.dailyGoalMinutes))
+            .setContentText(strings.reminderBodyText)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)

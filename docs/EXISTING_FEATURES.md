@@ -1,5 +1,7 @@
 # SpeakReady — Existing Features Inventory
 
+> **Superseded on 2026-12-04:** Historical baseline inventory preserved for reference. See [`/docs/FINAL_PROJECT_AUDIT.md`](FINAL_PROJECT_AUDIT.md) and [`/docs/APP_DOCUMENTATION.md`](APP_DOCUMENTATION.md) for current implemented & verified features.
+
 Classification Legend:
 - **Fully implemented and tested**: Working end-to-end logic with automated verification.
 - **Implemented but needing improvement**: Working functionality requiring visual, localization, UX, or reliability polish.

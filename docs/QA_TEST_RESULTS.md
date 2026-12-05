@@ -1,38 +1,39 @@
 # SpeakReady — QA Test & Lint Results
 
-**Verification Command:** `gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:bundleDebug`  
-**Status:** **BUILD SUCCESSFUL** (Exit Code `0`)
+**Date:** 2026-12-04  
+**Environment:** Headless Linux Container (`compileSdk = 36.1`, `targetSdk = 36`, `minSdk = 24`, Robolectric SDK `36` via GCS Maven Central mirror configured in `app/build.gradle.kts`, no ADB/emulator or audio loop).
 
 ---
 
-## 1. Automated Test Execution Summary (`testDebugUnitTest`)
+## 1. Command Execution Summary
 
-| Test Suite | Executed | Passed | Failed | Skipped |
-| --- | --- | --- | --- | --- |
-| `com.example.ExampleUnitTest` | 1 | 1 | 0 | 0 |
-| `com.example.ExampleRobolectricTest` | 1 | 1 | 0 | 0 |
-| `com.example.SpeakReadyDomainTest` | 10 | 10 | 0 | 0 |
-| `com.example.SpeakReadyDatabaseMigrationTest` | 2 | 2 | 0 | 0 |
-| `com.example.SpeakReadyRobolectricTest` | 10 | 10 | 0 | 0 |
-| `com.example.SpeakReadyQaJourneyTest` | 13 | 13 | 0 | 0 |
-| **Total** | **37** | **37** | **0** | **0** |
-
-### Key Verified Scenarios
-- **Room v1 -> v2 -> v3 Migration:** Verified preservation of v1 vocabulary rows, creation of v2 gamification/AI tables, creation of all 5 v3 query indices (`index_lessons_trackId`, `index_vocabulary_categoryId`, `index_practice_logs_dateKey`, `index_quiz_results_dateKey`, `index_grammar_quizzes_grammarLessonId`), cleanup of orphaned quiz rows, FK `ON DELETE CASCADE` behavior, and atomic `withTransaction` rollback on failure.
-- **Domain & Global English:** Verified `GlobalEnglishHelper` US/UK comparisons, `LocalizationUtils` numbers/percents/dates and 10-language roadmap, `DateUtils` edge cases, SM-2 intervals, STAR scoring, XP caps, and Rest-Day Shield.
-- **Compose UI & Accessibility:** Verified Journeys B–H, reusable `LoadingStateCard`/`EmptyStateCard`/`ErrorStateCard`/`SpeakReadyConfirmationDialog`, `SettingsScreen` variant & dynamic color switches, DPDP/GDPR disclosures, `AvatarStudioScreen`, `ProfileScreen` at `fontScale = 1.5f` + `reducedMotion = true`, and Arabic RTL resource loading.
+| Verification Gate | Command | Outcome | Observed Result |
+| --- | --- | --- | --- |
+| **Unit, Migration & Robolectric UI Tests** | `gradle :app:testDebugUnitTest` | **PASS** | `43` executed, `43` passed, `0` failed, `0` skipped (`BUILD SUCCESSFUL`) |
+| **Android Lint (Debug)** | `gradle :app:lintDebug` | **PASS** | `0` errors, `62` non-blocking advisory warnings (`app/build/reports/lint-results-debug.html`) |
+| **Debug APK & AAB Packaging** | `gradle :app:assembleDebug :app:bundleDebug` | **PASS** | `BUILD SUCCESSFUL` |
+| **Release Vital Lint & R8 Shrinking** | `gradle :app:lintVitalRelease :app:minifyReleaseWithR8` | **PASS** | `BUILD SUCCESSFUL` (R8 code shrinking & release vital lint passed) |
+| **Signed Release APK / AAB Packaging** | `:app:packageRelease` / `:app:bundleRelease` | **BLOCKED** | External upload keystore `/app/applet/my-upload-key.jks` and `STORE_PASSWORD`/`KEY_PASSWORD` env vars absent (`signingConfigs` untouched) |
+| **Physical Device / Emulator Audio & Live SDK QA** | Manual Hardware QA | **NOT RUN / BLOCKED** | No ADB, emulator, live microphone loop, or production Firebase App Check attestation in build container |
 
 ---
 
-## 2. Android Lint Results (`lintDebug`)
+## 2. Automated Test Breakdown (`testDebugUnitTest`)
 
-- **Errors:** **0** (All 7 pre-fix errors resolved: 4 `[FullBackupContent]` whitelist fixes in `backup_rules.xml` & `data_extraction_rules.xml`, 2 `[ContextCastToActivity]` replacements with `LocalActivity.current` in `InterviewSimulatorScreen.kt` & `VocabularyScreen.kt`, and 1 `[MissingQuantity]` full CLDR plural fix in `res/values-ar/strings.xml`.)
-- **Warnings:** **62** (Non-blocking advisory notices: Gradle dependency newer-version checks in `libs.versions.toml` & `gradle-wrapper.properties`, 1 `[ApplySharedPref]` / 1 `[UseKtx]` / 1 `[DiscouragedApi]` in pre-existing `AppCheckHelper.kt`, 1 `[RedundantLabel]` in `AndroidManifest.xml`, `[UnusedResources]` on template/monochrome/resource strings, `[IconLauncherShape]`, and `[IconLocation]` on WebP drawables.)
+| Test Suite | Executed | Passed | Failed | Skipped | Focus |
+| --- | --- | --- | --- | --- | --- |
+| `com.example.ExampleUnitTest` | `1` | `1` | `0` | `0` | Baseline arithmetic sanity check |
+| `com.example.ExampleRobolectricTest` | `1` | `1` | `0` | `0` | App resource resolution (`R.string.app_name` = `SpeakReady`) |
+| `com.example.SpeakReadyDomainTest` | `13` | `13` | `0` | `0` | LCS `orderedCoveragePercent`, 5-indicator `InterviewEvaluation`, SM-2 miss scheduling (`>= 1` day), placement level (`Zero-Start`..`Advanced`), `VOICE_FINAL` quest gating, `GlobalEnglishHelper`, `LocalizationUtils`, `DateUtils`, `AiCompanionService` `kotlinx.serialization.json` strict validation & 3-turn history |
+| `com.example.SpeakReadyDatabaseMigrationTest` | `3` | `3` | `0` | `0` | Room `1->2->3->4` migrations, v3 indices + FK `ON DELETE CASCADE`, `withTransaction` atomic rollback, additive Pre-A1..C2 seeding preserving progress, legacy AI turn migration to `AiHistoryDatabase`, replay `attemptKey` idempotency, quiz input validation, independent `clearAiHistory()` |
+| `com.example.SpeakReadyRobolectricTest` | `12` | `12` | `0` | `0` | Seeding counts (`>= 65` / `>= 312`), XP deduplication, `1->4` vocab migration, AI consent & quota gates, 6-step onboarding, Dark Mode + Hindi localized Home, Speaking Studio LCS coverage UI, Interview STAR + 60s mock timer, Progress & Boss screens, AI Consent card, monochrome notification icon + localized reminder strings, `SpeechInputPanel` partial-transcript submit lock |
+| `com.example.SpeakReadyQaJourneyTest` | `13` | `13` | `0` | `0` | State cards, `LearnScreen`, `LessonDetailScreen` Global English card, `VocabularyScreen` empty-state & SM-2 deck, Grammar quiz persistence, 30-Day Challenge claim, Roleplay turns, AI error retry card, Settings switches & destructive confirmation dialog, DPDP/GDPR info page, Profile (`fontScale = 1.5f` + `reducedMotion`), Avatar Studio, Arabic RTL resource verification & `AdManager` prod guard |
+| **Total** | **`43`** | **`43`** | **`0`** | **`0`** | **100% Automated Pass Rate** |
 
 ---
 
-## 3. Release Verification Status (`assembleRelease`)
+## 3. Manual / Device QA Required Before Store Launch (`NOT RUN`)
 
-- `:app:lintVitalRelease` — **PASSED**
-- `:app:minifyReleaseWithR8` + `:app:optimizeReleaseResources` — **PASSED**
-- `:app:packageRelease` — **BLOCKED** (Missing external release upload keystore `/app/applet/my-upload-key.jks` and `STORE_PASSWORD`/`KEY_PASSWORD` secrets; `signingConfigs` intentionally untouched).
+1. Live `SpeechRecognizer` partial vs final transcript cadence and acoustic `TextToSpeech` playback across `en-IN`, `en-US`, and `en-GB` on a physical Android device.
+2. Live **Firebase AI Logic** + **Play Integrity / reCAPTCHA App Check** end-to-end turn request/cancel/consent-off behavior over mobile/Wi-Fi networks.
+3. Live **UMP Consent Form** dialog, production **AdMob** ad rendering (`ADMOB_IS_TEST_CONFIG == false`), WorkManager reminder delivery across Doze/midnight transitions, and Android Auto Backup verification confirming `speakready_ai_history_db` is not backed up.

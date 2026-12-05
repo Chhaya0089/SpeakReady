@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,6 +55,7 @@ import com.example.ui.components.BilingualMeaningCard
 import com.example.ui.components.ErrorStateCard
 import com.example.ui.components.LoadingStateCard
 import com.example.ui.components.SpeakReadyCard
+import com.example.ui.components.SpeakReadyConfirmationDialog
 import com.example.ui.components.SpeechInputPanel
 import com.example.ui.theme.ElectricViolet
 import com.example.ui.theme.SpeakReadyRadii
@@ -72,7 +74,9 @@ fun AiCompanionScreen(
     onSpeakText: (String) -> Unit,
     onStartListening: () -> Unit,
     onStopListening: () -> Unit,
-    onSetAiConsent: (Boolean) -> Unit,
+    onSetAiConsent: (Boolean, Boolean) -> Unit,
+    onClearAiHistory: () -> Unit = {},
+    onCancelAiRequest: () -> Unit = {},
     onSendTurn: (String, AiPersona, AiScenario) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -80,13 +84,43 @@ fun AiCompanionScreen(
     var selectedPersona by remember { mutableStateOf(AiPersona.FRIENDLY) }
     var selectedScenario by remember { mutableStateOf(AiScenario.EVERYDAY) }
     var messageInput by remember { mutableStateOf("") }
-
-    if (speechState is SpeechRecognitionState.Result && messageInput != speechState.transcript) {
-        messageInput = speechState.transcript
-    }
+    var showDeleteHistoryDialog by remember { mutableStateOf(false) }
+    var showRevokeConsentDialog by remember { mutableStateOf(false) }
 
     val consentGranted = state.settings.aiCoachConsentGranted
     val quotaUsed = state.settings.aiCoachDailyQuotaUsed
+
+    if (showDeleteHistoryDialog) {
+        SpeakReadyConfirmationDialog(
+            title = "Delete AI coaching history?",
+            body = "This permanently deletes all ${state.aiTurns.size} saved AI coaching turns from device-local private storage.",
+            confirmLabel = "Delete History",
+            destructive = true,
+            onConfirm = {
+                onClearAiHistory()
+                showDeleteHistoryDialog = false
+            },
+            onDismiss = { showDeleteHistoryDialog = false }
+        )
+    }
+
+    if (showRevokeConsentDialog) {
+        SpeakReadyConfirmationDialog(
+            title = "Turn off AI Coach?",
+            body = "AI requests will stop immediately. Would you also like to delete your ${state.aiTurns.size} saved AI conversation turns from this device?",
+            confirmLabel = "Delete History & Turn Off",
+            dismissLabel = "Keep History & Turn Off",
+            destructive = true,
+            onConfirm = {
+                onSetAiConsent(false, true)
+                showRevokeConsentDialog = false
+            },
+            onDismiss = {
+                onSetAiConsent(false, false)
+                showRevokeConsentDialog = false
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -98,6 +132,14 @@ fun AiCompanionScreen(
                     }
                 },
                 actions = {
+                    if (state.aiTurns.isNotEmpty()) {
+                        IconButton(
+                            onClick = { showDeleteHistoryDialog = true },
+                            modifier = Modifier.testTag("ai_delete_history_button")
+                        ) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Delete AI conversation history")
+                        }
+                    }
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -156,7 +198,7 @@ fun AiCompanionScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Sends only your typed or spoken text transcript to Gemini via Firebase AI Logic when you tap Send. Raw voice audio is never uploaded.",
+                                    text = "Sends your message plus up to 3 recent scenario turns as text to Gemini via Firebase AI Logic when you tap Send. Raw voice audio is never uploaded, and AI history stays excluded from OS cloud auto-backup.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -165,7 +207,13 @@ fun AiCompanionScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Switch(
                             checked = consentGranted,
-                            onCheckedChange = onSetAiConsent,
+                            onCheckedChange = { checked ->
+                                if (!checked && state.aiTurns.isNotEmpty()) {
+                                    showRevokeConsentDialog = true
+                                } else {
+                                    onSetAiConsent(checked, false)
+                                }
+                            },
                             modifier = Modifier.testTag("ai_consent_switch")
                         )
                     }
@@ -256,7 +304,9 @@ fun AiCompanionScreen(
                     AiChatUiState.Loading -> {
                         LoadingStateCard(
                             title = "Coach is reviewing your sentence...",
-                            subtitle = "Connecting via Firebase AI Logic + App Check"
+                            subtitle = "Buffered response via Firebase AI Logic + App Check",
+                            actionLabel = "Cancel Request",
+                            onAction = onCancelAiRequest
                         )
                     }
                     is AiChatUiState.Error -> {

@@ -1,6 +1,8 @@
 package com.example.data
 
 import com.example.database.LessonEntity
+import com.example.models.CefrLevel
+import com.example.models.SkillFocus
 
 object LessonSeedData {
     private data class SeedLesson(
@@ -21,12 +23,47 @@ object LessonSeedData {
         val c: String,
         val d: String,
         val ans: Int,
-        val qExp: String
+        val qExp: String,
+        val explicitId: String? = null
     )
 
+    private fun curriculumInfoFor(id: String): Pair<CefrLevel, SkillFocus> = when (id) {
+        "basics_pre_1" -> CefrLevel.PRE_A1 to SkillFocus.LISTENING
+        "basics_pre_2" -> CefrLevel.PRE_A1 to SkillFocus.SPEAKING
+        "basics_pre_3" -> CefrLevel.PRE_A1 to SkillFocus.VOCABULARY
+        "basics_1", "basics_2" -> CefrLevel.A1 to SkillFocus.SPEAKING
+        "basics_3", "basics_4" -> CefrLevel.A1 to SkillFocus.GRAMMAR
+        "basics_5", "basics_6" -> CefrLevel.A1 to SkillFocus.PRAGMATICS
+        "basics_7", "basics_8", "basics_9" -> CefrLevel.A2 to SkillFocus.GRAMMAR
+        "basics_10" -> CefrLevel.A2 to SkillFocus.PRAGMATICS
+        "daily_1", "daily_2", "daily_3" -> CefrLevel.A1 to SkillFocus.SPEAKING
+        "daily_4", "daily_5", "daily_6" -> CefrLevel.A2 to SkillFocus.PRAGMATICS
+        "daily_7", "daily_8", "daily_9" -> CefrLevel.B1 to SkillFocus.PRAGMATICS
+        "daily_10" -> CefrLevel.B1 to SkillFocus.LISTENING
+        "interview_1", "interview_2", "interview_3", "interview_4" -> CefrLevel.B1 to SkillFocus.SPEAKING
+        "interview_5", "interview_6", "interview_7", "interview_8", "interview_9" -> CefrLevel.B2 to SkillFocus.SPEAKING
+        "interview_10" -> CefrLevel.B2 to SkillFocus.WRITING
+        "workplace_1", "workplace_2", "workplace_5" -> CefrLevel.B1 to SkillFocus.SPEAKING
+        "workplace_3", "workplace_4" -> CefrLevel.B1 to SkillFocus.WRITING
+        "workplace_6", "workplace_7", "workplace_8", "workplace_9", "workplace_10" -> CefrLevel.B2 to SkillFocus.PRAGMATICS
+        "customer_1", "customer_2" -> CefrLevel.B1 to SkillFocus.LISTENING
+        "customer_3", "customer_4", "customer_5" -> CefrLevel.B1 to SkillFocus.PRAGMATICS
+        "customer_6", "customer_7", "customer_8", "customer_9", "customer_10" -> CefrLevel.B2 to SkillFocus.SPEAKING
+        "advanced_1", "advanced_2", "advanced_4", "advanced_5" -> CefrLevel.C1 to SkillFocus.SPEAKING
+        "advanced_3" -> CefrLevel.C1 to SkillFocus.WRITING
+        "advanced_6", "advanced_7", "advanced_8" -> CefrLevel.C1 to SkillFocus.PRAGMATICS
+        "advanced_9", "advanced_10", "advanced_c2_1", "advanced_c2_2" -> CefrLevel.C2 to SkillFocus.PRAGMATICS
+        else -> CefrLevel.A1 to SkillFocus.SPEAKING
+    }
+
+    fun curriculumMetadata(): Map<String, Pair<String, String>> =
+        getAllLessons().associate { it.id to (it.cefrLevel to it.skillFocus) }
+
     fun getAllLessons(): List<LessonEntity> = rawLessons.mapIndexed { idx, s ->
+        val id = s.explicitId ?: "${s.trackId}_${s.order}"
+        val (cefr, skill) = curriculumInfoFor(id)
         LessonEntity(
-            id = "${s.trackId}_${s.order}",
+            id = id,
             trackId = s.trackId,
             orderInTrack = s.order,
             title = s.title,
@@ -45,11 +82,50 @@ object LessonSeedData {
             quizOptionD = s.d,
             quizCorrectIndex = s.ans,
             quizExplanation = s.qExp,
-            estimatedMinutes = 4 + (idx % 3)
+            estimatedMinutes = 4 + (idx % 3),
+            cefrLevel = cefr.code,
+            skillFocus = skill.id
         )
     }
 
     private val rawLessons = listOf(
+        // PRE-A1 STARTER LESSONS (Absolute Beginners)
+        SeedLesson("basics", -2, "First Sounds & Clear Vowels", "Recognise common English vowel sounds and simple greetings.",
+            "Hello! Nice to meet you. Please say my name slowly.",
+            "नमस्ते! आपसे मिलकर अच्छा लगा। कृपया मेरा नाम धीरे बोलें।",
+            "નમસ્તે! તમને મળીને આનંદ થયો. કૃપા કરીને મારું નામ ધીમેથી બોલો.",
+            "Start with short, clear words. Stress the main word in each phrase rather than rushing.",
+            "A: Hello! What is your name?",
+            "B: Hi! My name is Asha.",
+            "Hello, my name is Asha.",
+            "Which phrase is best for your very first English greeting?",
+            "Hello, nice to meet you!", "Yes name no.", "Go come fast.", "Speak zero.",
+            0, "'Hello, nice to meet you!' is warm, simple, and complete.",
+            explicitId = "basics_pre_1"),
+        SeedLesson("basics", -1, "Saying Your Name & City", "Share two basic personal facts in clear simple words.",
+            "Hi, I am Rohan. I am from Surat.",
+            "नमस्ते, मैं रोहन हूँ। मैं सूरत से हूँ।",
+            "નમસ્તે, હું રોહન છું. હું સુરતથી છું.",
+            "Use 'I am [Name]' and 'I am from [City]'. Keep pauses gentle between sentences.",
+            "A: Where are you from?",
+            "B: I am from Surat.",
+            "I am Priya. I am from Vadodara.",
+            "Which sentence is grammatically right for an absolute beginner?",
+            "I am Priya.", "Me Priya is.", "From Surat I.", "Name is me.",
+            0, "'I am [Name].' is the simplest natural introduction.",
+            explicitId = "basics_pre_2"),
+        SeedLesson("basics", 0, "Numbers & Everyday Polite Words", "Use please, thank you, yes/no, and numbers 1 to 10.",
+            "Two tickets, please. Thank you very much!",
+            "कृपया दो टिकट। बहुत-बहुत धन्यवाद!",
+            "કૃપા કરીને બે ટિકિટ આપશો. ખૂબ ખૂબ આભાર!",
+            "Adding 'please' and 'thank you' makes even two-word phrases polite everywhere.",
+            "A: How many cups of tea would you like?",
+            "B: Two cups, please. Thank you!",
+            "One glass of water, please.",
+            "Which word makes a short request polite?",
+            "Please", "Quick", "Loud", "Later",
+            0, "Adding 'please' turns any simple request into polite English.",
+            explicitId = "basics_pre_3"),
         // TRACK 1: BASICS (10 lessons)
         SeedLesson("basics", 1, "Polite Morning Greetings", "Greet colleagues and acquaintances warmly.",
             "Good morning! How is your day going so far?",
@@ -720,6 +796,30 @@ object LessonSeedData {
             "Thank you all for your active participation today!",
             "How should you close an important talk?",
             "Say 'Yeah, that's it'", "Deliver a clear takeaway and thank the audience", "Walk away silently", "Introduce five new topics",
-            1, "A focused takeaway leaves a strong final impression.")
+            1, "A focused takeaway leaves a strong final impression."),
+        SeedLesson("advanced", 11, "Nuanced Register Shifting", "Adapt tone effortlessly between formal executives and peer workshops.",
+            "While the pilot data is promising, prudence suggests validating edge cases before broad rollout.",
+            "हालाँकि पायलट डेटा उत्साहजनक है, लेकिन व्यापक शुरुआत से पहले विशेष परिस्थितियों की जाँच करना समझदारी होगी।",
+            "પાયલોટ ડેટા પ્રોત્साहક હોવા છતાં, વ્યાપક અમલ પહેલા ખાસ પરિસ્થિતિઓની ચકાસણી કરવી સમજદારીભર્યું રહેશે.",
+            "At C2 level, hedging words like 'while' and 'suggests' convey analytical caution without sounding uncertain.",
+            "A: Should we deploy this across all regions tomorrow morning?",
+            "B: While early metrics look strong, a controlled rollout lets us verify regional edge cases safely.",
+            "While early numbers look encouraging, prudence suggests running a brief pilot first.",
+            "Which phrasing expresses diplomatic caution to senior leaders?",
+            "Never do that, it will fail.", "While initial results are promising, verifying edge cases first is prudent.", "Maybe yes maybe no.", "Just ship it fast.",
+            1, "Concessive framing ('While..., verifying... is prudent') sounds calm and authoritative.",
+            explicitId = "advanced_c2_1"),
+        SeedLesson("advanced", 12, "Precision in Complex Argumentation", "Distinguish subtle implications accurately in high-stakes meetings.",
+            "Our aim is not merely faster delivery, but sustained accuracy that earns long-term client confidence.",
+            "हमारा उद्देश्य केवल तेज़ डिलीवरी नहीं, बल्कि ऐसी निरंतर सटीकता है जो दीर्घकालिक ग्राहक विश्वास जीते।",
+            "અમારો હેતુ માત્ર ઝડપી ડિલિવરી નથી, પરંતુ એવી સતત ચોકસાઈ છે જે ગ્રાહકોનો લાંબા ગાળાનો વિશ્વાસ જીતે.",
+            "'Not merely X, but Y' creates crisp contrast and precision in persuasive speaking and writing.",
+            "A: Are we optimizing solely for response speed this quarter?",
+            "B: Not merely speed—we are pairing quicker turnarounds with consistent accuracy checks.",
+            "Our priority is not merely speed, but consistent accuracy that builds trust.",
+            "What rhetorical structure sharpens precision in complex arguments?",
+            "Repeating one adjective", "'Not merely X, but Y' contrast framing", "Adding slang", "Speaking without pauses",
+            1, "Balanced contrast highlights priority without dismissing secondary goals.",
+            explicitId = "advanced_c2_2")
     )
 }

@@ -32,7 +32,7 @@ object LocalizationUtils {
         PlannedLanguageSupport("en", "English", "English", false, "Complete", "Complete"),
         PlannedLanguageSupport("hi", "Hindi", "हिन्दी", false, "Complete (XML + UI)", "Bilingual lessons/vocab"),
         PlannedLanguageSupport("gu", "Gujarati", "ગુજરાતી", false, "Complete (XML + UI)", "Bilingual lessons/vocab"),
-        PlannedLanguageSupport("ar", "Arabic", "العربية", true, "RTL XML Core Ready", "Pending human translation"),
+        PlannedLanguageSupport("ar", "Arabic", "العربية", true, "RTL XML Scaffold Only (Not Selectable)", "Pending human translation"),
         PlannedLanguageSupport("es", "Spanish", "Español", false, "BCP 47 Scaffold", "Pending human translation"),
         PlannedLanguageSupport("fr", "French", "Français", false, "BCP 47 Scaffold", "Pending human translation"),
         PlannedLanguageSupport("de", "German", "Deutsch", false, "BCP 47 Scaffold", "Pending human translation"),

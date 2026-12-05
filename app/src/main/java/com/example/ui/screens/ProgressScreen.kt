@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,8 +29,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.database.AchievementEntity
+import com.example.domain.LearningIntelligence
 import com.example.localization.LocalizationUtils
 import com.example.models.UiExperienceMode
 import com.example.ui.MainDashboardState
@@ -63,6 +67,10 @@ fun ProgressScreen(
     val maxBarMinutes = (weekly.maxOfOrNull { it.second } ?: 10).coerceAtLeast(p.dailyGoalMinutes.coerceAtLeast(10))
     val uiMode = state.settings.uiExperienceMode
 
+    val cefrBreakdown = remember(state.vocabulary) {
+        LearningIntelligence.cefrTierBreakdown(state.vocabulary)
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -73,19 +81,19 @@ fun ProgressScreen(
     ) {
         item {
             Text(
-                text = "Your Progress & Mastery",
+                text = "Your Progress & Indicators",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Game consistency (XP & streaks) is tracked separately from real skill mastery scores.",
+                text = "XP & streaks track consistency separately from practice skill indicators.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // Section 1: Real Skill Mastery Radar + Core Metrics
+        // Section 1: Practice Skill Indicators Radar + Core Metrics
         item {
             SpeakReadyCard(
                 reducedMotion = state.settings.reducedMotion,
@@ -93,11 +101,11 @@ fun ProgressScreen(
             ) {
                 Column(modifier = Modifier.padding(SpeakReadySpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
                     Text(
-                        text = "Skill Mastery Breakdown",
+                        text = "Skill Practice Breakdown",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
-                    SkillRadarChart(breakdown = state.skillMastery)
+                    SkillRadarChart(breakdown = state.skillProgress)
                 }
             }
         }
@@ -123,9 +131,9 @@ fun ProgressScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricStatCard(
-                    title = "Words Mastered",
-                    value = "${p.totalVocabularyLearned}/${state.vocabulary.size}",
-                    sub = "SM-2 due: ${p.dueSpacedRepetitionCount}",
+                    title = "Vocab Recall",
+                    value = "${p.totalVocabularyRecalled} recalled",
+                    sub = "Known: ${p.totalVocabularyFamiliar} • Due: ${p.dueSpacedRepetitionCount}",
                     icon = Icons.Filled.EmojiEvents,
                     modifier = Modifier.weight(1f)
                 )
@@ -136,6 +144,40 @@ fun ProgressScreen(
                     icon = Icons.Filled.Quiz,
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        if (cefrBreakdown.isNotEmpty()) {
+            item {
+                SpeakReadyCard(reducedMotion = state.settings.reducedMotion) {
+                    Column(
+                        modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+                    ) {
+                        Text(
+                            text = "Vocabulary Coverage by CEFR Band (Pre-A1 – C2)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)) {
+                            items(cefrBreakdown, key = { it.tier }) { tier ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(tier.tier, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                                        Text("${tier.recalledCount}/${tier.count} rec", style = MaterialTheme.typography.labelSmall)
+                                        Text("${tier.familiarCount} known", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

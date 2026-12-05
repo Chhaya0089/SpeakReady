@@ -11,7 +11,7 @@ enum class AppLanguage(
     ENGLISH("en", "English", "English", "en-US"),
     HINDI("hi", "Hindi", "हिन्दी", "hi-IN"),
     GUJARATI("gu", "Gujarati", "ગુજરાતી", "gu-IN")
-    // Architecture scalable to ar, es, fr, de, pt, ja, ko, bn, mr, ta, te via Android resource locales & LocalizationUtils
+    // Architecture supports adding ar/es/fr/de/pt/ja/ko/bn/mr/ta/te after full UI translation & RTL QA
 }
 
 enum class EnglishVariant(val bcp47Tag: String, val label: String, val badge: String) {
@@ -20,10 +20,52 @@ enum class EnglishVariant(val bcp47Tag: String, val label: String, val badge: St
     UK("en-GB", "UK English", "UK")
 }
 
-enum class ProficiencyLevel(val label: String) {
-    BEGINNER("Beginner"),
-    INTERMEDIATE("Intermediate"),
-    ADVANCED("Advanced")
+enum class CefrLevel(
+    val code: String,
+    val label: String,
+    val canDoSummary: String
+) {
+    PRE_A1("Pre-A1", "Pre-A1 Starter", "Recognise sounds, letters, numbers, names, and basic greetings."),
+    A1("A1", "A1 Foundation", "Handle simple introductions, daily routines, and polite requests."),
+    A2("A2", "A2 Everyday", "Describe past/future plans, ask directions, shop, and join short exchanges."),
+    B1("B1", "B1 Independent", "Explain experiences, reasons, work updates, and everyday problem solving."),
+    B2("B2", "B2 Confident", "Lead structured interviews, meetings, complaints, and formal vs informal register."),
+    C1("C1", "C1 Advanced", "Persuade, negotiate trade-offs, and adapt tone smoothly in complex discussions."),
+    C2("C2", "C2 Mastery", "Express subtle nuances and adapt fluently across global audiences.");
+
+    companion object {
+        fun fromCode(code: String): CefrLevel =
+            entries.firstOrNull { it.code.equals(code.trim(), ignoreCase = true) } ?: A1
+    }
+}
+
+enum class SkillFocus(val id: String, val label: String) {
+    SPEAKING("SPEAKING", "Speaking"),
+    LISTENING("LISTENING", "Listening"),
+    READING("READING", "Reading"),
+    WRITING("WRITING", "Writing"),
+    VOCABULARY("VOCABULARY", "Vocabulary"),
+    GRAMMAR("GRAMMAR", "Grammar"),
+    PRAGMATICS("PRAGMATICS", "Interaction & Tone");
+
+    companion object {
+        fun fromId(id: String): SkillFocus =
+            entries.firstOrNull { it.id.equals(id.trim(), ignoreCase = true) } ?: SPEAKING
+    }
+}
+
+enum class SpeechInputMode {
+    VOICE_FINAL,
+    TYPED,
+    SESSION,
+    REPLAY
+}
+
+enum class ProficiencyLevel(val label: String, val targetCefr: CefrLevel) {
+    ZERO_START("Start from Zero (Pre-A1)", CefrLevel.PRE_A1),
+    BEGINNER("Beginner (A1–A2)", CefrLevel.A1),
+    INTERMEDIATE("Intermediate (B1)", CefrLevel.B1),
+    ADVANCED("Advanced (B2–C2)", CefrLevel.B2)
 }
 
 enum class LearningObjective(val id: String, val label: String) {
@@ -67,12 +109,12 @@ enum class ReminderFrequency(val label: String, val intervalDays: Long) {
 }
 
 enum class LearningTrack(val id: String, val title: String, val subtitle: String, val level: String) {
-    BASICS("basics", "English Basics", "Greetings, sentences & core verbs", "Beginner"),
-    DAILY_CONVERSATION("daily", "Daily Conversation", "Shopping, travel & phone calls", "Beginner"),
-    JOB_INTERVIEW("interview", "Job Interview English", "HR answers, goals & salary talk", "Intermediate"),
-    WORKPLACE("workplace", "Workplace English", "Meetings, emails & team updates", "Intermediate"),
-    CUSTOMER_SALES("customer", "Customer Service & Sales", "Support, complaints & pitching", "Intermediate"),
-    ADVANCED("advanced", "Advanced Communication", "Presentations, negotiation & leadership", "Advanced")
+    BASICS("basics", "English Basics", "Alphabet sounds, greetings, sentences & core verbs", "Pre-A1 – A1"),
+    DAILY_CONVERSATION("daily", "Daily Conversation", "Shopping, travel, directions & phone calls", "A1 – A2"),
+    JOB_INTERVIEW("interview", "Job Interview English", "HR answers, goals & salary talk", "B1 – B2"),
+    WORKPLACE("workplace", "Workplace English", "Meetings, emails & team updates", "B1 – B2"),
+    CUSTOMER_SALES("customer", "Customer Service & Sales", "Support, complaints & pitching", "B1 – B2"),
+    ADVANCED("advanced", "Advanced Communication", "Presentations, negotiation & nuanced clarity", "B2 – C2")
 }
 
 enum class VocabCategory(val id: String, val label: String) {
@@ -187,6 +229,13 @@ data class AiTurnFeedback(
     val followUpQuestion: String
 )
 
+data class RecentAiTurnContext(
+    val userText: String,
+    val correctedSentence: String,
+    val whyBetter: String,
+    val followUpQuestion: String
+)
+
 @Serializable
 data class RoleplayStep(
     val stepIndex: Int,
@@ -215,24 +264,31 @@ data class SpeakingComparisonResult(
     val spoken: String,
     val matchedWordsCount: Int,
     val totalExpectedWords: Int,
-    val wordOverlapPercent: Int,
+    val orderedCoveragePercent: Int,
+    val orderPreserved: Boolean = true,
     val missingWords: List<String>,
     val extraWords: List<String> = emptyList(),
     val grammarTip: String = "",
     val naturalAlternative: String = "",
-    val suggestions: List<String> = emptyList()
+    val suggestions: List<String> = emptyList(),
+    val measurementNote: String =
+        "Recognised-word coverage depends on microphone, background noise, speech service, and English variant. This is not a pronunciation or fluency grade."
 )
 
 data class InterviewEvaluation(
-    val relevanceScore: Int,
-    val completenessScore: Int,
-    val grammarScore: Int,
-    val vocabularyScore: Int,
-    val clarityScore: Int,
-    val professionalToneScore: Int,
-    val overallScore: Int,
-    val strengths: List<String>,
-    val improvements: List<String>
+    val addressesQuestionScore: Int,
+    val exampleEvidenceScore: Int,
+    val structureClarityScore: Int,
+    val situationalLanguageScore: Int,
+    val grammarSlipCheckScore: Int,
+    val overallIndicatorPercent: Int,
+    val matchedQuestionTerms: List<String> = emptyList(),
+    val matchedKeyVocabulary: List<String> = emptyList(),
+    val evidenceNotes: List<String> = emptyList(),
+    val strengths: List<String> = emptyList(),
+    val improvements: List<String> = emptyList(),
+    val disclaimer: String =
+        "Practice feedback indicators only — not formal job-readiness, fluency, or CEFR certification."
 )
 
 data class XpLevelInfo(
@@ -270,18 +326,26 @@ data class WeeklyChallenge(
 data class LearningRecommendation(
     val title: String,
     val subtitle: String,
+    val whyRecommended: String,
     val ctaLabel: String,
     val difficultyLabel: String,
     val targetType: String,
-    val targetId: String = ""
+    val targetId: String = "",
+    val targetSkill: SkillFocus = SkillFocus.SPEAKING
 )
 
-data class SkillMasteryBreakdown(
-    val speakingMatchPercent: Int,
+data class SkillProgressBreakdown(
+    val speakingCoveragePercent: Int,
     val grammarQuizPercent: Int,
-    val vocabularyMasteryPercent: Int,
-    val interviewReadinessPercent: Int,
-    val lessonCompletionPercent: Int
+    val familiarVocabPercent: Int,
+    val recalledVocabPercent: Int,
+    val interviewIndicatorPercent: Int,
+    val lessonCompletionPercent: Int,
+    val familiarVocabCount: Int = 0,
+    val recalledVocabCount: Int = 0,
+    val totalVocabCount: Int = 0,
+    val evidenceDisclaimer: String =
+        "App practice indicators only — not formal CEFR or fluency certification."
 )
 
 data class BossQuestion(
@@ -328,14 +392,18 @@ data class UserSettingsState(
     val aiCoachDailyQuotaUsed: Int = 0,
     val aiCoachQuotaDate: String = "",
     val englishVariant: EnglishVariant = EnglishVariant.INDIA,
-    val useDynamicColor: Boolean = false
+    val useDynamicColor: Boolean = false,
+    val placementCompleted: Boolean = false
 )
 
 data class ProgressSummary(
     val totalLessonsCompleted: Int = 0,
     val totalPracticeSessions: Int = 0,
-    val totalVocabularyLearned: Int = 0,
+    val totalVocabularyFamiliar: Int = 0,
+    val totalVocabularyRecalled: Int = 0,
     val dueSpacedRepetitionCount: Int = 0,
+    val overdueSpacedRepetitionCount: Int = 0,
+    val difficultVocabularyCount: Int = 0,
     val favoriteVocabularyCount: Int = 0,
     val currentStreakDays: Int = 0,
     val longestStreakDays: Int = 0,
@@ -350,4 +418,7 @@ data class ProgressSummary(
     val averageQuizScore: Int = 0,
     val interviewSessionsCount: Int = 0,
     val speakingSessionsCount: Int = 0
-)
+) {
+    /** Alias kept for clarity: self-marked known + recalled count. */
+    val totalVocabularyLearned: Int get() = totalVocabularyFamiliar + totalVocabularyRecalled
+}
