@@ -21,14 +21,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -147,7 +152,12 @@ fun SpeakingPracticeScreen(
     onOpenBossChallenge: () -> Unit = {},
     onSetEnglishVariant: (EnglishVariant) -> Unit = {},
     onOpenLanguagePacks: () -> Unit = {},
-    onInstallTtsData: () -> Unit = {}
+    onInstallTtsData: () -> Unit = {},
+    onOpenReading: () -> Unit = {},
+    onOpenWriting: () -> Unit = {},
+    onOpenListening: () -> Unit = {},
+    onOpenTranslator: () -> Unit = {},
+    onOpenArcade: () -> Unit = {}
 ) {
     var selectedMode by remember { mutableStateOf(SpeakingMode.REPEAT_AFTER_ME) }
     var selectedFilter by remember { mutableStateOf("all") }
@@ -362,9 +372,70 @@ fun SpeakingPracticeScreen(
             }
         }
 
-        // Practice Hub Shortcuts (Interview Sim, Roleplay, AI Coach Chat, Boss Challenges)
+        // Practice Hub Shortcuts (Core Studios + Labs + Arcade + Translator)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm)) {
+                Text(
+                    text = "Practice Studios & Labs",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenReading,
+                        modifier = Modifier.weight(1f).testTag("speak_open_reading"),
+                        shape = SpeakReadyRadii.buttonShape
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Reading", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenWriting,
+                        modifier = Modifier.weight(1f).testTag("speak_open_writing"),
+                        shape = SpeakReadyRadii.buttonShape
+                    ) {
+                        Icon(Icons.Filled.Brush, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Writing", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenListening,
+                        modifier = Modifier.weight(1f).testTag("speak_open_listening"),
+                        shape = SpeakReadyRadii.buttonShape
+                    ) {
+                        Icon(Icons.Filled.Headphones, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Listen", maxLines = 1)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenTranslator,
+                        modifier = Modifier.weight(1f).testTag("speak_open_translator"),
+                        shape = SpeakReadyRadii.buttonShape
+                    ) {
+                        Icon(Icons.Filled.Translate, contentDescription = null, tint = ElectricViolet)
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
+                        Text("Live Translator", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenArcade,
+                        modifier = Modifier.weight(1f).testTag("speak_open_arcade"),
+                        shape = SpeakReadyRadii.buttonShape
+                    ) {
+                        Icon(Icons.Filled.SportsEsports, contentDescription = null, tint = AmberTertiary)
+                        Spacer(modifier = Modifier.width(SpeakReadySpacing.xs))
+                        Text("Practice Arcade", maxLines = 1)
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

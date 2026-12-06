@@ -1,0 +1,41 @@
+# SpeakReady — Next-Phase Product Roadmap
+
+**Last Updated:** 2026-12-05  
+**Current Release Track:** Android Development / Device-QA Candidate (`com.aistudio.speakready.kvnxmq`, `v1.0.0`, Room `v5`, `targetSdk = 36`)
+
+---
+
+## 1. Product Vision
+
+SpeakReady is a **free-first, offline-capable, beginner-friendly multilingual language learning platform** built natively in Kotlin and Jetpack Compose (Material 3). It serves absolute beginners (`Pre-A1`) through advanced communicators (`C2`) across **10 target language profiles**, combining structured lessons, spaced vocabulary retrieval, four active skill studios (**Reading, Writing, Listening, Speaking**), on-device **Live Translator**, **Practice Arcade**, **Job Interview & Workplace Roleplay**, and an optional, consent-gated **AI Teacher** (`Firebase.ai` + App Check).
+
+Core non-negotiables:
+- **Beginner clarity over feature clutter:** Progressive disclosure (`LearnerExperienceMode.BEGINNER` / `REGULAR` / `ADVANCED`) keeps first-time users focused on *Continue Learning*, *Today's Plan*, and *4 Core Skills* while preserving every advanced career, interview, roleplay, and 10-mode AI tool.
+- **Zero paywalls for core learning:** Offline Room `v5` curriculum, Android TTS/STT, and ML Kit on-device packs run without mandatory subscriptions or accounts.
+- **Scientific and product honesty:** Never fabricate acoustic phoneme scores (`PronunciationCapabilityRegistry` reports `UNSUPPORTED`), never claim official CEFR certification, and never present `STARTER_PACK` languages as equivalent to `FULL_A0_C2` English tracks (`CurriculumCoverageLevel`).
+
+---
+
+## 2. Phased Roadmap & Current Status
+
+| Phase | Scope & Deliverables | Dependencies | Current Status | Acceptance Criteria |
+| --- | --- | --- | --- | --- |
+| **Phase 0 — Source Audit & Baseline** | Full codebase, Room `1..5` migrations, Gradle/SDK, seed counts, and baseline test inventory audit. | Existing Android workspace & documentation | **DONE** | Baseline verified in `FINAL_PROJECT_AUDIT.md` with zero destructive changes to user data. |
+| **Phase 1 — Beginner-First UX Redesign** | 4-step Onboarding + Quick Start (no onboarding notification dialog), calm Home (`home_more_tools_toggle`), collapsible AI modes, 5-tab navigation. | `SettingsStore`, `OnboardingScreen`, `HomeScreen`, `AiCompanionScreen`, `MainActivity` | **DONE** (Robolectric verified) | First-time user selects target language, sees honest coverage disclosure, starts lesson, or uses 4 core skills within 1 tap. |
+| **Phase 2 — Core Learning Correctness** | LCS transcript ordering (`EvaluationEngine`), 5-indicator `InterviewEvaluation`, SM-2-inspired recall (`>= 1` day miss scheduling), `VOICE_FINAL` quest gating, XP caps, Room `1..5` migrations, `attemptKey` idempotency. | `EvaluationEngine`, `LearningIntelligence`, `GamificationEngine`, `SpeakReadyRepository` | **DONE** (`58/58` tests pass) | Zero duplicate XP farming; speaking quests ignore typing/partial STT; Room upgrades preserve progress & favorites. |
+| **Phase 3 — Multilingual Foundation** | 10-language `LanguageCatalog` (8 families, incl. RTL `ar-SA`), `CurriculumCoverageLevel` (`FULL_A0_C2` vs `STARTER_PACK`), isolated `language_profiles` & `skill_attempts` (`Room v5`), independent interface/native/target locales, `LiveTranslatorScreen`. | `MultilingualModels`, `MultilingualSeedData`, `MlKitServices`, `LanguagePacksScreen` | **DONE** (Compile + Robolectric verified) | Switching target language preserves prior profile XP/streaks; `STARTER_PACK` coverage badge visible in Onboarding & Packs. |
+| **Phase 4 — Four Learning Studios + Arcade** | Guided 5-step `ReadingScreen` + Glossary `Save Word`, `WritingScreen` Digital Ink + persistent `writingDrafts`, `ListeningScreen` speed/transcript controls, `SpeakingPracticeScreen` studio hub, `ArcadeGameScreen` (`WORD_MATCH`, `SENTENCE_BUILDER`, `LISTEN_BLITZ`). | `MultilingualSeedData`, `SettingsStore`, `MlKitHandwritingService`, `TtsController`, `GamificationEngine` | **DONE** (Compile + Robolectric verified) | Learners can read + save glossary words, draft/resume writing locally, train listening, speak/type, and play 5-question curriculum arcade rounds. |
+| **Phase 5 — AI & Google Integrations** | `Firebase.ai` structured JSON teacher (`15` turns/day atomic quota + refund, opt-in consent, `AiHistoryDatabase` backup exclusion), App Check (`DebugAppCheckProviderFactory` debug / `RecaptchaAppCheckProviderFactory` release), ML Kit Translate (`17.0.3`), Lang ID (`17.0.6`), Digital Ink (`19.0.0`), GMA Next-Gen `1.7.0` + UMP `4.0.0`. | Firebase project config (`google-services.json`), `recaptcha_site_key` / Play Integrity console setup | **CODE DONE; LIVE CONSOLE/NETWORK BLOCKED** | All error/timeout/quota/consent/history deletion paths pass unit tests; live Play Integrity attestation (required for Firebase AI Logic from 2 Nov 2026) & live network calls pending physical device QA. |
+| **Phase 6 — Game & Habit Experience** | Ethical XP/level loop (`XP_ARCADE_GAME = 20`), Daily Quests, Weekly Challenges, 12 Achievements, Rest-Day Shield friendly streaks, Avatar Studio, Boss Checkpoints, zero manipulative dark patterns. | `GamificationEngine`, `ProgressScreen`, `ProfileAndSettingsScreens` | **DONE** (Unit + Robolectric verified) | Rewards tied to actual completed exercises; streaks never wipe course progress; zero streak-shame or loot boxes. |
+| **Phase 7 — Brand, ASO & Play Store Prep** | Verified brand SVG/WebP/512px exports under `docs/brand_assets/`, `<monochrome>` adaptive icon, multilingual Play Store plan (`play_store/GOOGLE_PLAY_LAUNCH_PLAN.md`), DPDP/GDPR/UMP Data Safety checklist. | Owner production email, live Privacy Policy URL, real device screenshot capture | **ASSETS & COPY DONE; EXTERNAL LINKS/CAPTURES PENDING** | Titles `<= 30` chars, short desc `<= 80` chars, honest capability claims; live screenshots & URLs supplied prior to Play submission. |
+| **Phase 8 — Device QA & Production Release** | Real-hardware Mic/TTS/ML Kit/App Check/TalkBack/RTL/process-recreation QA, Compose BOM upgrade compatibility check, Play Integrity App Check rollout, production AdMob IDs, signed release AAB (`bundleRelease`). | Upload keystore (`my-upload-key.jks`), `STORE_PASSWORD`/`KEY_PASSWORD`, prod AdMob IDs, physical Android devices (`Android 10`–`16`) | **BLOCKED (Release Gate)** | Zero `BLOCKED`/`FAIL` gates in `ANDROID_DEVICE_QA.md` and `RELEASE_READINESS.md`; `bundleRelease` verified on real Android hardware. |
+| **Phase 9 — Future iOS Cross-Platform Path** | Extract domain rules (`EvaluationEngine`, `LearningIntelligence`, `GamificationEngine`, `LanguageCatalog`) to **Kotlin Multiplatform (KMP)**; build **native SwiftUI** UI, `SFSpeechRecognizer`/`AVSpeechSynthesizer` providers, SQLDelight/Room-KMP storage, iOS App Check (`AppAttest`), and App Store privacy review. | Phase 8 Android production stability | **NOT STARTED (Future Roadmap Only)** | Zero Android-only APIs (`android.*`, `SpeechRecognizer`, `TextToSpeech`, `Context`) leaked into shared KMP module; iOS explicitly excluded from current Android deliverable claims. |
+
+---
+
+## 3. Near-Term Technical Priorities Before Public Launch
+
+1. **Production Firebase App Check Attestation (`Phase 8`):** Evaluate switching/upgrading release `AppCheckHelper` from `RecaptchaAppCheckProviderFactory` (which requires `recaptcha_site_key` resource) to Play Integrity (`PlayIntegrityAppCheckProviderFactory`) aligned with Firebase AI Logic's automatic App Check enforcement (effective **2 November 2026**) and register release SHA-256 fingerprints in Firebase Console.
+2. **Release Signing & AdMob Secrets:** Supply `my-upload-key.jks`, `STORE_PASSWORD`, `KEY_PASSWORD`, and production `ADMOB_*` unit IDs at CI/release build time so `BuildConfig.ADMOB_IS_TEST_CONFIG == false` and `:app:bundleRelease` succeeds.
+3. **Physical Hardware Verification:** Execute `docs/ANDROID_DEVICE_QA.md` across compact (`320dp`), standard, large/foldable/tablet, and RTL Arabic configurations.
+4. **Compose BOM Upgrade Evaluation:** Current build uses stable Compose BOM `2024.09.00` (all tests/R8/lint pass). Evaluating newer Compose BOM releases (e.g., `2026.11.01`) should be isolated in a dedicated compatibility verification branch with Kotlin `2.4.21` / AGP `9.1.1`.

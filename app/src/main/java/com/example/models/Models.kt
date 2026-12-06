@@ -95,6 +95,12 @@ enum class UiExperienceMode(val label: String, val subtitle: String) {
     MINIMAL("Minimal Mode", "Calm, distraction-free learning layout")
 }
 
+enum class LearnerExperienceMode(val label: String, val subtitle: String) {
+    BEGINNER("Beginner-First (Guided)", "Calm Home with Continue Learning, Today's Plan & 4 Core Skills"),
+    REGULAR("Balanced Learner", "Everyday lessons, quick practice, and extra studios ready"),
+    ADVANCED("All Tools Expanded", "Career Interview, Roleplay, AI Modes & Tools expanded by default")
+}
+
 enum class TextSizePreference(val label: String, val scale: Float) {
     COMPACT("Small", 0.92f),
     STANDARD("Standard", 1.0f),
@@ -174,7 +180,8 @@ enum class PracticeActivityType {
     AI_COMPANION,
     READING,
     WRITING,
-    LISTENING
+    LISTENING,
+    ARCADE_GAME
 }
 
 enum class AvatarStyle(val id: String, val label: String, val requiredXp: Int) {
@@ -399,6 +406,8 @@ data class UserSettingsState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentTheme: AccentTheme = AccentTheme.INDIGO_VIOLET,
     val uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY,
+    val learnerExperienceMode: LearnerExperienceMode = LearnerExperienceMode.BEGINNER,
+    val writingDrafts: Map<String, String> = emptyMap(),
     val reducedMotion: Boolean = false,
     val textSize: TextSizePreference = TextSizePreference.STANDARD,
     val speechSpeed: Float = 0.95f,

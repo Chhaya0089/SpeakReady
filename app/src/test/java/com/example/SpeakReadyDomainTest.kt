@@ -231,6 +231,8 @@ class SpeakReadyDomainTest {
         assertTrue(lvl3.progressFraction in 0f..1f)
 
         assertTrue(GamificationEngine.dailyCapFor(PracticeActivityType.AI_COMPANION) == 15)
+        assertEquals(8, GamificationEngine.dailyCapFor(PracticeActivityType.ARCADE_GAME))
+        assertEquals(20, GamificationEngine.XP_ARCADE_GAME)
 
         val rec = LearningIntelligence.recommendNextActivity(
             objective = LearningObjective.INTERVIEWS,

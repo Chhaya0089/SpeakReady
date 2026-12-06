@@ -133,10 +133,23 @@ fun LanguagePacksScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Active: ${activeDesc.displayName} (${activeDesc.nativeName}) · ${activeProfile?.totalXp ?: 0} XP · ${activeProfile?.practiceCount ?: 0} sessions",
+                            text = "Active: ${activeDesc.displayName} (${activeDesc.nativeName}) · ${activeDesc.curriculumCoverage.badge} · ${activeProfile?.totalXp ?: 0} XP",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.SemiBold
                         )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.testTag("packs_coverage_note")
+                        ) {
+                            Text(
+                                text = activeDesc.curriculumCoverageNote,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

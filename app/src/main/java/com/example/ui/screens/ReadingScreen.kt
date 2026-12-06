@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Translate
@@ -83,7 +84,8 @@ fun ReadingScreen(
     onDetectLanguage: (String) -> Unit,
     onClearTranslation: () -> Unit,
     onOpenLanguagePacks: () -> Unit,
-    onRecordReadingScore: (itemId: String, title: String, scorePercent: Int, feedback: String) -> Unit
+    onRecordReadingScore: (itemId: String, title: String, scorePercent: Int, feedback: String) -> Unit,
+    onSaveWordToSentences: (word: String, sourceLabel: String, note: String) -> Unit = { _, _, _ -> }
 ) {
     BackHandler(onBack = onBack)
 
@@ -92,6 +94,7 @@ fun ReadingScreen(
     var selectedIdx by remember(langDesc.id) { mutableIntStateOf(0) }
     var textScaleFactor by remember { mutableFloatStateOf(1.0f) }
     var selectedGlossary by remember(langDesc.id) { mutableStateOf<ReadingGlossaryEntry?>(null) }
+    var savedGlossaryWord by remember(langDesc.id, selectedIdx) { mutableStateOf<String?>(null) }
     var showHint by remember(langDesc.id) { mutableStateOf(false) }
     val selectedAnswers = remember(langDesc.id, selectedIdx) { mutableStateMapOf<String, Int>() }
     var submittedScore by remember(langDesc.id, selectedIdx) { mutableStateOf<Int?>(null) }
@@ -151,6 +154,7 @@ fun ReadingScreen(
                                 onClick = {
                                     selectedIdx = idx
                                     selectedGlossary = null
+                                    savedGlossaryWord = null
                                     showHint = false
                                     onClearTranslation()
                                 },
@@ -159,6 +163,28 @@ fun ReadingScreen(
                             )
                         }
                     }
+                }
+            }
+
+            item {
+                val activeStep = when {
+                    submittedScore != null -> 5
+                    !translationResult.isNullOrBlank() || showHint -> 4
+                    selectedGlossary != null -> 3
+                    else -> 1
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth().testTag("reading_guided_steps")
+                ) {
+                    Text(
+                        text = "Guided Flow (Step $activeStep/5): 1. See -> 2. Listen -> 3. Tap Word -> 4. Translate -> 5. Check",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
                 }
             }
 
@@ -295,7 +321,7 @@ fun ReadingScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
                                                 text = g.word + if (g.readingHint.isNotBlank()) " (${g.readingHint})" else "",
@@ -303,6 +329,36 @@ fun ReadingScreen(
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Text(g.meaning, style = MaterialTheme.typography.bodySmall)
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = { onSpeakText(g.word) },
+                                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                                ) {
+                                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Listen word")
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text("Listen")
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        onSaveWordToSentences(
+                                                            g.word,
+                                                            "Reading · ${langDesc.displayName}",
+                                                            g.meaning
+                                                        )
+                                                        savedGlossaryWord = g.word
+                                                    },
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .testTag("reading_save_glossary_word_button")
+                                                ) {
+                                                    Icon(Icons.Filled.BookmarkAdd, contentDescription = "Save word")
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text(if (savedGlossaryWord == g.word) "Saved!" else "Save Word")
+                                                }
+                                            }
                                         }
                                     }
                                 }

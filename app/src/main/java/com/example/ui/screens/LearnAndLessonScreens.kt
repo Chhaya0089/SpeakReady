@@ -89,6 +89,8 @@ import com.example.models.UiExperienceMode
 import com.example.speech.SpeechRecognitionState
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.GTranslate
+import androidx.compose.material.icons.filled.Games
 import androidx.compose.material.icons.filled.GraphicEq
 import java.util.UUID
 import com.example.ui.MainDashboardState
@@ -121,6 +123,8 @@ fun LearnScreen(
     onOpenWriting: () -> Unit = {},
     onOpenListening: () -> Unit = {},
     onOpenLanguagePacks: () -> Unit = {},
+    onOpenTranslator: () -> Unit = {},
+    onOpenArcade: () -> Unit = {},
     onSelectTargetLanguage: (String) -> Unit = {}
 ) {
     var selectedTrackId by remember { mutableStateOf(LearningTrack.BASICS.id) }
@@ -182,6 +186,33 @@ fun LearnScreen(
             }
         }
 
+        if (!LanguageCatalog.isEnglish(state.activeLanguageDescriptor.id)) {
+            item {
+                SpeakReadyCard(
+                    reducedMotion = reducedMotion,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "${state.activeLanguageDescriptor.displayName}: ${state.activeLanguageDescriptor.curriculumCoverage.badge}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Use Reading Studio, Writing & Ink, Listening Lab, Speaking Studio, Live Translator & Arcade above for ${state.activeLanguageDescriptor.displayName}. The 65-stage path below is the full English curriculum.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
         // Hub Cards for Studios, Vocabulary, Grammar, Interview, Roleplay, 30-Day Challenge, Bosses
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -223,6 +254,26 @@ fun LearnScreen(
                         reducedMotion = reducedMotion,
                         onClick = onOpenLanguagePacks,
                         tag = "learn_packs_hub"
+                    )
+                }
+                item {
+                    ModulePillCard(
+                        title = "Live Translator",
+                        subtitle = "Speech & offline ML Kit",
+                        icon = Icons.Filled.GTranslate,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenTranslator,
+                        tag = "learn_translator_hub"
+                    )
+                }
+                item {
+                    ModulePillCard(
+                        title = "SpeakReady Arcade",
+                        subtitle = "Word & sentence games",
+                        icon = Icons.Filled.Games,
+                        reducedMotion = reducedMotion,
+                        onClick = onOpenArcade,
+                        tag = "learn_arcade_hub"
                     )
                 }
                 item {

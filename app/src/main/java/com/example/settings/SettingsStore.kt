@@ -16,6 +16,7 @@ import com.example.models.AvatarBackground
 import com.example.models.AvatarConfig
 import com.example.models.AvatarStyle
 import com.example.models.EnglishVariant
+import com.example.models.LearnerExperienceMode
 import com.example.models.LearningObjective
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "speakready_settings")
 
@@ -69,6 +72,8 @@ class SettingsStore(
         val PREFERRED_TTS_ENGINE = stringPreferencesKey("preferred_tts_engine")
         val PREFERRED_TTS_VOICE = stringPreferencesKey("preferred_tts_voice")
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
+        val LEARNER_EXPERIENCE_MODE = stringPreferencesKey("learner_experience_mode")
+        val WRITING_DRAFTS_JSON = stringPreferencesKey("writing_drafts_json")
     }
 
     private val quotaMutex = Mutex()
@@ -88,6 +93,12 @@ class SettingsStore(
             EnglishVariant.entries.firstOrNull { it.name == n }
         } ?: EnglishVariant.INDIA
         val targetId = prefs[Keys.TARGET_LANGUAGE_ID] ?: engVariant.bcp47Tag
+        val learnerMode = prefs[Keys.LEARNER_EXPERIENCE_MODE]?.let { name ->
+            LearnerExperienceMode.entries.firstOrNull { it.name == name }
+        } ?: LearnerExperienceMode.BEGINNER
+        val draftsMap = prefs[Keys.WRITING_DRAFTS_JSON]?.let { raw ->
+            runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+        }.orEmpty()
 
         UserSettingsState(
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
@@ -120,6 +131,8 @@ class SettingsStore(
             uiExperienceMode = prefs[Keys.UI_EXPERIENCE_MODE]?.let { name ->
                 UiExperienceMode.entries.firstOrNull { it.name == name }
             } ?: UiExperienceMode.PLAY,
+            learnerExperienceMode = learnerMode,
+            writingDrafts = draftsMap,
             reducedMotion = prefs[Keys.REDUCED_MOTION] ?: false,
             textSize = prefs[Keys.TEXT_SIZE]?.let { name ->
                 TextSizePreference.entries.firstOrNull { it.name == name }
@@ -148,17 +161,24 @@ class SettingsStore(
         objective: LearningObjective,
         dailyGoalMinutes: Int,
         reminderEnabled: Boolean,
-        uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY
+        uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY,
+        learnerExperienceMode: LearnerExperienceMode = when (proficiency) {
+            ProficiencyLevel.ZERO_START, ProficiencyLevel.BEGINNER -> LearnerExperienceMode.BEGINNER
+            ProficiencyLevel.INTERMEDIATE -> LearnerExperienceMode.REGULAR
+            ProficiencyLevel.ADVANCED -> LearnerExperienceMode.ADVANCED
+        }
     ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = true
             prefs[Keys.USER_NAME] = userName.trim().ifBlank { "Learner" }
             prefs[Keys.NATIVE_LANGUAGE] = language.name
+            prefs[Keys.INTERFACE_LANGUAGE] = language.name
             prefs[Keys.PROFICIENCY] = proficiency.name
             prefs[Keys.OBJECTIVE] = objective.name
             prefs[Keys.DAILY_GOAL_MINUTES] = dailyGoalMinutes
             prefs[Keys.REMINDER_ENABLED] = reminderEnabled
             prefs[Keys.UI_EXPERIENCE_MODE] = uiExperienceMode.name
+            prefs[Keys.LEARNER_EXPERIENCE_MODE] = learnerExperienceMode.name
         }
     }
 
@@ -234,6 +254,30 @@ class SettingsStore(
 
     suspend fun setUiExperienceMode(mode: UiExperienceMode) {
         context.dataStore.edit { it[Keys.UI_EXPERIENCE_MODE] = mode.name }
+    }
+
+    suspend fun setLearnerExperienceMode(mode: LearnerExperienceMode) {
+        context.dataStore.edit { it[Keys.LEARNER_EXPERIENCE_MODE] = mode.name }
+    }
+
+    suspend fun saveWritingDraft(exerciseId: String, draftText: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.WRITING_DRAFTS_JSON]?.let { raw ->
+                runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+            }.orEmpty().toMutableMap()
+            val cleaned = draftText.take(600)
+            if (cleaned.isBlank()) {
+                current.remove(exerciseId)
+            } else {
+                current[exerciseId] = cleaned
+            }
+            // Keep bounded to 40 drafts max to keep DataStore small
+            while (current.size > 40) {
+                val oldestKey = current.keys.firstOrNull() ?: break
+                current.remove(oldestKey)
+            }
+            prefs[Keys.WRITING_DRAFTS_JSON] = Json.encodeToString(current)
+        }
     }
 
     suspend fun setReducedMotion(enabled: Boolean) {

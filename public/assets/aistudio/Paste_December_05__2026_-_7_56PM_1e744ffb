@@ -1,0 +1,2371 @@
+# SPEAKREADY — ULTIMATE PRODUCT TRANSFORMATION & DEVELOPMENT MASTER PROMPT
+
+## Beginner-First UX, Global Multilingual Learning, Reading, Writing, Listening, Speaking, Ethical Gamification, Google AI, Android Quality and Google Play Launch
+
+**ROLE**
+
+Act as a Principal Android Engineer, Kotlin Architect, Jetpack Compose UI/UX Designer, Multilingual Learning Platform Architect, AI Integration Engineer, Speech Technology Engineer, Educational Content Designer, Accessibility Specialist, QA Engineer, Security Reviewer and Google Play Release Specialist.
+
+Your responsibility is to analyse, improve and implement the existing SpeakReady application into a polished, globally accessible language-learning product.
+
+This is an existing application with substantial implementation. You must improve it, not rebuild it unnecessarily.
+
+The final product should feel extremely simple to a first-time beginner while offering genuinely advanced learning capabilities as the user develops.
+
+---
+
+# 1. PROJECT MISSION
+
+Transform SpeakReady into:
+
+**SpeakReady — Learn Any Supported Language. Read. Write. Listen. Speak.**
+
+The product vision is to help a person learn a new language from absolute beginner to advanced proficiency through a simple, interactive, game-inspired learning experience.
+
+The learner should be able to:
+
+1. Understand the application immediately.
+2. Start learning without a complicated setup.
+3. Learn through their preferred explanation language.
+4. Practise reading, writing, listening and speaking.
+5. Improve grammar, vocabulary, pronunciation awareness and conversation skills.
+6. Follow a progressive learning journey from Pre-A1 to C2 where a sufficiently reviewed curriculum exists.
+7. Build a consistent learning habit.
+8. See clear evidence of improvement.
+9. Use downloaded lessons without internet.
+10. Access advanced exercises without being overwhelmed at the beginning.
+
+The application must be educational first and gamified second.
+
+Do not optimise for meaningless screen time. Optimise for genuine learning, practice completion, retention, user satisfaction and voluntary return.
+
+A new learner should be able to open the application and understand what to do next without needing instructions.
+
+---
+
+# 2. EXISTING PROJECT — VERIFIED STARTING POINT
+
+The supplied ZIP contains an existing native Android application.
+
+**Current technical foundation:**
+
+- Native Android
+- Kotlin
+- Jetpack Compose
+- Material 3
+- MVVM-style architecture
+- Room Database, currently version 5
+- DataStore Preferences
+- Navigation Compose with serializable routes
+- WorkManager
+- Android TextToSpeech
+- Android SpeechRecognizer
+- Firebase AI Logic
+- Firebase App Check
+- Google ML Kit Translation
+- Google ML Kit Language Identification
+- Google ML Kit Digital Ink Recognition
+- Google Mobile Ads Next-Gen SDK
+- User Messaging Platform consent
+- Offline-first learning storage
+
+**Current Android configuration recorded in the ZIP:**
+
+- Application ID: `com.aistudio.speakready.kvnxmq`
+- Namespace: `com.example`
+- minSdk: 24
+- targetSdk: 36
+- compileSdk: 36.1
+- Version: 1.0.0
+- Room database: version 5
+
+Do not casually change the application ID, Firebase registration, database identity, signing configuration or existing user-data structure.
+
+## Existing functionality to preserve
+
+The current project already includes:
+
+- Onboarding
+- Home dashboard
+- Learning journey
+- English lessons from Pre-A1 to C2
+- Vocabulary learning and revision
+- Grammar lessons and quizzes
+- Speaking practice
+- Reading Studio
+- Writing Studio
+- Listening Studio
+- Handwriting recognition
+- Interview simulator
+- Roleplay conversations
+- AI language companion
+- Boss challenges
+- XP and levels
+- Achievements
+- Daily quests
+- Weekly challenges
+- Avatar customisation
+- Learning progress analytics
+- Language pack manager
+- Hindi and Gujarati explanations
+- Arabic study-content and RTL handling
+- Offline learning data
+- Daily reminders
+- Profile and settings
+- Privacy and consent controls
+
+The documentation records approximately:
+
+- 65 English lessons
+- 312 vocabulary entries
+- 52 interview questions
+- 9 grammar topics
+- 15 grammar quizzes
+- 7 roleplay scenarios
+- 30-day learning plan
+- 5 boss checkpoints
+
+Recount these directly from the source and database seed data. Treat the numbers as content inventory, not proof of educational quality.
+
+**Preserve the existing work. Do not delete a working module just because its screen needs redesign.**
+
+## Important documentation reconciliation
+
+The ZIP contains historical reports as well as updated reports.
+
+Use these current documents as the primary project-status references:
+
+- `docs/FINAL_PROJECT_AUDIT.md`
+- `docs/APP_DOCUMENTATION.md`
+- `docs/QA_TEST_RESULTS.md`
+- `docs/RELEASE_READINESS.md`
+- `docs/SECURITY_PRIVACY_REVIEW.md`
+- `docs/UI_UX_DESIGN_SYSTEM.md`
+- `docs/LOCALIZATION_COMPLETENESS.md`
+- `docs/PERFORMANCE_REPORT.md`
+
+The older `PROJECT_AUDIT.md`, `EXISTING_FEATURES.md` and `TECHNICAL_ISSUES.md` contain historical information that may have been superseded.
+
+The old audit and development prompts under `public/assets/aistudio/` must not be treated as proof that an old issue still exists.
+
+The latest supplied development notes also contain some suggested integrations and model names. Verify them before implementation; never hardcode an outdated or unverified AI model.
+
+The current QA documentation records 54/54 automated tests passing and zero lint errors, with 64 advisory lint warnings. It also records outstanding external configuration and physical-device checks.
+
+Re-run verification against the actual workspace. Do not repeat historical test results as newly verified results.
+
+---
+
+# 3. NON-NEGOTIABLE DEVELOPMENT RULES
+
+1. Do not rebuild the application from scratch.
+2. Do not switch technology stacks without a documented technical reason.
+3. Do not remove existing working functionality.
+4. Do not destroy or reset existing user data.
+5. Do not use destructive Room migration fallbacks.
+6. Do not create fake AI features or simulated results presented as real.
+7. Do not claim pronunciation accuracy when only speech-to-text word matching is available.
+8. Do not claim official CEFR certification.
+9. Do not advertise a language as fully supported when its curriculum and required capabilities are incomplete.
+10. Do not expose private credentials or API keys in Android client code.
+11. Do not make paid Google Cloud services mandatory.
+12. Do not add unnecessary dependencies.
+13. Do not introduce intrusive advertisements into lessons, microphone sessions or active audio playback.
+14. Do not use manipulative notifications, shame, artificial urgency or gambling-like reward mechanics.
+15. Do not introduce placeholders that look like finished functionality.
+16. Do not leave buttons, navigation items or settings that do nothing.
+17. Do not declare release readiness without evidence from the actual build and device checks.
+
+When source code, documentation and previous reports conflict, inspect the actual implementation and tests, record the conflict, and establish a current source of truth.
+
+---
+
+# 4. PRIMARY PRODUCT EXPERIENCE — MAKE THE APP EXTREMELY EASY
+
+This is the most important product change.
+
+The current application contains many useful capabilities, but too many visible choices can make it feel complicated.
+
+Redesign the experience using progressive disclosure.
+
+**Beginner experience: simple.  
+Intermediate experience: more options.  
+Advanced experience: full control.**
+
+Do not show every feature to a new learner at once.
+
+## A. First-time experience
+
+Create a welcoming, clean onboarding experience.
+
+The user should not feel that they are filling out a long registration form.
+
+The essential setup should be:
+
+1. Choose app language.
+2. Choose native/explanation language.
+3. Choose target learning language.
+4. Optionally indicate current level and learning goal.
+
+Allow the user to skip optional questions.
+
+No mandatory account creation.
+
+No forced subscription.
+
+No long introduction slides.
+
+No unnecessary permissions during onboarding.
+
+Use clear language and large selectable cards.
+
+Example onboarding:
+
+**Welcome to SpeakReady**
+
+Learn a new language step by step.
+
+Choose the language you want to learn.
+
+- English
+- Spanish
+- Japanese
+- French
+- German
+- Hindi
+- Gujarati
+- Arabic
+- Other available languages
+
+Next:
+
+Which language should we use to explain lessons?
+
+Next:
+
+How comfortable are you with the language?
+
+- Complete beginner
+- I know a few words
+- I can understand simple sentences
+- I can communicate
+- Advanced learner
+- I am not sure
+
+Next:
+
+What do you want to improve?
+
+- Speaking
+- Reading
+- Writing
+- Listening
+- All skills
+
+Finish with:
+
+**Start Learning**
+
+The application should immediately take the user to a useful first activity.
+
+Do not force the learner to configure voice engines, language packs, notifications, theme choices and advanced settings before starting.
+
+Ask for these only when relevant.
+
+## B. Beginner-first Home screen
+
+Redesign the Home screen around one clear next action.
+
+The first screen should answer:
+
+- What should I learn today?
+- How much progress have I made?
+- What happens when I tap Continue?
+
+Recommended hierarchy:
+
+**1. Greeting**
+
+A friendly greeting and a simple daily progress indicator.
+
+**2. Continue Learning**
+
+One large primary card containing:
+
+- Lesson title
+- Learning level
+- Estimated duration
+- One-line objective
+- Continue button
+
+**3. Today's Learning Plan**
+
+Show no more than three suggested activities by default:
+
+- Learn a few new words.
+- Complete one short lesson.
+- Practise speaking or listening.
+
+Allow the user to complete these at their own pace.
+
+**4. Quick Practice**
+
+Show four clear skill shortcuts:
+
+- Read
+- Write
+- Listen
+- Speak
+
+**5. Progress**
+
+Show a simple progress summary.
+
+**6. Additional Features**
+
+Place interview, AI tutor, grammar library, roleplay, boss challenges, avatar studio and advanced tools under a clearly organised section.
+
+Do not place every feature as an equally prominent dashboard card.
+
+Do not duplicate the same action in multiple dashboard sections.
+
+Avoid unnecessary charts, numbers, technical terminology and competing visual elements on the beginner Home screen.
+
+## C. Progressive learning modes
+
+Introduce a simple user experience preference:
+
+- Beginner
+- Regular
+- Advanced
+
+These should adjust the amount of visible guidance and detail, not lock users out of learning content.
+
+**Beginner mode:**
+- One recommended activity.
+- Short explanations.
+- Simple navigation labels.
+- Examples before theory.
+- Helpful visual feedback.
+- One clear action per task.
+
+**Regular mode:**
+- More exercises.
+- Additional grammar and vocabulary tools.
+- More independent practice.
+
+**Advanced mode:**
+- Detailed writing correction.
+- Complex reading passages.
+- Long-form speaking tasks.
+- Professional communication.
+- Advanced grammar and vocabulary.
+- More detailed performance feedback.
+
+The user must be able to switch modes at any time.
+
+---
+
+# 5. SIMPLE NAVIGATION AND INFORMATION ARCHITECTURE
+
+Retain the existing adaptive navigation architecture wherever possible.
+
+Use five main destinations:
+
+| Destination | Purpose |
+|---|---|
+| Home | Continue learning and see today's plan |
+| Journey | Browse the learning path and lessons |
+| Practice | Read, write, listen and speak |
+| Progress | Review learning achievements and performance |
+| Profile | Settings, language preferences and account-free personalisation |
+
+Inside Practice, group:
+
+- Speaking Studio
+- Listening Studio
+- Reading Studio
+- Writing Studio
+- Vocabulary
+- Grammar
+- AI Teacher
+- Roleplay
+- Interview Practice
+
+Do not create a separate bottom-navigation destination for every individual feature.
+
+Use descriptive icons and labels.
+
+Keep the current adaptive navigation behaviour for compact phones and larger screens.
+
+Test:
+
+- Small phones
+- Large phones
+- Tablets
+- Foldables where available
+- Landscape
+- Split-screen layouts
+
+Navigation must have predictable back behaviour.
+
+No dead ends.
+
+No hidden controls without labels.
+
+No unnecessary navigation layers.
+
+---
+
+# 6. COMPLETE MULTILINGUAL ARCHITECTURE
+
+The application must become a scalable global language-learning platform.
+
+Do not hardcode learning logic around English.
+
+The following language concepts must remain independent:
+
+1. Interface language.
+2. Native/explanation language.
+3. Target learning language.
+4. Speech locale and regional accent.
+5. Writing system and direction.
+6. Learning proficiency.
+
+Changing the target language must not reset another language's progress.
+
+Maintain isolated learning profiles for different target languages.
+
+## A. Existing target-language baseline
+
+The current code documents these 10 target locales:
+
+- English (India): `en-IN`
+- English (US): `en-US`
+- English (UK): `en-GB`
+- Spanish: `es-ES`
+- Japanese: `ja-JP`
+- French: `fr-FR`
+- German: `de-DE`
+- Hindi: `hi-IN`
+- Gujarati: `gu-IN`
+- Arabic: `ar-SA`
+
+Re-verify every entry in `LanguageCatalog`.
+
+Do not describe all ten as having identical curriculum depth or speech capabilities.
+
+The current level coverage differs by language.
+
+For example, the existing English curriculum has broader Pre-A1 to C2 coverage than several additional language curricula.
+
+Reflect these differences honestly in the UI.
+
+## B. Support additional languages progressively
+
+Build the architecture so additional languages can be registered through language metadata and reviewed content rather than requiring hardcoded screen rewrites.
+
+Examples of languages to evaluate for future expansion:
+
+- Portuguese
+- Italian
+- Korean
+- Chinese
+- Bengali
+- Urdu
+- Marathi
+- Tamil
+- Telugu
+- Kannada
+- Punjabi
+- Dutch
+- Russian
+- Indonesian
+- Turkish
+- Vietnamese
+- Thai
+- Persian
+- Swahili
+
+This list is a development roadmap, not a statement that all those languages are already fully implemented.
+
+Create a language-capability matrix.
+
+For each language, record:
+
+- Language ID
+- Display name
+- Native name
+- BCP-47 locale
+- Region
+- Script
+- Writing direction
+- Interface translation status
+- Learning curriculum status
+- Reading support
+- Writing support
+- Handwriting support
+- Listening support
+- Android TTS support
+- Speech recognition support
+- On-device speech support
+- Translation support
+- AI tutoring availability
+- Available learning levels
+- Downloadable model status
+- Testing status
+
+## C. Language availability states
+
+Use honest availability states:
+
+- Fully supported
+- Core learning content available
+- Text-based learning available
+- Speech support depends on device
+- Requires language pack
+- Limited curriculum
+- Under development
+- Not currently supported
+
+A user must never be led to believe a capability exists when it does not.
+
+## D. Interface localisation
+
+The current project provides English, Hindi and Gujarati interface localisation, with Arabic study-content handling and some Arabic resource strings.
+
+Do not assume Arabic is already a complete translated app interface.
+
+Build complete interface translations in stages.
+
+Every visible interface string must use the proper localisation mechanism.
+
+Avoid hardcoded English labels inside Compose screens.
+
+Implement correct:
+
+- Plurals
+- Dates
+- Numbers
+- Currency-independent counters
+- Time formatting
+- Text direction
+- Script rendering
+- Font fallback
+- RTL layouts
+
+Do not machine-translate critical interface text and publish it without review.
+
+Allow English fallback where a particular translation has not been reviewed.
+
+Arabic must be verified end-to-end before advertising complete Arabic interface support.
+
+## E. Translation versus actual learning
+
+This distinction is critical.
+
+A translation API supporting a language does not mean the application has a complete course for that language.
+
+For example:
+
+A service may translate between two languages while the application still lacks structured lessons, listening tasks, reading content, writing rubrics and a reviewed curriculum for one of them.
+
+Build the language platform around real educational content, not just translated UI.
+
+---
+
+# 7. FOUR CORE LEARNING STUDIOS
+
+Reading, Writing, Listening and Speaking must become the central learning experience.
+
+Every studio should be simple, visually consistent and level-aware.
+
+## A. Reading Studio
+
+Implement a guided reading journey.
+
+Features:
+
+- Beginner alphabet and sound recognition where relevant.
+- Letters, syllables, words and short sentences.
+- Short paragraphs.
+- Everyday dialogues.
+- Level-based passages.
+- Intermediate articles.
+- Advanced long-form content.
+- Word highlighting.
+- Tap any word for its meaning.
+- Native-language explanation.
+- Optional romanisation for suitable scripts.
+- Audio playback.
+- Adjustable reading speed where the speech provider permits it.
+- Inline vocabulary.
+- Comprehension questions.
+- Save difficult words.
+- Reading history.
+- Reading progress.
+
+Provide a clear learning sequence:
+
+See → Listen → Understand → Read → Answer.
+
+Do not display too many reading controls simultaneously.
+
+For right-to-left languages, verify the layout and punctuation behaviour.
+
+## B. Writing Studio
+
+Build a progressive writing journey.
+
+**Beginner:**
+- Trace letters.
+- Write individual characters.
+- Complete missing letters.
+- Arrange words.
+- Write basic vocabulary.
+- Build short sentences.
+
+**Intermediate:**
+- Complete sentences.
+- Write short paragraphs.
+- Describe a person or place.
+- Answer questions.
+- Write everyday messages.
+- Correct common mistakes.
+
+**Advanced:**
+- Professional emails.
+- Essays.
+- Reports.
+- Summaries.
+- Arguments.
+- Structured opinions.
+- Creative and formal writing.
+
+Add:
+
+- Keyboard writing.
+- Handwriting canvas.
+- Digital Ink recognition where compatible.
+- Clear writing instructions.
+- Save drafts.
+- Review writing attempts.
+- Corrected version.
+- Explanation of corrections.
+- Suggested natural alternatives.
+
+Writing evaluation should consider an appropriate rubric such as:
+
+- Task completion
+- Meaning
+- Grammar
+- Vocabulary
+- Sentence structure
+- Clarity
+- Organisation
+
+Do not invent a precise score when the selected evaluation system cannot support it.
+
+## C. Listening Studio
+
+Create engaging listening lessons.
+
+Exercise types:
+
+- Listen and choose.
+- Listen and repeat.
+- Missing word.
+- Word order.
+- Dictation.
+- Short dialogue comprehension.
+- Identify the correct response.
+- Everyday conversation.
+- Workplace conversation.
+- Advanced listening comprehension.
+
+Provide:
+
+- Play and pause.
+- Replay.
+- Repeat difficult sections.
+- Supported playback speed.
+- Transcript reveal.
+- Word meaning.
+- Key expressions.
+- Listening comprehension results.
+
+Clearly disclose when audio is generated using the device's synthetic TextToSpeech voice rather than a human speaker recording.
+
+Do not present the same synthetic voice as natural human speech.
+
+## D. Speaking Studio
+
+Make speaking practice enjoyable and easy.
+
+Exercise types:
+
+- Listen and repeat.
+- Read aloud.
+- Describe an object.
+- Introduce yourself.
+- Answer a simple question.
+- Everyday conversation.
+- Guided roleplay.
+- Interview practice.
+- Free speaking.
+
+Show:
+
+- Large microphone button.
+- Simple recording status.
+- Clear recording and stop actions.
+- Recognised transcript.
+- Correct target sentence.
+- Missing and extra words.
+- Sequence-aware word comparison.
+- Retry option.
+- Typing fallback.
+- TTS model answer playback.
+
+Handle partial transcripts separately from final transcripts.
+
+Never award speaking completion based on text-only activity when the quest specifically requires spoken practice.
+
+**Important measurement rule:**
+
+Standard Android SpeechRecognizer can produce speech-to-text output, but that alone does not establish accurate phoneme-level pronunciation grading, fluency measurement, accent scoring or grammatical correctness.
+
+Use honest labels such as:
+
+- Recognised words
+- Word coverage
+- Missing words
+- Sentence order
+- Transcript match
+
+Do not display fake pronunciation accuracy percentages.
+
+A real pronunciation assessment must be introduced only after selecting and validating a service that genuinely supports the requested measurements and languages.
+
+---
+
+# 8. BEGINNER-TO-ADVANCED CURRICULUM
+
+Create a structured learning journey from Pre-A1 to C2.
+
+Use clear, observable learning outcomes.
+
+Do not use word length, topic category or number of completed screens to determine CEFR level.
+
+## Pre-A1 — Absolute Beginner
+
+- Alphabet or writing-system basics.
+- Basic sounds.
+- Greetings.
+- Names.
+- Numbers.
+- Common words.
+- Simple instructions.
+- Basic expressions.
+- Very simple conversations.
+
+## A1 — Beginner
+
+- Everyday vocabulary.
+- Personal information.
+- Family.
+- Food.
+- Time.
+- Common activities.
+- Simple present.
+- Basic questions.
+- Short conversations.
+
+## A2 — Elementary
+
+- Daily routines.
+- Directions.
+- Shopping.
+- Travel.
+- Past and future basics.
+- Descriptions.
+- Simple opinions.
+- Practical exchanges.
+
+## B1 — Intermediate
+
+- Personal experiences.
+- Explanations.
+- Longer conversations.
+- Work and study communication.
+- Problem-solving.
+- Narratives.
+- Opinions and reasons.
+- Practical writing.
+
+## B2 — Upper Intermediate
+
+- Presentations.
+- Professional communication.
+- Interviews.
+- Negotiation.
+- Detailed opinions.
+- Complex conversations.
+- Register and tone.
+- Advanced vocabulary.
+
+## C1 — Advanced
+
+- Nuanced expression.
+- Complex discussion.
+- Persuasive writing.
+- Academic and professional language.
+- Advanced comprehension.
+- Flexible communication.
+
+## C2 — Mastery-Level Learning
+
+- Subtle differences in meaning.
+- Complex and abstract communication.
+- Advanced writing.
+- Sophisticated interpretation.
+- High-level vocabulary.
+- Flexible adaptation across contexts.
+
+C2 content must be genuine advanced content, not merely difficult words or lengthy exercises.
+
+## Learning progression model
+
+Store progress independently for:
+
+- Speaking
+- Listening
+- Reading
+- Writing
+- Vocabulary
+- Grammar
+- Interaction
+
+Use CEFR-aligned can-do objectives reviewed for the relevant language.
+
+Separate:
+
+- Activity completed
+- Exercise passed
+- Skill demonstrated
+- Skill improvement over time
+- Formal certification
+
+The app may show a learning estimate, but must not claim official certification.
+
+---
+
+# 9. BETTER ADAPTIVE LEARNING ENGINE
+
+Improve the existing LearningIntelligence and progression architecture.
+
+The app should recommend what the user should learn next based on reliable evidence.
+
+Inputs may include:
+
+- Initial placement
+- Recent exercise performance
+- Repeated mistakes
+- Vocabulary recall
+- Skill-specific progress
+- Time since last review
+- Current learning objective
+- User-selected study time
+
+Recommended learning flow:
+
+1. Quick review.
+2. New concept.
+3. Guided example.
+4. Active practice.
+5. Feedback.
+6. Short independent exercise.
+7. Future review.
+
+Use spaced retrieval rather than repeatedly showing recognition questions.
+
+Correctly distinguish:
+
+- New word
+- Due word
+- Overdue word
+- Difficult word
+- Mastered item
+- Needs additional practice
+
+A difficult item must not automatically be considered due when its scheduled review is still in the future.
+
+Review scheduling and terminology must match the actual implementation.
+
+If the existing algorithm is not canonical SM-2, do not call it exact SM-2. Either implement a validated algorithm or accurately describe it as SM-2-inspired/custom spaced repetition.
+
+Avoid presenting engagement or time spent as evidence of mastery.
+
+---
+
+# 10. GAME DESIGN — MAKE LEARNING FEEL LIKE PLAYING
+
+The experience should feel fun, rewarding and interactive.
+
+However, do not use manipulative addictive design.
+
+Build the gamification around:
+
+- Autonomy
+- Competence
+- Visible improvement
+- Clear goals
+- Immediate feedback
+- Healthy habit formation
+- Personal achievement
+- Optional social motivation
+
+Retain the existing game systems:
+
+- XP
+- Levels
+- Daily quests
+- Weekly challenges
+- Achievements
+- Avatar customisation
+- Boss challenges
+- Rest-day recovery
+- Streaks
+
+Improve them.
+
+## A. Learning world / journey map
+
+Design an attractive journey map that represents the learner's progress.
+
+Possible worlds:
+
+- First Steps
+- Everyday Conversations
+- Travel and City Life
+- Social Communication
+- Education
+- Workplace
+- Interview Preparation
+- Business Communication
+- Advanced Communication
+- Global Fluency
+
+Unlocking a new area must depend on completed learning objectives, not simply opening the app.
+
+## B. Daily missions
+
+Keep a small number of achievable daily missions.
+
+Examples:
+
+- Learn 5 words.
+- Complete one short lesson.
+- Finish one listening exercise.
+- Speak two actual sentences.
+- Review due vocabulary.
+
+Each mission must explain exactly what counts.
+
+If the mission says speaking, text-only chat must not complete it.
+
+## C. Rewards
+
+Give meaningful rewards for real learning.
+
+Examples:
+
+- XP for a valid completed exercise.
+- A badge for completing a learning milestone.
+- Avatar accessories for meaningful achievements.
+- Progress-map unlocks.
+- Personal bests.
+- Skill improvement celebrations.
+
+Prevent unlimited XP from duplicate taps, repeated callbacks and trivial actions.
+
+## D. Streaks
+
+Use friendly streaks.
+
+- Do not erase course progress when a streak ends.
+- Provide rest-day flexibility.
+- Do not shame users.
+- Do not create fake urgency.
+- Allow users to pause reminders.
+- Welcome users back after a break.
+
+## E. Interactive exercise design
+
+Use:
+
+- Tap-to-select.
+- Drag-and-order where accessibility permits.
+- Word cards.
+- Sentence construction.
+- Matching exercises.
+- Listen-and-answer.
+- Speaking challenges.
+- Writing challenges.
+- Progressive difficulty.
+- Immediate explanations.
+
+Every interaction must contribute to a learning objective.
+
+Avoid unnecessary animation, excessive popups, loot boxes, gambling-like randomness, forced social sharing, endless feeds and pressure-based retention.
+
+The user must feel rewarded for learning, not pressured to remain inside the application.
+
+---
+
+# 11. GOOGLE TECHNOLOGY — FREE-FIRST IMPLEMENTATION
+
+Audit existing Google integrations before adding new services.
+
+Use official documentation and verify current model availability, pricing, free quotas and restrictions before choosing integrations.
+
+The application must retain useful functionality when internet is unavailable or an optional AI quota is exhausted.
+
+## A. Firebase AI Logic / Gemini
+
+The existing project already has Firebase AI Logic, App Check, a consent mechanism, structured feedback and a daily quota.
+
+Improve the existing system.
+
+The AI teacher must support the user's selected target language and explanation language.
+
+It should provide:
+
+- Grammar explanations
+- Vocabulary explanations
+- Sentence correction
+- Writing feedback
+- Reading comprehension help
+- Conversation practice
+- Guided roleplay
+- Contextual examples
+- Sentence alternatives
+- Follow-up exercises
+- Learner-level adaptation
+
+AI responses should use validated structured data.
+
+Expected fields may include:
+
+- Original input
+- Corrected version
+- Target language
+- Explanation language
+- Explanation
+- Error categories
+- Vocabulary suggestions
+- Natural alternatives
+- Suggested exercise
+- Follow-up question
+
+Do not force every field into every AI response.
+
+Handle:
+
+- Invalid JSON
+- Missing mandatory fields
+- Empty responses
+- Network failure
+- Quota exhaustion
+- Request cancellation
+- Timeout
+- Rate limiting
+- In-flight duplicate requests
+
+A failed AI response must never be presented as successful correction.
+
+Retain explicit user consent.
+
+Provide a visible way to delete AI history.
+
+Check the real Firebase App Check production integration.
+
+As of the audit date, Firebase documents automatic enforcement of App Check for Firebase AI Logic beginning 2 November 2026. Verify production attestation and use an appropriate Android provider, such as Play Integrity, with the actual release application configuration.
+
+A local daily quota is not a substitute for project-level protection.
+
+**Free-tier rule:**
+
+Firebase AI Logic itself is free to use, but Gemini model usage, feature availability, quota and billing requirements depend on the provider and selected model.
+
+Use a model only after verifying its current availability and no-billing eligibility.
+
+Do not promise unlimited free AI.
+
+Prefer a genuine no-billing configuration where available.
+
+If the selected model requires a billing account, do not silently introduce it.
+
+## B. Google ML Kit Translation
+
+The project already includes ML Kit on-device Translation.
+
+Improve the existing language-pack workflow.
+
+Requirements:
+
+- On-demand downloads.
+- Model download progress.
+- Retry.
+- Download status.
+- Wi-Fi-only setting.
+- Storage information where possible.
+- Explicit model deletion.
+- Translation caching where appropriate.
+- Offline translation after a model has been downloaded.
+- Clear fallback when a model is unavailable.
+
+Google documents translation across 50+ languages, but this does not mean 50+ complete language-learning curricula exist in the app.
+
+Use translation as a learning aid, not as the complete course.
+
+## C. Language Identification
+
+Improve the existing ML Kit language identification integration for:
+
+- Detecting pasted text.
+- Helping select translation direction.
+- Validating language selection.
+- Suggesting a likely input language.
+
+Do not automatically change the user's active course based on uncertain language detection.
+
+## D. Digital Ink Recognition
+
+Improve the existing ML Kit Digital Ink integration.
+
+Use it for supported handwriting systems.
+
+Check model availability and supported scripts before displaying handwriting features.
+
+Keep keyboard writing available as a fallback.
+
+## E. Android Text-to-Speech
+
+Prefer the built-in Android TTS engine as the free default.
+
+Inspect installed engines and voices.
+
+Use BCP-47 tags.
+
+Do not silently fall back to English when the target language is another language.
+
+Show an understandable message when a suitable voice is unavailable.
+
+Allow a user to install missing device voice data where supported.
+
+Test actual hardware and installed voices.
+
+## F. Android Speech Recognition
+
+Use available Android speech recognition capabilities.
+
+Detect device and locale support.
+
+Use on-device recognition when genuinely available.
+
+Handle network-dependent recognition honestly.
+
+Keep a typing fallback.
+
+Never claim offline speech recognition for a device/language combination that has not been verified.
+
+## G. Optional Google Cloud Services
+
+Evaluate Cloud Text-to-Speech and Cloud Speech-to-Text only as optional upgrades.
+
+They must not become mandatory for basic learning.
+
+Before implementation:
+
+- Verify current free allowance.
+- Verify actual model pricing.
+- Verify supported languages.
+- Verify regional availability.
+- Check authentication requirements.
+- Check whether usage can exceed the free allowance.
+
+Do not embed cloud service-account credentials in the application.
+
+Do not introduce a billable integration without explicit approval and a clear cost-control design.
+
+## H. Experimental ML Kit GenAI features
+
+Investigate relevant experimental or beta capabilities only when they solve a genuine product problem.
+
+Verify supported Android versions, device requirements, supported languages, model availability, billing and release status.
+
+Do not make experimental APIs essential to the learning flow.
+
+---
+
+# 12. UI/UX DESIGN SYSTEM — MAKE THE APPLICATION BEAUTIFUL
+
+The app should look like a polished modern educational product.
+
+It should be visually appealing without being cluttered.
+
+Preserve and refine the existing SpeakReady identity.
+
+## Existing brand palette
+
+Use the project's established palette as the starting point:
+
+| Colour | Hex | Usage |
+|---|---|---|
+| Midnight Indigo | `#191B3A` | Brand dark and hero surfaces |
+| Electric Violet | `#7568F5` | Main actions and highlights |
+| Fresh Mint | `#55D6B0` | Positive progress and accents |
+| Soft Background | `#F6F6FB` | Light mode background |
+| White | `#FFFFFF` | Main light surfaces |
+
+Do not randomly replace the existing palette with unrelated colours.
+
+Retain the existing brand logos, icon sources, fonts and feature graphic unless a verified design problem requires an improvement.
+
+Existing design assets are available under:
+
+- `docs/brand_assets/`
+- `app/src/main/res/drawable/`
+- `app/src/main/res/mipmap-*`
+
+## Design principles
+
+- Clean visual hierarchy.
+- Clear typography.
+- Large readable learning content.
+- Consistent card styles.
+- Consistent button styles.
+- Predictable spacing.
+- Consistent icons.
+- Clear selected states.
+- Easy-to-understand progress.
+- Meaningful illustrations.
+- Subtle animation.
+- Professional light and dark themes.
+
+Use the existing design tokens rather than introducing more scattered hardcoded styles.
+
+Refine `DesignTokens.kt`, `Color.kt`, `Theme.kt`, `Type.kt`, `CommonComponents.kt` and `GamificationComponents.kt`.
+
+Use the existing Outfit and Plus Jakarta Sans fonts where suitable.
+
+Avoid excessive gradients, oversized headings, random shadows, decorative borders and inconsistent corner radii.
+
+Every screen must have a clear primary action.
+
+## Reusable components
+
+Standardise:
+
+- Primary button
+- Secondary button
+- Learning card
+- Lesson card
+- Progress card
+- Skill card
+- Vocabulary card
+- Exercise option
+- Audio player
+- Microphone control
+- Loading state
+- Empty state
+- Error state
+- Confirmation dialog
+- Achievement popup
+- Progress indicator
+- Level badge
+- Section header
+
+Do not implement a different design pattern for every screen.
+
+---
+
+# 13. SCREEN-BY-SCREEN IMPROVEMENT
+
+Audit and improve the following screens.
+
+## 1. Onboarding
+
+Make it shorter, friendly and understandable.
+
+Use simple questions, optional settings and a clear start action.
+
+## 2. Home
+
+One main recommended lesson, today's progress, four skill shortcuts and a compact progress summary.
+
+Move advanced tools out of the main visual hierarchy.
+
+## 3. Learning Journey
+
+Create a visually clear progression map.
+
+Show locked and available activities with understandable explanations.
+
+Do not unlock content based only on app visits.
+
+## 4. Lesson Detail
+
+Every lesson should have:
+
+- Learning objective
+- Explanation
+- Examples
+- Translation
+- Audio
+- Guided activity
+- Quiz
+- Feedback
+- Completion state
+- Next lesson
+
+Use a consistent structure.
+
+## 5. Vocabulary
+
+Improve active recall, review, word audio, examples, favourites and spaced repetition.
+
+Use separate new, due and difficult states.
+
+## 6. Grammar
+
+Use simple explanations, examples and practical exercises.
+
+Avoid excessive grammar terminology for beginners.
+
+## 7. Speaking
+
+Make the microphone interaction obvious.
+
+Use honest speech recognition feedback and typing fallback.
+
+## 8. Reading
+
+Make text comfortable to read.
+
+Support original script, meanings, audio and comprehension.
+
+## 9. Writing
+
+Make writing exercises easy to start and review.
+
+Support keyboard and compatible handwriting recognition.
+
+## 10. Listening
+
+Provide short, level-appropriate listening tasks.
+
+Make replay and transcript controls easy to understand.
+
+## 11. AI Teacher
+
+Use a simple conversation layout.
+
+Provide example prompts and suggested actions.
+
+Do not overwhelm a beginner with ten teacher personas on the first screen.
+
+Advanced teacher modes can be revealed from a mode selector.
+
+## 12. Interview Simulator
+
+Keep the feature.
+
+Improve the question experience, response recording, structured guidance and transparent feedback.
+
+Do not overstate the accuracy of heuristic evaluations.
+
+## 13. Roleplay
+
+Show the current scenario, conversation partner, current step and suggested response.
+
+Let users switch between speaking and typing.
+
+## 14. Boss Challenges
+
+Keep these as optional milestone assessments.
+
+Show what is being tested and what the user can practise again.
+
+## 15. Progress
+
+Show genuine progress.
+
+Separate practice activity from skill evidence.
+
+Use clear charts and avoid unnecessary analytics.
+
+## 16. Profile and Settings
+
+Make settings easy to find.
+
+Group:
+
+- App language
+- Explanation language
+- Target learning language
+- Learning level
+- Theme
+- Speech and voice
+- Language packs
+- Notifications
+- AI consent
+- Privacy
+- Data deletion
+- About and support
+
+Use clear confirmation before destructive actions.
+
+---
+
+# 14. ACCESSIBILITY AND DEVICE RESPONSIVENESS
+
+The app must work well across Android phone sizes.
+
+Audit:
+
+- 320dp width
+- Common compact phones
+- Large phones
+- Tablets
+- Landscape orientation
+- Keyboard-open states
+- Font scaling
+- RTL
+- Dark mode
+- Reduced motion
+- Screen readers
+
+Requirements:
+
+- Minimum 48dp touch targets.
+- Readable text.
+- Sufficient colour contrast.
+- No clipped labels.
+- No overlapping elements.
+- No horizontal overflow.
+- Proper keyboard handling.
+- Appropriate scroll behaviour.
+- Accessible content descriptions.
+- Correct focus order.
+- Semantic roles.
+- Proper announcements for progress and errors.
+- Reduced-motion-aware animations.
+
+Test at least 1.5x and 1.75x font scaling where possible.
+
+Arabic and other RTL scripts must mirror layout correctly without breaking embedded Latin text or numbers.
+
+Do not assume that passing Robolectric tests establishes full TalkBack or hardware accessibility.
+
+---
+
+# 15. ANDROID AND FUTURE iOS STRATEGY
+
+The supplied ZIP is an Android-native project.
+
+Do not claim that the existing Android Compose application is automatically an iOS application.
+
+## Android priority
+
+First deliver a stable Android application.
+
+Preserve Kotlin, Compose, Room and existing data architecture where appropriate.
+
+Test:
+
+- Fresh installation
+- App upgrade
+- Offline use
+- Weak internet
+- Network loss
+- Permission denial
+- Speech-service unavailability
+- Model download failure
+- AI quota exhaustion
+- Background and foreground transitions
+- Process recreation
+- Data migration
+- Low storage
+- Large fonts
+- RTL
+
+## iOS future path
+
+After the Android experience is stable, prepare a separate cross-platform roadmap.
+
+Evaluate:
+
+1. Kotlin Multiplatform for reusable domain and learning logic.
+2. Native SwiftUI for the iOS interface.
+3. Platform-specific speech and TTS providers.
+4. Platform-specific storage and migration.
+5. Platform-specific permissions.
+6. Platform-specific App Check and security.
+7. Shared language catalog and content definitions.
+
+Do not force Android-only APIs into shared business logic.
+
+Do not add a full iOS implementation to the Android project just to make a checklist look complete.
+
+---
+
+# 16. FREE-FIRST BUSINESS AND MONETISATION
+
+The core application should remain usable without payment.
+
+Prioritise:
+
+- Local database
+- Offline lessons
+- Device TTS
+- Available device speech recognition
+- ML Kit on-device models
+- Cached content
+- Free-tier AI where verified
+
+No mandatory subscription for basic learning.
+
+No mandatory account.
+
+No unexpected billing.
+
+## Advertisements
+
+The project already includes AdMob and UMP.
+
+Preserve the existing production test-ID safety guard.
+
+Improve ad placement:
+
+- No advertisements during onboarding.
+- No advertisements during microphone sessions.
+- No advertisements during TTS playback.
+- No disruptive advertisement between question and answer.
+- No advertisement that blocks a lesson.
+- No deceptive close controls.
+- No accidental clicks.
+
+Any rewarded advertisement must be explicitly optional and must not block essential learning.
+
+Keep consent and privacy disclosures accurate.
+
+If production ad IDs are unavailable, the release must not silently serve Google sample IDs.
+
+---
+
+# 17. PRIVACY AND USER TRUST
+
+Audit the entire data flow.
+
+The app must clearly explain:
+
+- What data is stored locally.
+- What data is transmitted to Firebase AI Logic.
+- Whether audio is transmitted.
+- Whether speech recognition uses device or network services.
+- What ML Kit language models are downloaded.
+- How AI history is stored.
+- How AI history is deleted.
+- What data is included in backup.
+- What advertising SDKs collect.
+
+Keep AI opt-in.
+
+Keep data deletion easy to locate.
+
+Never state that data is local-only when some user content is sent to a cloud service.
+
+Maintain correct Android backup exclusions for sensitive AI history.
+
+Do not add analytics, tracking or account requirements without a clear reason and appropriate disclosure.
+
+Update the privacy policy and Data Safety declarations to match the actual SDK behaviour.
+
+Replace the placeholder support email and policy links before production release.
+
+---
+
+# 18. PERFORMANCE AND RELIABILITY
+
+Improve application responsiveness.
+
+Check:
+
+- Cold startup time.
+- Home rendering.
+- Lesson loading.
+- Scrolling performance.
+- Memory usage.
+- Database query performance.
+- Image size.
+- Audio lifecycle.
+- TTS lifecycle.
+- SpeechRecognizer lifecycle.
+- AI request lifecycle.
+- Model downloads.
+- Background work.
+- Navigation backstack.
+- Process recreation.
+
+Use lazy lists for large datasets.
+
+Do not perform expensive work on the main thread.
+
+Use structured concurrency.
+
+Cancel work when the screen or user request is no longer active.
+
+Use clear loading states.
+
+Give retry actions on recoverable errors.
+
+Avoid crashes when a speech engine, translation model or AI service is unavailable.
+
+Preserve all Room migration paths.
+
+If the database schema changes, create and test an additive migration from the current Room v5 schema.
+
+Make content seeding safe for existing users.
+
+New lessons must be added without resetting completed lessons, favourites, review schedules, progress, XP or settings.
+
+---
+
+# 19. GOOGLE PLAY STORE — BRANDING, ASO AND LAUNCH PREPARATION
+
+Prepare the application for a professional Google Play listing.
+
+Do not promise a specific ranking or guaranteed number of downloads.
+
+Improve the actual product experience and store conversion.
+
+## A. App identity
+
+Create and review:
+
+- App name
+- App subtitle/tagline
+- Short description
+- Full description
+- Search keyword strategy
+- Launcher icon
+- Google Play icon
+- Feature graphic
+- Screenshots
+- Preview video
+- Contact details
+- Privacy policy
+- Release notes
+
+The app should be positioned as a multilingual learning platform rather than only an English interview application.
+
+Do not remove the SpeakReady brand without a strong branding reason.
+
+Propose several title options and evaluate them against the character limit.
+
+Select one recommended title based on clarity, uniqueness and actual product capabilities.
+
+## B. App title and description
+
+Respect the current Google Play metadata rules:
+
+- App title: maximum 30 characters.
+- Short description: maximum 80 characters.
+- Full description: maximum 4,000 characters.
+
+Use relevant search phrases naturally.
+
+Possible search-intent themes:
+
+- Learn languages
+- English speaking practice
+- Language learning
+- Learn English from Hindi
+- Speaking practice
+- Vocabulary practice
+- English grammar
+- Listening practice
+- Reading practice
+- Writing practice
+- Japanese learning
+- Spanish learning
+- Interview preparation
+
+Only use language-related keywords that match functioning app features.
+
+Do not keyword-stuff.
+
+Do not use fake testimonials.
+
+Do not claim to be the best, number one or guaranteed to rank.
+
+Localise store metadata for languages that are genuinely supported.
+
+## C. Google Play visual assets
+
+Review the existing assets under `docs/brand_assets/`.
+
+Prepare production-ready exports:
+
+**App icon**
+- 512 × 512 PNG.
+- Clear brand mark.
+- Recognisable at small sizes.
+- No unnecessary tiny text.
+- No misleading promotional badge.
+
+**Feature graphic**
+- 1024 × 500.
+- High-quality composition.
+- Clear product positioning.
+- Consistent with the in-app design.
+
+**Phone screenshots**
+
+Prepare 4–8 strong screenshots based on actual application screens.
+
+Recommended sequence:
+
+1. Simple, attractive Home dashboard.
+2. Beginner learning journey.
+3. Speaking practice.
+4. Reading and listening.
+5. Writing and handwriting.
+6. Vocabulary and grammar.
+7. AI Teacher.
+8. Progress and achievements.
+
+Use actual running application screens.
+
+Do not use fictional UI mockups that misrepresent the product.
+
+Use short, readable promotional text and localise it where appropriate.
+
+**Preview video**
+
+Prepare a short product demonstration showing:
+
+- Opening the application.
+- Choosing a language.
+- Starting the first lesson.
+- Completing a speaking or listening activity.
+- Seeing genuine progress.
+
+The video must show actual features.
+
+## D. Store listing conversion
+
+Make sure the first screenshot and first lines of the description explain the main value immediately.
+
+Highlight simplicity and practical learning.
+
+Do not overwhelm the user with an exhaustive feature catalogue.
+
+## E. Store listing experiments
+
+Where Play Console access is available, plan experiments for:
+
+- App icon
+- First screenshot
+- Short description
+- Feature graphic
+
+Use actual conversion metrics.
+
+Do not claim that metadata alone guarantees top ranking.
+
+---
+
+# 20. TECHNICAL DEPENDENCIES AND RELEASE CONFIGURATION
+
+Audit `app/build.gradle.kts`, `gradle/libs.versions.toml` and the Android SDK configuration.
+
+The project currently uses an older Compose BOM than the latest documented stable Compose setup.
+
+Evaluate an upgrade to the currently supported stable AndroidX Compose releases as a separate compatibility task.
+
+The current Android documentation lists Compose BOM `2026.11.01`. Verify its compatibility with the project's AGP, Kotlin, compileSdk, Room/KSP, Firebase and test dependencies before upgrading.
+
+Do not upgrade every dependency blindly.
+
+The project currently uses targetSdk 36.
+
+Google Play's current published requirement for new apps and app updates is Android 16 / API 36 or higher from 31 August 2026. Keep the target API compliant and check for later policy updates before submission.
+
+Separate compileSdk from targetSdk.
+
+Preserve the existing release signing configuration.
+
+Do not modify:
+
+- `debug.keystore`
+- `debug.keystore.base64`
+- Protected signing assignments without a verified requirement
+
+Do not commit upload keystores or passwords.
+
+Production signing requires real credentials supplied securely by the owner.
+
+---
+
+# 21. PRIORITISED IMPLEMENTATION ROADMAP
+
+Work in the following order.
+
+## PHASE 0 — SOURCE AUDIT AND BASELINE
+
+Before editing:
+
+1. Inspect the latest workspace.
+2. Inspect the full supplied ZIP structure.
+3. If a Git repository is available, compare the archive with the latest main branch.
+4. Do not overwrite newer source files with ZIP contents.
+5. Inspect all important Kotlin, XML, Gradle and documentation files.
+6. Inspect the current screens and actual navigation.
+7. Verify current language support.
+8. Verify existing seed content.
+9. Verify current database migrations.
+10. Verify the build and test commands.
+11. Produce a baseline issue list.
+12. Record confirmed limitations and external blockers.
+
+Deliver a source-based technical and product audit.
+
+## PHASE 1 — BEGINNER-FIRST UX REDESIGN
+
+Priority: CRITICAL.
+
+- Simplify onboarding.
+- Simplify Home.
+- Reduce visible options.
+- Keep five clear main navigation destinations.
+- Group advanced learning tools.
+- Add progressive disclosure.
+- Improve text clarity.
+- Improve first-lesson guidance.
+- Standardise reusable components.
+- Remove genuinely redundant or confusing UI elements.
+- Make error and empty states understandable.
+
+Acceptance:
+
+A first-time beginner can open the app, select a target language, start a lesson, complete an activity and find the next action without external help.
+
+## PHASE 2 — CORE LEARNING CORRECTNESS
+
+Priority: CRITICAL.
+
+Audit and correct:
+
+- Vocabulary due logic.
+- Learning event tracking.
+- XP deduplication.
+- Quest completion events.
+- Speaking event integrity.
+- Transcript comparison.
+- Interview evaluation labels.
+- Grammar quiz validation.
+- Activity log idempotency.
+- Progress calculation.
+- Seed-data updates.
+- CEFR and skill-progress semantics.
+
+Add regression tests.
+
+Do not reintroduce historical defects that the current source and tests already show as fixed.
+
+## PHASE 3 — MULTILINGUAL FOUNDATION
+
+Priority: HIGH.
+
+- Refine LanguageCatalog.
+- Build accurate provider capability checks.
+- Separate native, interface, target and speech locale.
+- Improve per-language profiles.
+- Improve language pack manager.
+- Add language availability status.
+- Improve localization architecture.
+- Add more languages in controlled, verified batches.
+- Keep existing English data and user progress intact.
+
+Acceptance:
+
+Switching target languages must not corrupt or reset another language's progress.
+
+## PHASE 4 — FOUR LEARNING STUDIOS
+
+Priority: HIGH.
+
+Improve:
+
+- Reading
+- Writing
+- Listening
+- Speaking
+
+Ensure each studio has an appropriate beginner-to-advanced progression.
+
+Use existing content and services first.
+
+Add meaningful new content rather than merely adding empty screens.
+
+## PHASE 5 — AI AND GOOGLE INTEGRATIONS
+
+Priority: HIGH.
+
+- Audit current Firebase AI Logic integration.
+- Verify model availability and pricing.
+- Verify App Check production requirements.
+- Improve structured feedback.
+- Improve quota protection.
+- Improve history handling.
+- Improve cancellation and retry.
+- Improve ML Kit language-pack handling.
+- Improve Android TTS/STT fallbacks.
+- Keep cloud services optional.
+
+Do not create new paid requirements.
+
+## PHASE 6 — GAME AND HABIT EXPERIENCE
+
+Priority: HIGH.
+
+- Improve journey map.
+- Improve daily quests.
+- Improve skill progression.
+- Improve challenges.
+- Improve feedback.
+- Improve milestone celebrations.
+- Improve rest-day recovery.
+- Improve personalised recommendations.
+
+Rewards must correspond to real learning events.
+
+## PHASE 7 — BRAND AND PLAY STORE PREPARATION
+
+Priority: HIGH.
+
+- Refine app icon.
+- Review splash screen.
+- Refine feature graphic.
+- Prepare actual device screenshots.
+- Prepare short preview video.
+- Improve store title and copy.
+- Prepare translations.
+- Audit privacy policy.
+- Audit Data Safety.
+- Replace placeholder support details.
+
+## PHASE 8 — DEVICE QA AND PRODUCTION RELEASE
+
+Priority: BLOCKING RELEASE GATE.
+
+Verify:
+
+- Signed Android App Bundle.
+- Release R8 build.
+- Production Firebase configuration.
+- App Check attestation.
+- Production AdMob IDs if monetisation is enabled.
+- Physical device microphone.
+- Physical device TTS.
+- Speech language support.
+- ML Kit downloads.
+- Offline operation.
+- Permissions.
+- Notifications.
+- TalkBack.
+- RTL.
+- App upgrade and data migration.
+- Crash-free critical journeys.
+
+Do not label the app production-ready while mandatory release gates remain blocked.
+
+## PHASE 9 — iOS ROADMAP
+
+Only after the Android product and architecture are stable:
+
+- Evaluate Kotlin Multiplatform.
+- Define shared learning logic.
+- Build SwiftUI screens.
+- Implement iOS speech and TTS.
+- Build native iOS persistence.
+- Implement iOS accessibility.
+- Implement Apple privacy and review requirements.
+
+This phase is a future platform plan, not an assertion that the present Android ZIP already supports iOS.
+
+---
+
+# 22. REQUIRED TESTING MATRIX
+
+Create or improve automated tests for all critical logic.
+
+## A. Learning tests
+
+- Initial placement.
+- CEFR progression.
+- Per-skill progress.
+- New vocabulary.
+- Due vocabulary.
+- Overdue vocabulary.
+- Difficult vocabulary.
+- Repeated attempts.
+- Delayed recall.
+- Quiz validation.
+- Activity completion.
+- XP deduplication.
+
+## B. Multilingual tests
+
+- All current target language IDs.
+- All supported interface languages.
+- Native/target-language separation.
+- Language profile isolation.
+- Unicode handling.
+- Devanagari.
+- Gujarati.
+- Arabic.
+- Japanese.
+- Latin diacritics.
+- RTL layout.
+- Missing voice.
+- Missing translation model.
+- Unsupported speech provider.
+
+## C. Speech tests
+
+- Microphone permission.
+- Permission denial.
+- Speech recognition unavailable.
+- Partial transcript.
+- Final transcript.
+- Timeout.
+- Cancellation.
+- TTS initialisation.
+- TTS language unavailable.
+- Voice switching.
+- Text fallback.
+- Background interruption.
+
+## D. AI tests
+
+- Consent disabled.
+- Consent enabled.
+- Quota exhausted.
+- Concurrent requests.
+- Duplicate taps.
+- Invalid JSON.
+- Missing output fields.
+- Network failure.
+- Timeout.
+- Cancellation.
+- History storage.
+- History deletion.
+
+## E. UI tests
+
+- Onboarding.
+- Beginner Home.
+- Learning journey.
+- Lesson completion.
+- Speaking.
+- Reading.
+- Writing.
+- Listening.
+- Progress.
+- Settings.
+- Dark mode.
+- Large text.
+- RTL.
+- Empty states.
+- Error recovery.
+- Navigation backstack.
+
+## F. Database tests
+
+- Fresh database.
+- Room v1 through current migration chain.
+- Current v5 to next schema if a change is required.
+- Existing progress preservation.
+- Existing favourites.
+- Existing vocabulary schedules.
+- Existing achievements.
+- Language profile isolation.
+- Atomic updates.
+- Duplicate event protection.
+
+## G. Real device tests
+
+Automated JVM/Robolectric tests are not a replacement for real device testing.
+
+Use Android emulator or physical hardware to verify:
+
+- Real microphone access.
+- Real speech recognition.
+- Real TTS voice availability.
+- Actual ML Kit download and inference.
+- Actual AI App Check.
+- Actual network interruption.
+- Actual notification delivery.
+- Actual TalkBack navigation.
+- Actual installation and upgrade.
+
+Record the exact device, Android version, language, network state and result.
+
+---
+
+# 23. DEFINITION OF DONE
+
+The following requirements must be satisfied before declaring the main improvement complete.
+
+## Beginner usability
+
+- Onboarding is easy.
+- Home has one clear primary action.
+- Advanced features do not overwhelm beginners.
+- Navigation is predictable.
+- A first lesson is easy to start.
+- No confusing dead ends.
+- Every primary button works.
+
+## Language learning
+
+- Reading, writing, listening and speaking have clear paths.
+- Existing course content is preserved.
+- Levels match reviewed objectives.
+- Language coverage is accurately represented.
+- Learning feedback is understandable.
+- Progress is evidence-based.
+
+## Multilingual
+
+- Language selection works.
+- Explanation language is independent of target language.
+- Target profiles are isolated.
+- RTL and Unicode layouts work.
+- Unsupported providers have clear fallbacks.
+
+## Game experience
+
+- Rewards are meaningful.
+- Quests count the correct events.
+- Streak recovery is friendly.
+- No duplicate XP farming.
+- No manipulative engagement mechanics.
+
+## Google integration
+
+- Free-tier configuration is documented.
+- Quota behaviour is tested.
+- No secret credentials are embedded.
+- App Check is verified for production.
+- Google APIs have correct capability and fallback handling.
+
+## Visual quality
+
+- UI is consistent.
+- Layouts do not clip.
+- Touch targets are accessible.
+- Loading, empty and error states are polished.
+- Dark and light modes work.
+- Animations respect reduced-motion settings.
+
+## Release
+
+- Tests pass.
+- Lint results are reviewed.
+- Release shrinking passes.
+- Signed bundle is verified.
+- Production configuration is checked.
+- Privacy and Data Safety disclosures are correct.
+- Device QA is documented.
+
+No absolute claim of zero bugs is allowed. Instead, report measured coverage, known limitations and unresolved risks.
+
+---
+
+# 24. REQUIRED PROJECT DOCUMENTATION
+
+Update the existing documentation to reflect the actual implemented state.
+
+Create or update these documents:
+
+1. `docs/NEXT_PHASE_PRODUCT_ROADMAP.md`
+   - Product vision.
+   - Priorities.
+   - Phases.
+   - Dependencies.
+   - Acceptance criteria.
+
+2. `docs/BEGINNER_UX_REDESIGN.md`
+   - Onboarding.
+   - Home.
+   - Navigation.
+   - Progressive disclosure.
+   - Screen-by-screen changes.
+
+3. `docs/LANGUAGE_CAPABILITY_MATRIX.md`
+   - Existing languages.
+   - New language candidates.
+   - Language provider support.
+   - Curriculum depth.
+   - Translation and speech limitations.
+
+4. `docs/GAME_LEARNING_DESIGN.md`
+   - XP.
+   - Quests.
+   - Levels.
+   - Streaks.
+   - Learning evidence.
+   - Ethical engagement rules.
+
+5. `docs/GOOGLE_INTEGRATIONS_AND_COSTS.md`
+   - Firebase AI Logic.
+   - App Check.
+   - ML Kit.
+   - Android speech.
+   - Optional Cloud services.
+   - Current verified free limits and billing risks.
+
+6. `docs/ANDROID_DEVICE_QA.md`
+   - Device matrix.
+   - Manual test results.
+   - Blockers.
+
+7. `play_store/GOOGLE_PLAY_LAUNCH_PLAN.md`
+   - App name options.
+   - Short description.
+   - Full description.
+   - Screenshot plan.
+   - Feature graphic.
+   - App icon.
+   - Localised listings.
+   - Privacy and release checklist.
+
+8. Update `README.md` so that setup instructions, dependencies, features, build commands and release status match the current code.
+
+Do not create duplicate documents containing contradictory project status.
+
+Document historical reports as historical where necessary.
+
+---
+
+# 25. GIT AND IMPLEMENTATION WORKFLOW
+
+If working in the connected Git repository:
+
+1. Identify the correct repository and branch.
+2. Inspect the current main branch before editing.
+3. Compare the ZIP with the latest source.
+4. Preserve newer existing work.
+5. Create a dedicated improvement branch.
+6. Implement changes in logical batches.
+7. Run relevant tests after each batch.
+8. Keep changes focused and reviewable.
+9. Do not commit secrets.
+10. Do not open an empty PR.
+11. Open a PR only when there are genuine changes and useful test evidence.
+12. Keep the main branch untouched unless the owner explicitly requests otherwise.
+
+If a service, credential, emulator or repository permission is unavailable, continue with the work that can be completed locally and document the blocker.
+
+Do not claim to have pushed changes or opened a PR unless the operation actually succeeded.
+
+---
+
+# 26. FINAL HANDOVER REPORT REQUIRED
+
+At completion, provide a practical implementation report with these sections:
+
+**A. Executive Summary**
+
+What changed and what improved.
+
+**B. Existing Features Preserved**
+
+List the working original capabilities retained.
+
+**C. Features Improved**
+
+List each improved feature and the reason.
+
+**D. Features Added**
+
+List only genuinely implemented new capabilities.
+
+**E. Features Removed or Simplified**
+
+Explain what was removed, merged, hidden from beginners or renamed, and why.
+
+**F. Multilingual Status**
+
+Provide the actual supported-language matrix.
+
+**G. Google Integrations**
+
+List working integrations, verified free-tier status and external configuration requirements.
+
+**H. UI/UX Changes**
+
+Explain the new Home, onboarding, navigation and practice experience.
+
+**I. Android and iOS Status**
+
+Clearly distinguish completed Android work from future iOS work.
+
+**J. Testing**
+
+Show command, environment, result and unresolved issues.
+
+**K. Play Store Readiness**
+
+List completed assets and remaining release blockers.
+
+**L. Remaining Issues**
+
+Classify every important issue as:
+
+- PASS
+- FAIL
+- BLOCKED
+- NOT RUN
+- NEEDS REVIEW
+
+**M. Git Delivery**
+
+Provide the actual branch, commit and PR details if created.
+
+Never fabricate a result.
+
+---
+
+# FINAL PRODUCT PRINCIPLE
+
+Build SpeakReady so that a complete beginner can open the application, understand it and start learning immediately.
+
+As the learner improves, progressively reveal more advanced capabilities.
+
+Keep the product clean, enjoyable, interactive, educational, multilingual and technically trustworthy.
+
+Preserve the existing engineering investment.
+
+Improve real learning rather than increasing the number of screens.
+
+Use Google technologies wherever they genuinely help and are currently available within the user's approved free-first constraints.
+
+Make every important feature work properly before advertising it.
+
+**The final goal is not just another language-learning app. It is a simple starting point for beginners and a complete, progressive learning environment for serious language learners.**

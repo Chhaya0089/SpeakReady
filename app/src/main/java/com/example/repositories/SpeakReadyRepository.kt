@@ -482,6 +482,7 @@ class OfflineSpeakReadyRepository(
             PracticeActivityType.READING -> GamificationEngine.XP_READING
             PracticeActivityType.WRITING -> GamificationEngine.XP_WRITING
             PracticeActivityType.LISTENING -> GamificationEngine.XP_LISTENING
+            PracticeActivityType.ARCADE_GAME -> GamificationEngine.XP_ARCADE_GAME
             else -> GamificationEngine.XP_SPEAKING
         }
         return db.withTransaction {

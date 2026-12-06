@@ -200,7 +200,7 @@ class SpeakReadyRobolectricTest {
     }
 
     @Test
-    fun `onboarding flow navigates across steps and triggers completion`() {
+    fun `onboarding flow navigates across 4 steps and triggers completion`() {
         var finished = false
         composeRule.setContent {
             SpeakReadyTheme {
@@ -214,8 +214,11 @@ class SpeakReadyRobolectricTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Welcome to SpeakReady").assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_next_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("onboarding_language_coverage_card").assertIsDisplayed()
 
-        repeat(6) {
+        repeat(3) {
             composeRule.onNodeWithTag("onboarding_next_button").performClick()
             composeRule.waitForIdle()
         }
@@ -223,12 +226,32 @@ class SpeakReadyRobolectricTest {
     }
 
     @Test
-    fun `home screen and dark mode render cleanly with localized labels`() {
+    fun `onboarding quick start lets beginners skip setup immediately`() {
+        var finished = false
+        composeRule.setContent {
+            SpeakReadyTheme {
+                OnboardingScreen(
+                    onFinishOnboarding = { _, _, _, _, _, _, _ ->
+                        finished = true
+                    }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("onboarding_skip_button").performClick()
+        composeRule.waitForIdle()
+        assertTrue(finished)
+    }
+
+    @Test
+    fun `home screen and dark mode render beginner-first core skills and expandable tools cleanly`() {
         val sampleState = MainDashboardState(
             settings = com.example.models.UserSettingsState(
                 onboardingCompleted = true,
                 userName = "Priya",
                 nativeLanguage = AppLanguage.HINDI,
+                learnerExperienceMode = com.example.models.LearnerExperienceMode.BEGINNER,
                 themeMode = com.example.models.ThemeMode.DARK
             ),
             lessons = com.example.data.LessonSeedData.getAllLessons(),
@@ -256,17 +279,22 @@ class SpeakReadyRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_continue_learning_button").assertIsDisplayed()
         composeRule.onNodeWithText("आज का अभ्यास शुरू करें").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_speak"))
+        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_reading"))
+        composeRule.onNodeWithTag("home_tool_reading").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_tool_writing").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_tool_listening").assertIsDisplayed()
         composeRule.onNodeWithTag("home_tool_speak").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_more_tools_toggle"))
+        composeRule.onNodeWithTag("home_more_tools_toggle").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_arcade"))
+        composeRule.onNodeWithTag("home_tool_arcade").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_tool_translator").assertIsDisplayed()
         composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_interview"))
         composeRule.onNodeWithTag("home_tool_interview").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_roleplay"))
         composeRule.onNodeWithTag("home_tool_roleplay").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_challenge"))
-        composeRule.onNodeWithTag("home_tool_challenge").assertIsDisplayed()
         composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_vocab"))
         composeRule.onNodeWithTag("home_tool_vocab").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_tool_grammar"))
         composeRule.onNodeWithTag("home_tool_grammar").assertIsDisplayed()
     }
 

@@ -21,6 +21,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +51,7 @@ import com.example.ai.AiCompanionService
 import com.example.models.AiPersona
 import com.example.models.AiScenario
 import com.example.models.LanguageCatalog
+import com.example.models.LearnerExperienceMode
 import com.example.models.TeacherMode
 import com.example.models.WritingDirection
 import com.example.speech.SpeechRecognitionState
@@ -89,6 +92,9 @@ fun AiCompanionScreen(
     var selectedPersona by remember { mutableStateOf(AiPersona.FRIENDLY) }
     var selectedScenario by remember { mutableStateOf(AiScenario.EVERYDAY) }
     var selectedTeacherMode by remember { mutableStateOf(TeacherMode.CONVERSATION_PARTNER) }
+    var modesExpanded by remember(state.settings.learnerExperienceMode) {
+        mutableStateOf(state.settings.learnerExperienceMode != LearnerExperienceMode.BEGINNER)
+    }
     var messageInput by remember { mutableStateOf("") }
     var showDeleteHistoryDialog by remember { mutableStateOf(false) }
     var showRevokeConsentDialog by remember { mutableStateOf(false) }
@@ -260,71 +266,106 @@ fun AiCompanionScreen(
                 }
             }
 
-            // 10 Multilingual Teacher Modes
+            // Progressive Disclosure: Teacher Modes, Coach Persona & Scenario
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Teacher Mode", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(TeacherMode.entries, key = { it.id }) { mode ->
-                            FilterChip(
-                                selected = selectedTeacherMode == mode,
-                                onClick = { selectedTeacherMode = mode },
-                                label = { Text(mode.label) },
-                                modifier = Modifier.testTag("ai_teacher_mode_${mode.id}")
+                SpeakReadyCard(
+                    onClick = { modesExpanded = !modesExpanded },
+                    reducedMotion = state.settings.reducedMotion,
+                    modifier = Modifier.testTag("ai_mode_selector_toggle")
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Teacher Modes, Persona & Scenario",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${selectedTeacherMode.label} · ${selectedPersona.label} · ${selectedScenario.label}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            Icon(
+                                imageVector = if (modesExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                contentDescription = if (modesExpanded) "Collapse modes" else "Expand modes"
                             )
                         }
+
+                        if (modesExpanded) {
+                            Text("Teacher Mode", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(TeacherMode.entries, key = { it.id }) { mode ->
+                                    FilterChip(
+                                        selected = selectedTeacherMode == mode,
+                                        onClick = { selectedTeacherMode = mode },
+                                        label = { Text(mode.label) },
+                                        modifier = Modifier.testTag("ai_teacher_mode_${mode.id}")
+                                    )
+                                }
+                            }
+                            Text(
+                                text = selectedTeacherMode.hint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Text("Coach Persona", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(AiPersona.entries, key = { it.id }) { persona ->
+                                    FilterChip(
+                                        selected = selectedPersona == persona,
+                                        onClick = { selectedPersona = persona },
+                                        label = { Text(persona.label) }
+                                    )
+                                }
+                            }
+
+                            Text("Conversation Scenario", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(AiScenario.entries, key = { it.id }) { scenario ->
+                                    FilterChip(
+                                        selected = selectedScenario == scenario,
+                                        onClick = { selectedScenario = scenario },
+                                        label = { Text(scenario.label) }
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Text(
-                        text = selectedTeacherMode.hint,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
 
-            // Persona chips
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Coach Persona", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(AiPersona.entries, key = { it.id }) { persona ->
-                            FilterChip(
-                                selected = selectedPersona == persona,
-                                onClick = { selectedPersona = persona },
-                                label = { Text(persona.label) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Scenario chips
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Conversation Scenario", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(AiScenario.entries, key = { it.id }) { scenario ->
-                            FilterChip(
-                                selected = selectedScenario == scenario,
-                                onClick = { selectedScenario = scenario },
-                                label = { Text(scenario.label) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Starter prompt bubble
+            // Beginner-friendly Starter Prompt Bubble + One-Tap Reply Chips
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    val starterText = if (LanguageCatalog.isEnglish(state.activeLanguageDescriptor.id)) {
+                    val activeLang = state.activeLanguageDescriptor
+                    val starterText = if (LanguageCatalog.isEnglish(activeLang.id)) {
                         selectedScenario.starterPrompt
                     } else {
-                        state.activeLanguageDescriptor.samplePhrase
+                        activeLang.samplePhrase
+                    }
+                    val quickPrompts = if (LanguageCatalog.isEnglish(activeLang.id)) {
+                        listOf(
+                            "Hi! I am a beginner. Let's practice introducing myself.",
+                            "Can you check this sentence: Yesterday I go to work early.",
+                            "Ask me 1 simple daily conversation question."
+                        )
+                    } else {
+                        listOf(
+                            activeLang.samplePhrase,
+                            "Teach me a polite greeting in ${activeLang.displayName}.",
+                            "Explain the words in '${activeLang.samplePhrase}'."
+                        )
                     }
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -341,6 +382,22 @@ fun AiCompanionScreen(
                             }
                         }
                         Text(starterText, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "One-tap starter prompts:",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(quickPrompts.indices.toList()) { idx ->
+                                val chipText = quickPrompts[idx]
+                                FilterChip(
+                                    selected = messageInput == chipText,
+                                    onClick = { messageInput = chipText },
+                                    label = { Text(chipText.take(36) + if (chipText.length > 36) "…" else "") },
+                                    modifier = Modifier.testTag("ai_starter_chip_$idx")
+                                )
+                            }
+                        }
                     }
                 }
             }

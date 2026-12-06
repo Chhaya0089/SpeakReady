@@ -27,4 +27,6 @@ sealed interface SpeakReadyRoute {
     @Serializable data object Writing : SpeakReadyRoute
     @Serializable data object Listening : SpeakReadyRoute
     @Serializable data object LanguagePacks : SpeakReadyRoute
+    @Serializable data object LiveTranslator : SpeakReadyRoute
+    @Serializable data object ArcadeGame : SpeakReadyRoute
 }

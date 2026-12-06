@@ -16,6 +16,17 @@ enum class WritingDirection {
     RTL
 }
 
+enum class CurriculumCoverageLevel(val badge: String, val honestSummary: String) {
+    FULL_A0_C2(
+        badge = "Full Course (Pre-A1–C2)",
+        honestSummary = "65 micro-lessons, 312 spaced-review words, 52 interview Qs, 9 grammar modules, 30-day plan, 5 checkpoints + 4 studios"
+    ),
+    STARTER_PACK(
+        badge = "Starter Studio Pack",
+        honestSummary = "Starter Reading, Writing, Listening, Speaking prompts & AI tutor context; optional ML Kit offline translation/ink packs"
+    )
+}
+
 data class LanguageDescriptor(
     val id: String,
     val displayName: String,
@@ -42,7 +53,10 @@ data class LanguageDescriptor(
     val sttStatus: SupportStatus = SupportStatus.DEVICE_DEPENDENT,
     val translationStatus: SupportStatus = SupportStatus.REQUIRES_MODEL_DOWNLOAD,
     val handwritingStatus: SupportStatus = SupportStatus.REQUIRES_MODEL_DOWNLOAD,
-    val pronunciationStatus: SupportStatus = SupportStatus.UNSUPPORTED
+    val pronunciationStatus: SupportStatus = SupportStatus.UNSUPPORTED,
+    val curriculumCoverage: CurriculumCoverageLevel = CurriculumCoverageLevel.STARTER_PACK,
+    val curriculumCoverageNote: String = curriculumCoverage.honestSummary,
+    val speechCapabilityNote: String = "Device TTS & SpeechRecognizer depend on installed system voices; phoneme scoring is not assessed."
 )
 
 object LanguageCatalog {
@@ -72,7 +86,9 @@ object LanguageCatalog {
             sttStatus = SupportStatus.DEVICE_DEPENDENT,
             translationStatus = SupportStatus.VERIFIED,
             handwritingStatus = SupportStatus.REQUIRES_MODEL_DOWNLOAD,
-            pronunciationStatus = SupportStatus.UNSUPPORTED
+            pronunciationStatus = SupportStatus.UNSUPPORTED,
+            curriculumCoverage = CurriculumCoverageLevel.FULL_A0_C2,
+            curriculumCoverageNote = CurriculumCoverageLevel.FULL_A0_C2.honestSummary
         ),
         LanguageDescriptor(
             id = "en-US",
@@ -99,7 +115,9 @@ object LanguageCatalog {
             sttStatus = SupportStatus.DEVICE_DEPENDENT,
             translationStatus = SupportStatus.VERIFIED,
             handwritingStatus = SupportStatus.REQUIRES_MODEL_DOWNLOAD,
-            pronunciationStatus = SupportStatus.UNSUPPORTED
+            pronunciationStatus = SupportStatus.UNSUPPORTED,
+            curriculumCoverage = CurriculumCoverageLevel.FULL_A0_C2,
+            curriculumCoverageNote = CurriculumCoverageLevel.FULL_A0_C2.honestSummary
         ),
         LanguageDescriptor(
             id = "en-GB",
@@ -126,7 +144,9 @@ object LanguageCatalog {
             sttStatus = SupportStatus.DEVICE_DEPENDENT,
             translationStatus = SupportStatus.VERIFIED,
             handwritingStatus = SupportStatus.REQUIRES_MODEL_DOWNLOAD,
-            pronunciationStatus = SupportStatus.UNSUPPORTED
+            pronunciationStatus = SupportStatus.UNSUPPORTED,
+            curriculumCoverage = CurriculumCoverageLevel.FULL_A0_C2,
+            curriculumCoverageNote = CurriculumCoverageLevel.FULL_A0_C2.honestSummary
         ),
         LanguageDescriptor(
             id = "es-ES",

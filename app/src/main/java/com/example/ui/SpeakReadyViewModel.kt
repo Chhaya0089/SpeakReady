@@ -48,6 +48,7 @@ import com.example.models.HandwritingCandidate
 import com.example.models.InterviewEvaluation
 import com.example.models.LanguageCatalog
 import com.example.models.LanguageDescriptor
+import com.example.models.LearnerExperienceMode
 import com.example.models.LearningObjective
 import com.example.models.LearningRecommendation
 import com.example.models.ListeningExercise
@@ -737,6 +738,29 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun recordArcadeAttempt(gameModeId: String, title: String, scorePercent: Int, summary: String) {
+        refreshDayBoundary()
+        val langId = uiState.value.settings.targetLanguageId
+        val todayKey = DateUtils.todayKey()
+        viewModelScope.launch {
+            val xp = repository.recordSkillAttempt(
+                targetLanguageId = langId,
+                skillType = PracticeActivityType.ARCADE_GAME,
+                itemId = gameModeId,
+                title = title,
+                scorePercent = scorePercent,
+                userResponse = summary,
+                feedbackSummary = "SpeakReady Arcade ($scorePercent%)",
+                attemptKey = "arcade:$langId:$gameModeId:$todayKey:${System.currentTimeMillis()}"
+            )
+            checkAndUnlockMilestones(xp, "Arcade Round Complete")
+        }
+    }
+
+    fun saveWritingDraft(exerciseId: String, draftText: String) {
+        viewModelScope.launch { settingsStore.saveWritingDraft(exerciseId, draftText) }
+    }
+
     fun translatePhrase(text: String, sourceCode: String, targetCode: String) {
         _translationError.value = null
         _translationResult.value = null
@@ -888,7 +912,12 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
         dailyGoalMinutes: Int,
         reminderEnabled: Boolean,
         uiExperienceMode: UiExperienceMode = UiExperienceMode.PLAY,
-        targetLanguageId: String = "en-IN"
+        targetLanguageId: String = "en-IN",
+        learnerExperienceMode: LearnerExperienceMode = when (proficiency) {
+            ProficiencyLevel.ZERO_START, ProficiencyLevel.BEGINNER -> LearnerExperienceMode.BEGINNER
+            ProficiencyLevel.INTERMEDIATE -> LearnerExperienceMode.REGULAR
+            ProficiencyLevel.ADVANCED -> LearnerExperienceMode.ADVANCED
+        }
     ) {
         viewModelScope.launch {
             settingsStore.completeOnboarding(
@@ -898,7 +927,8 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
                 objective = objective,
                 dailyGoalMinutes = dailyGoalMinutes,
                 reminderEnabled = reminderEnabled,
-                uiExperienceMode = uiExperienceMode
+                uiExperienceMode = uiExperienceMode,
+                learnerExperienceMode = learnerModeOrDefault(learnerExperienceMode)
             )
             settingsStore.setTargetLanguageId(targetLanguageId)
             ReminderScheduler.scheduleReminder(
@@ -910,6 +940,8 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
             )
         }
     }
+
+    private fun learnerModeOrDefault(mode: LearnerExperienceMode): LearnerExperienceMode = mode
 
     fun submitPlacementCheck(correctCount: Int): ProficiencyLevel {
         val suggested = LearningIntelligence.evaluatePlacementLevel(correctCount)
@@ -1080,6 +1112,10 @@ class SpeakReadyViewModel(application: Application) : AndroidViewModel(applicati
 
     fun setUiExperienceMode(mode: UiExperienceMode) {
         viewModelScope.launch { settingsStore.setUiExperienceMode(mode) }
+    }
+
+    fun setLearnerExperienceMode(mode: LearnerExperienceMode) {
+        viewModelScope.launch { settingsStore.setLearnerExperienceMode(mode) }
     }
 
     fun setReducedMotion(enabled: Boolean) {

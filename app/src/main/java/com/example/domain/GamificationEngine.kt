@@ -31,6 +31,7 @@ object GamificationEngine {
     const val XP_READING = 20
     const val XP_WRITING = 25
     const val XP_LISTENING = 20
+    const val XP_ARCADE_GAME = 20
 
     fun dailyCapFor(activityType: PracticeActivityType): Int = when (activityType) {
         PracticeActivityType.VOCAB_REVISION -> 12
@@ -45,6 +46,7 @@ object GamificationEngine {
         PracticeActivityType.READING -> 10
         PracticeActivityType.WRITING -> 10
         PracticeActivityType.LISTENING -> 10
+        PracticeActivityType.ARCADE_GAME -> 8
     }
 
     private data class LevelTier(val minXp: Int, val title: String)

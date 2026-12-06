@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,6 +70,7 @@ import com.example.domain.EvaluationEngine
 import com.example.mlkit.InkPointSample
 import com.example.models.HandwritingCandidate
 import com.example.models.ModelDownloadState
+import com.example.models.PracticeActivityType
 import com.example.models.WritingDirection
 import com.example.models.WritingExerciseType
 import com.example.ui.MainDashboardState
@@ -92,7 +94,8 @@ fun WritingScreen(
     onRecognizeHandwriting: (strokes: List<List<InkPointSample>>, inkTag: String) -> Unit,
     onClearHandwriting: () -> Unit,
     onDownloadModel: (ModelDownloadState) -> Unit,
-    onRecordWritingAttempt: (itemId: String, title: String, scorePercent: Int, response: String, feedback: String) -> Unit
+    onRecordWritingAttempt: (itemId: String, title: String, scorePercent: Int, response: String, feedback: String) -> Unit,
+    onSaveDraft: (exerciseId: String, draftText: String) -> Unit = { _, _ -> }
 ) {
     BackHandler(onBack = onBack)
 
@@ -108,7 +111,9 @@ fun WritingScreen(
 
     val completedStrokes = remember(langDesc.id, current?.id) { mutableStateListOf<List<InkPointSample>>() }
     val activeStroke = remember(langDesc.id, current?.id) { mutableStateListOf<InkPointSample>() }
-    var typedResponse by remember(langDesc.id, current?.id) { mutableStateOf("") }
+    val savedDraft = current?.let { state.settings.writingDrafts[it.id].orEmpty() }.orEmpty()
+    var typedResponse by remember(langDesc.id, current?.id) { mutableStateOf(savedDraft) }
+    var draftSavedNotice by remember(langDesc.id, current?.id) { mutableStateOf(false) }
     var feedbackMessage by remember(langDesc.id, current?.id) { mutableStateOf<String?>(null) }
     var lastScore by remember(langDesc.id, current?.id) { mutableStateOf<Int?>(null) }
 
@@ -445,7 +450,10 @@ fun WritingScreen(
                             CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
                                 OutlinedTextField(
                                     value = typedResponse,
-                                    onValueChange = { typedResponse = it },
+                                    onValueChange = {
+                                        typedResponse = it
+                                        draftSavedNotice = false
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("writing_typed_input"),
@@ -454,36 +462,64 @@ fun WritingScreen(
                                     shape = SpeakReadyRadii.buttonShape
                                 )
                             }
-                            Button(
-                                onClick = {
-                                    val candidate = typedResponse.ifBlank {
-                                        handwritingCandidates.firstOrNull()?.text.orEmpty()
-                                    }
-                                    val cmp = EvaluationEngine.compareSpokenSentence(
-                                        expected = ex.modelText,
-                                        spoken = candidate,
-                                        bcp47Tag = langDesc.bcp47Tag
-                                    )
-                                    val score = cmp.orderedCoveragePercent
-                                    lastScore = score
-                                    val summary = if (score >= 85) {
-                                        "Great script match ($score%) against '${ex.modelText}'."
-                                    } else {
-                                        "Match $score%. Check accents, character endings, or spacing against '${ex.modelText}'."
-                                    }
-                                    feedbackMessage = summary
-                                    onRecordWritingAttempt(ex.id, ex.title, score, candidate, summary)
-                                },
-                                enabled = typedResponse.isNotBlank() || handwritingCandidates.isNotEmpty(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("writing_check_button"),
-                                shape = SpeakReadyRadii.buttonShape
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Filled.Check, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Check & Save Writing (+25 XP)")
+                                OutlinedButton(
+                                    onClick = {
+                                        onSaveDraft(ex.id, typedResponse)
+                                        draftSavedNotice = true
+                                    },
+                                    enabled = typedResponse.isNotBlank(),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("writing_save_draft_button"),
+                                    shape = SpeakReadyRadii.buttonShape
+                                ) {
+                                    Icon(Icons.Filled.Save, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Save Draft")
+                                }
+                                Button(
+                                    onClick = {
+                                        val candidate = typedResponse.ifBlank {
+                                            handwritingCandidates.firstOrNull()?.text.orEmpty()
+                                        }
+                                        val cmp = EvaluationEngine.compareSpokenSentence(
+                                            expected = ex.modelText,
+                                            spoken = candidate,
+                                            bcp47Tag = langDesc.bcp47Tag
+                                        )
+                                        val score = cmp.orderedCoveragePercent
+                                        lastScore = score
+                                        val summary = if (score >= 85) {
+                                            "Great script match ($score%) against '${ex.modelText}'."
+                                        } else {
+                                            "Match $score%. Check accents, character endings, or spacing against '${ex.modelText}'."
+                                        }
+                                        feedbackMessage = summary
+                                        onRecordWritingAttempt(ex.id, ex.title, score, candidate, summary)
+                                    },
+                                    enabled = typedResponse.isNotBlank() || handwritingCandidates.isNotEmpty(),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("writing_check_button"),
+                                    shape = SpeakReadyRadii.buttonShape
+                                ) {
+                                    Icon(Icons.Filled.Check, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Check & Save (+25 XP)")
+                                }
+                            }
+                            if (draftSavedNotice) {
+                                Text(
+                                    text = "Draft saved locally for '${ex.title}'.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SuccessGreen,
+                                    modifier = Modifier.testTag("writing_draft_saved_label")
+                                )
                             }
 
                             feedbackMessage?.let { msg ->
@@ -498,6 +534,33 @@ fun WritingScreen(
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            val recentWriting = state.skillAttempts
+                .filter { it.skillType == PracticeActivityType.WRITING.name && it.targetLanguageId == langDesc.id }
+                .take(3)
+            if (recentWriting.isNotEmpty()) {
+                item {
+                    SpeakReadyCard(reducedMotion = state.settings.reducedMotion) {
+                        Column(
+                            modifier = Modifier.padding(SpeakReadySpacing.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Recent Writing Practice (${langDesc.displayName})",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            recentWriting.forEach { attempt ->
+                                Text(
+                                    text = "• ${attempt.title}: ${attempt.scorePercent}% (${attempt.userResponse.take(38)})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }

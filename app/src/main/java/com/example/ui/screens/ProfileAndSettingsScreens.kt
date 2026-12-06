@@ -88,6 +88,7 @@ import com.example.models.AvatarConfig
 import com.example.models.AvatarStyle
 import com.example.models.EnglishVariant
 import com.example.models.LanguageCatalog
+import com.example.models.LearnerExperienceMode
 import com.example.models.ProficiencyLevel
 import com.example.models.ReminderFrequency
 import com.example.models.TextSizePreference
@@ -109,6 +110,7 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenAvatarStudio: () -> Unit = {},
     onSetUiExperienceMode: (UiExperienceMode) -> Unit = {},
+    onSetLearnerExperienceMode: (LearnerExperienceMode) -> Unit = {},
     onOpenInfo: (String) -> Unit,
     onSpeakText: (String) -> Unit,
     onDeleteSavedSentence: (Long) -> Unit
@@ -175,7 +177,7 @@ fun ProfileScreen(
             }
         }
 
-        // Quick UI Mode Switcher
+        // Quick UI Mode & Home Density Switchers
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Experience Style", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -185,6 +187,17 @@ fun ProfileScreen(
                             selected = state.settings.uiExperienceMode == mode,
                             onClick = { onSetUiExperienceMode(mode) },
                             label = { Text(mode.label) }
+                        )
+                    }
+                }
+                Text("Home Guidance Level", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(LearnerExperienceMode.entries, key = { it.name }) { lMode ->
+                        FilterChip(
+                            selected = state.settings.learnerExperienceMode == lMode,
+                            onClick = { onSetLearnerExperienceMode(lMode) },
+                            label = { Text(lMode.label) },
+                            modifier = Modifier.testTag("profile_learner_mode_${lMode.name}")
                         )
                     }
                 }
@@ -450,6 +463,7 @@ fun SettingsScreen(
     onSetAccentTheme: (AccentTheme) -> Unit = {},
     onSetUseDynamicColor: (Boolean) -> Unit = {},
     onSetUiExperienceMode: (UiExperienceMode) -> Unit = {},
+    onSetLearnerExperienceMode: (LearnerExperienceMode) -> Unit = {},
     onSetReducedMotion: (Boolean) -> Unit = {},
     onSetRestDayRecovery: (Boolean) -> Unit = {},
     onSetTextSize: (TextSizePreference) -> Unit,
@@ -582,6 +596,22 @@ fun SettingsScreen(
                 }
             }
 
+            // Learner Guidance / Home Progressive Disclosure
+            Text("Home Guidance & Tool Disclosure", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(SpeakReadySpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpeakReadySpacing.xs)
+            ) {
+                LearnerExperienceMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = s.learnerExperienceMode == mode,
+                        onClick = { onSetLearnerExperienceMode(mode) },
+                        label = { Text(mode.label) },
+                        modifier = Modifier.testTag("settings_learner_mode_${mode.name}")
+                    )
+                }
+            }
+
             // Interface Language (Menus & Chrome)
             Text("App Interface Language", style = MaterialTheme.typography.titleSmall)
             FlowRow(
@@ -629,6 +659,11 @@ fun SettingsScreen(
                     )
                 }
             }
+            Text(
+                text = "${state.activeLanguageDescriptor.curriculumCoverage.badge}: ${state.activeLanguageDescriptor.curriculumCoverageNote}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
 
             // Offline Language Packs, TTS Voice & Wi-Fi Control
             SpeakReadyCard(reducedMotion = s.reducedMotion) {

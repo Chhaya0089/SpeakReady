@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,8 +29,11 @@ import com.example.mlkit.MlKitLanguagePackManager
 import com.example.models.AiPersona
 import com.example.models.AiScenario
 import com.example.models.AppLanguage
+import com.example.models.CurriculumCoverageLevel
 import com.example.models.LanguageCatalog
+import com.example.models.LearnerExperienceMode
 import com.example.models.ModelDownloadState
+import com.example.models.PracticeActivityType
 import com.example.models.ProficiencyLevel
 import com.example.models.SpeechProviderStatus
 import com.example.models.SupportStatus
@@ -42,8 +46,10 @@ import com.example.speech.SpeechRecognitionState
 import com.example.ui.AiChatUiState
 import com.example.ui.MainDashboardState
 import com.example.ui.screens.AiCompanionScreen
+import com.example.ui.screens.ArcadeGameScreen
 import com.example.ui.screens.LanguagePacksScreen
 import com.example.ui.screens.ListeningScreen
+import com.example.ui.screens.LiveTranslatorScreen
 import com.example.ui.screens.ReadingScreen
 import com.example.ui.screens.WritingScreen
 import com.example.ui.theme.SpeakReadyTheme
@@ -182,12 +188,16 @@ class MultilingualPlatformTest {
         store.setLanguage(AppLanguage.GUJARATI)
         store.setTargetLanguageId("ja-JP")
         store.setWifiOnlyDownloads(false)
+        store.setLearnerExperienceMode(LearnerExperienceMode.REGULAR)
+        store.saveWritingDraft("write_ja_1", "あ")
 
         val s = store.settingsFlow.first()
         assertEquals(AppLanguage.HINDI, s.interfaceLanguage)
         assertEquals(AppLanguage.GUJARATI, s.nativeLanguage)
         assertEquals("ja-JP", s.targetLanguageId)
         assertFalse(s.wifiOnlyDownloads)
+        assertEquals(LearnerExperienceMode.REGULAR, s.learnerExperienceMode)
+        assertEquals("あ", s.writingDrafts["write_ja_1"])
 
         // Atomic quota check & refund
         repeat(AiCompanionService.MAX_DAILY_TURNS) {
@@ -197,9 +207,10 @@ class MultilingualPlatformTest {
         store.refundAiDailyQuota()
         assertTrue(store.consumeAiQuotaTurnIfAvailable(AiCompanionService.MAX_DAILY_TURNS))
 
-        assertTrue(GamificationEngine.dailyCapFor(com.example.models.PracticeActivityType.READING) > 0)
-        assertTrue(GamificationEngine.dailyCapFor(com.example.models.PracticeActivityType.WRITING) > 0)
-        assertTrue(GamificationEngine.dailyCapFor(com.example.models.PracticeActivityType.LISTENING) > 0)
+        assertTrue(GamificationEngine.dailyCapFor(PracticeActivityType.READING) > 0)
+        assertTrue(GamificationEngine.dailyCapFor(PracticeActivityType.WRITING) > 0)
+        assertTrue(GamificationEngine.dailyCapFor(PracticeActivityType.LISTENING) > 0)
+        assertTrue(GamificationEngine.dailyCapFor(PracticeActivityType.ARCADE_GAME) > 0)
         store.clearAllSettings()
     }
 
@@ -216,6 +227,7 @@ class MultilingualPlatformTest {
         )
 
         var recordedReadingScore = -1
+        var savedGlossaryWord = ""
         composeRule.setContent {
             SpeakReadyTheme {
                 ReadingScreen(
@@ -230,11 +242,21 @@ class MultilingualPlatformTest {
                     onDetectLanguage = {},
                     onClearTranslation = {},
                     onOpenLanguagePacks = {},
-                    onRecordReadingScore = { _, _, score, _ -> recordedReadingScore = score }
+                    onRecordReadingScore = { _, _, score, _ -> recordedReadingScore = score },
+                    onSaveWordToSentences = { word, _, _ -> savedGlossaryWord = word }
                 )
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reading_guided_steps").assertIsDisplayed()
+        val firstGlossary = sampleState.readingPassages.first().glossary.first()
+        composeRule.onNodeWithTag("reading_lazy_column").performScrollToNode(hasText(firstGlossary.word))
+        composeRule.onNodeWithText(firstGlossary.word).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reading_lazy_column").performScrollToNode(hasTestTag("reading_save_glossary_word_button"))
+        composeRule.onNodeWithTag("reading_save_glossary_word_button").performClick()
+        assertEquals(firstGlossary.word, savedGlossaryWord)
+
         val firstQ = sampleState.readingPassages.first().questions.first()
         composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("reading_option_${firstQ.id}_0"))
         composeRule.onNodeWithTag("reading_option_${firstQ.id}_0").performClick()
@@ -244,7 +266,7 @@ class MultilingualPlatformTest {
     }
 
     @Test
-    fun `writing and listening studios render and evaluate learner input accurately`() {
+    fun `writing and listening studios render, save drafts, and evaluate learner input accurately`() {
         val jaLang = LanguageCatalog.byId("ja-JP")
         val sampleState = MainDashboardState(
             settings = UserSettingsState(targetLanguageId = jaLang.id),
@@ -255,6 +277,7 @@ class MultilingualPlatformTest {
         )
 
         var writingScore = -1
+        var savedDraftText = ""
         composeRule.setContent {
             SpeakReadyTheme {
                 WritingScreen(
@@ -268,13 +291,16 @@ class MultilingualPlatformTest {
                     onRecognizeHandwriting = { _, _ -> },
                     onClearHandwriting = {},
                     onDownloadModel = {},
-                    onRecordWritingAttempt = { _, _, score, _, _ -> writingScore = score }
+                    onRecordWritingAttempt = { _, _, score, _, _ -> writingScore = score },
+                    onSaveDraft = { _, draft -> savedDraftText = draft }
                 )
             }
         }
         composeRule.waitForIdle()
         composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("writing_typed_input"))
         composeRule.onNodeWithTag("writing_typed_input").performTextInput("あ")
+        composeRule.onNodeWithTag("writing_save_draft_button").performClick()
+        assertEquals("あ", savedDraftText)
         composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("writing_check_button"))
         composeRule.onNodeWithTag("writing_check_button").performClick()
         assertEquals(100, writingScore)
@@ -354,6 +380,7 @@ class MultilingualPlatformTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("packs_coverage_note").assertIsDisplayed()
         composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("packs_wifi_only_switch"))
         composeRule.onNodeWithTag("packs_wifi_only_switch").assertIsDisplayed()
         composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("pack_item_translate:es"))
@@ -363,10 +390,14 @@ class MultilingualPlatformTest {
     }
 
     @Test
-    fun `ai companion screen displays active language context and 10 teacher modes`() {
+    fun `ai companion screen displays starter prompts, active language context, and expandable 10 teacher modes`() {
         val state = MainDashboardState(
             activeLanguageDescriptor = LanguageCatalog.byId("fr-FR"),
-            settings = UserSettingsState(targetLanguageId = "fr-FR", nativeLanguage = AppLanguage.ENGLISH),
+            settings = UserSettingsState(
+                targetLanguageId = "fr-FR",
+                nativeLanguage = AppLanguage.ENGLISH,
+                learnerExperienceMode = LearnerExperienceMode.BEGINNER
+            ),
             isSettingsLoaded = true
         )
         composeRule.setContent {
@@ -390,6 +421,102 @@ class MultilingualPlatformTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("ai_language_context_card").assertIsDisplayed()
         composeRule.onNodeWithText("Teaching: French (Français)").assertIsDisplayed()
+        composeRule.onNodeWithTag("ai_starter_chip_0").performClick()
+        composeRule.onNodeWithTag("ai_mode_selector_toggle").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("ai_teacher_mode_${TeacherMode.GRAMMAR_TEACHER.id}").performClick()
+    }
+
+    @Test
+    fun `live translator screen swaps languages, translates, and saves phrases`() {
+        var translatedArgs: Triple<String, String, String>? = null
+        var savedText = ""
+        val state = MainDashboardState(
+            activeLanguageDescriptor = LanguageCatalog.byId("es-ES"),
+            settings = UserSettingsState(targetLanguageId = "es-ES", nativeLanguage = AppLanguage.ENGLISH),
+            isSettingsLoaded = true
+        )
+        composeRule.setContent {
+            SpeakReadyTheme {
+                LiveTranslatorScreen(
+                    state = state,
+                    speechState = SpeechRecognitionState.Idle,
+                    speechAvailable = false,
+                    rmsLevel = 0f,
+                    translationResult = "Good morning, my name is Sofia.",
+                    translationError = null,
+                    detectedLanguage = null,
+                    onBack = {},
+                    onSpeakInLocale = { _, _ -> },
+                    onStartListening = {},
+                    onStopListening = {},
+                    onTranslate = { txt, src, tgt -> translatedArgs = Triple(txt, src, tgt) },
+                    onDetectLanguage = {},
+                    onClearTranslation = {},
+                    onSavePhrase = { txt, _, _ -> savedText = txt },
+                    onOpenLanguagePacks = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("translator_lazy_column").performScrollToNode(hasTestTag("translator_quick_0"))
+        composeRule.onNodeWithTag("translator_quick_0").performClick()
+        composeRule.onNodeWithTag("translator_lazy_column").performScrollToNode(hasTestTag("translator_translate_button"))
+        composeRule.onNodeWithTag("translator_translate_button").performClick()
+        assertTrue(translatedArgs != null)
+
+        composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("translator_save_phrase_button"))
+        composeRule.onNodeWithTag("translator_save_phrase_button").performClick()
+        assertTrue(savedText.isNotBlank())
+    }
+
+    @Test
+    fun `arcade game completes full 5-question round and logs arcade xp`() {
+        var recordedMode = ""
+        var recordedScore = -1
+        val vocab = com.example.data.VocabularySeedPart1.getWords().take(10)
+        val lessons = com.example.data.LessonSeedData.getAllLessons().take(5)
+        val state = MainDashboardState(
+            vocabulary = vocab,
+            lessons = lessons,
+            isSettingsLoaded = true
+        )
+        composeRule.setContent {
+            SpeakReadyTheme {
+                ArcadeGameScreen(
+                    state = state,
+                    onBack = {},
+                    onSpeakText = {},
+                    onRecordArcadeResult = { mode, _, score, _ ->
+                        recordedMode = mode
+                        recordedScore = score
+                    }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        repeat(5) {
+            composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("arcade_option_0"))
+            composeRule.onNodeWithTag("arcade_option_0").performClick()
+            composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("arcade_check_button"))
+            composeRule.onNodeWithTag("arcade_check_button").performClick()
+            composeRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("arcade_next_button"))
+            composeRule.onNodeWithTag("arcade_next_button").performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("arcade_summary_card").assertIsDisplayed()
+        assertEquals("match", recordedMode)
+        assertTrue(recordedScore in 0..100)
+    }
+
+    @Test
+    fun `language catalog distinguishes full Pre-A1 to C2 course from starter studio packs`() {
+        val english = LanguageCatalog.byId("en-IN")
+        assertEquals(CurriculumCoverageLevel.FULL_A0_C2, english.curriculumCoverage)
+        val nonEnglish = LanguageCatalog.languages.filterNot { LanguageCatalog.isEnglish(it.id) }
+        assertEquals(7, nonEnglish.size)
+        nonEnglish.forEach { lang ->
+            assertEquals(CurriculumCoverageLevel.STARTER_PACK, lang.curriculumCoverage)
+        }
     }
 }

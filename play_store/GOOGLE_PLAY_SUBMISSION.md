@@ -1,5 +1,7 @@
 # SpeakReady – Google Play Store Submission Pack
 
+> **Historical / Earlier Draft (Superseded by [`/play_store/GOOGLE_PLAY_LAUNCH_PLAN.md`](GOOGLE_PLAY_LAUNCH_PLAN.md)):** Keep this file only as historical English/Interview listing notes; use `GOOGLE_PLAY_LAUNCH_PLAN.md` for the current multilingual (`SpeakReady: Learn Languages`, 27/30 chars) store copy, screenshot sequence, and release checklist.
+
 ## 1. Store Listing – English (en-IN / en-US)
 - **App Name (<= 30 chars):** `SpeakReady: English & Job Prep` (30 chars)
 - **Short Description (<= 80 chars):** `Practise spoken English, job interviews, vocabulary & grammar in 10 mins daily.` (79 chars)

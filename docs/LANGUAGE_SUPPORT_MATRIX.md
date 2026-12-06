@@ -1,6 +1,7 @@
 # SpeakReady — Language Support & Capability Matrix
 
-**Last Verified:** 2026-12-05 (defined in `com.example.models.LanguageCatalog`)
+**Last Verified:** 2026-12-05 (defined in `com.example.models.LanguageCatalog`)  
+*See [`/docs/LANGUAGE_CAPABILITY_MATRIX.md`](LANGUAGE_CAPABILITY_MATRIX.md) for the full `CurriculumCoverageLevel` (`FULL_A0_C2` vs `STARTER_PACK`) breakdown, UI localization status, and future candidate roadmap.*
 
 | Language | ID / BCP-47 | Script & Direction | Core Reading / Writing / Listening / Speaking Studios | ML Kit Translation (`17.0.3`) | ML Kit Digital Ink (`19.0.0`) | Device TTS & STT | Phoneme-Level Pronunciation Score |
 | --- | --- | --- | --- | --- | --- | --- | --- |

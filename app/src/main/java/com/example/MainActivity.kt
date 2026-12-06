@@ -46,6 +46,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,10 +69,13 @@ import androidx.navigation.toRoute
 import com.example.ads.AdManager
 import com.example.ai.configureAppCheck
 import com.example.localization.AppLocalizations
+import com.example.models.LearnerExperienceMode
+import com.example.models.ProficiencyLevel
 import com.example.navigation.SpeakReadyRoute
 import com.example.ui.SpeakReadyViewModel
 import com.example.ui.components.SpeakReadyBrandLogo
 import com.example.ui.screens.AiCompanionScreen
+import com.example.ui.screens.ArcadeGameScreen
 import com.example.ui.screens.AvatarStudioScreen
 import com.example.ui.screens.BossChallengeScreen
 import com.example.ui.screens.Challenge30DayScreen
@@ -81,6 +87,7 @@ import com.example.ui.screens.LanguagePacksScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LessonDetailScreen
 import com.example.ui.screens.ListeningScreen
+import com.example.ui.screens.LiveTranslatorScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ProgressScreen
@@ -197,10 +204,17 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
     }
 
     if (!state.settings.onboardingCompleted) {
+        var onboardingLearnerMode by remember { mutableStateOf<LearnerExperienceMode?>(null) }
         OnboardingScreen(
             onSubmitPlacementCheck = { correctCount -> viewModel.submitPlacementCheck(correctCount) },
             onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) },
+            onSelectLearnerExperienceMode = { mode -> onboardingLearnerMode = mode },
             onFinishOnboarding = { name, lang, level, obj, mins, reminder, uiMode ->
+                val resolvedMode = onboardingLearnerMode ?: when (level) {
+                    ProficiencyLevel.ZERO_START, ProficiencyLevel.BEGINNER -> LearnerExperienceMode.BEGINNER
+                    ProficiencyLevel.INTERMEDIATE -> LearnerExperienceMode.REGULAR
+                    ProficiencyLevel.ADVANCED -> LearnerExperienceMode.ADVANCED
+                }
                 viewModel.completeOnboarding(
                     name = name,
                     language = lang,
@@ -209,7 +223,8 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                     dailyGoalMinutes = mins,
                     reminderEnabled = reminder,
                     uiExperienceMode = uiMode,
-                    targetLanguageId = state.settings.targetLanguageId
+                    targetLanguageId = state.settings.targetLanguageId,
+                    learnerExperienceMode = resolvedMode
                 )
             }
         )
@@ -344,7 +359,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
                                 onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) },
                                 onSpeakText = { text -> viewModel.speakText(text) },
-                                onToggleFavoriteWord = { word -> viewModel.toggleWordFavorite(word) }
+                                onToggleFavoriteWord = { word -> viewModel.toggleWordFavorite(word) },
+                                onOpenTranslator = { navController.navigate(SpeakReadyRoute.LiveTranslator) },
+                                onOpenArcade = { navController.navigate(SpeakReadyRoute.ArcadeGame) }
                             )
                         }
 
@@ -362,7 +379,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenWriting = { navController.navigate(SpeakReadyRoute.Writing) },
                                 onOpenListening = { navController.navigate(SpeakReadyRoute.Listening) },
                                 onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
-                                onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) }
+                                onSelectTargetLanguage = { targetId -> viewModel.setTargetLanguage(targetId) },
+                                onOpenTranslator = { navController.navigate(SpeakReadyRoute.LiveTranslator) },
+                                onOpenArcade = { navController.navigate(SpeakReadyRoute.ArcadeGame) }
                             )
                         }
 
@@ -392,7 +411,12 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenBossChallenge = { navController.navigate(SpeakReadyRoute.BossChallenge()) },
                                 onSetEnglishVariant = { variant -> viewModel.setEnglishVariant(variant) },
                                 onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
-                                onInstallTtsData = launchInstallTtsData
+                                onInstallTtsData = launchInstallTtsData,
+                                onOpenReading = { navController.navigate(SpeakReadyRoute.Reading) },
+                                onOpenWriting = { navController.navigate(SpeakReadyRoute.Writing) },
+                                onOpenListening = { navController.navigate(SpeakReadyRoute.Listening) },
+                                onOpenTranslator = { navController.navigate(SpeakReadyRoute.LiveTranslator) },
+                                onOpenArcade = { navController.navigate(SpeakReadyRoute.ArcadeGame) }
                             )
                         }
 
@@ -406,6 +430,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenSettings = { navController.navigate(SpeakReadyRoute.Settings) },
                                 onOpenAvatarStudio = { navController.navigate(SpeakReadyRoute.AvatarStudio) },
                                 onSetUiExperienceMode = { mode -> viewModel.setUiExperienceMode(mode) },
+                                onSetLearnerExperienceMode = { mode -> viewModel.setLearnerExperienceMode(mode) },
                                 onOpenInfo = { section -> navController.navigate(SpeakReadyRoute.InfoPage(section)) },
                                 onSpeakText = { text -> viewModel.speakText(text) },
                                 onDeleteSavedSentence = { id -> viewModel.deleteSavedSentence(id) }
@@ -572,6 +597,7 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onSetAccentTheme = { viewModel.setAccentTheme(it) },
                                 onSetUseDynamicColor = { viewModel.setUseDynamicColor(it) },
                                 onSetUiExperienceMode = { viewModel.setUiExperienceMode(it) },
+                                onSetLearnerExperienceMode = { viewModel.setLearnerExperienceMode(it) },
                                 onSetReducedMotion = { viewModel.setReducedMotion(it) },
                                 onSetRestDayRecovery = { viewModel.setRestDayRecovery(it) },
                                 onSetTextSize = { viewModel.setTextSize(it) },
@@ -602,6 +628,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) },
                                 onRecordReadingScore = { itemId, title, score, fb ->
                                     viewModel.recordReadingAttempt(itemId, title, score, fb)
+                                },
+                                onSaveWordToSentences = { word, sourceLabel, note ->
+                                    viewModel.saveCustomSentence(word, sourceLabel, note, "")
                                 }
                             )
                         }
@@ -620,6 +649,9 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onDownloadModel = { pack -> viewModel.downloadLanguagePack(pack) },
                                 onRecordWritingAttempt = { itemId, title, score, response, fb ->
                                     viewModel.recordWritingAttempt(itemId, title, score, response, fb)
+                                },
+                                onSaveDraft = { exerciseId, draftText ->
+                                    viewModel.saveWritingDraft(exerciseId, draftText)
                                 }
                             )
                         }
@@ -657,6 +689,40 @@ fun SpeakReadyAppRoot(viewModel: SpeakReadyViewModel) {
                                 onDownloadPack = { pack -> viewModel.downloadLanguagePack(pack) },
                                 onDeletePack = { pack -> viewModel.deleteLanguagePack(pack) },
                                 onRefreshPacks = { viewModel.refreshLanguagePackStatuses() }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.LiveTranslator> {
+                            LiveTranslatorScreen(
+                                state = state,
+                                speechState = speechState,
+                                speechAvailable = viewModel.speechController.isAvailable,
+                                rmsLevel = rmsLevel,
+                                translationResult = translationResult,
+                                translationError = translationError,
+                                detectedLanguage = detectedLanguage,
+                                onBack = { navController.popBackStack() },
+                                onSpeakInLocale = { text, bcp47 -> viewModel.speakTextInLocale(text, bcp47) },
+                                onStartListening = { viewModel.startSpeechRecognition() },
+                                onStopListening = { viewModel.stopSpeechRecognition() },
+                                onTranslate = { text, src, tgt -> viewModel.translatePhrase(text, src, tgt) },
+                                onDetectLanguage = { text -> viewModel.detectLanguage(text) },
+                                onClearTranslation = { viewModel.clearTranslationPreview() },
+                                onSavePhrase = { text, sourceLabel, note ->
+                                    viewModel.saveCustomSentence(text, sourceLabel, note, "")
+                                },
+                                onOpenLanguagePacks = { navController.navigate(SpeakReadyRoute.LanguagePacks) }
+                            )
+                        }
+
+                        composable<SpeakReadyRoute.ArcadeGame> {
+                            ArcadeGameScreen(
+                                state = state,
+                                onBack = { navController.popBackStack() },
+                                onSpeakText = { text -> viewModel.speakText(text) },
+                                onRecordArcadeResult = { modeId, title, score, summary ->
+                                    viewModel.recordArcadeAttempt(modeId, title, score, summary)
+                                }
                             )
                         }
 
